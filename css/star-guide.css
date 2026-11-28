@@ -545,8 +545,34 @@
   text-align: center;
 }
 
+
+/* 星座カード：共有URLコピー完了メッセージ */
+#card-copy-notice {
+  position: absolute;
+  z-index: 21;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: calc(100% - 32px);
+  max-width: 420px;
+  box-sizing: border-box;
+
+  padding: 18px 12px 0px 12px;
+
+  background: rgba(6, 7, 64, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  text-align: center;
+}
+
 /* 閉じるボタン */
-#star-guide-copy-notice-close {
+#card-copy-notice-close {
   position: absolute;
   top: -16px;
   right: 8px;

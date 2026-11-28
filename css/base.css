@@ -52,6 +52,15 @@ body {
   width: 100%;
   display: flex;
   justify-content: center;
+  position: relative;
+}
+
+/* ▼ 星座カード共有ボタン */
+.card-share-button {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 5;
 }
 
 .card-img {
