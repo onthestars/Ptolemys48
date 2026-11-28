@@ -135,19 +135,57 @@ southBtn.onclick = () => {
   jumpToSeason("south");
 };
 
-// 外部リンクから戻った場合の復帰処理
+
+// 外部リンク・共有URLから戻った場合の復帰処理
 window.addEventListener("load", () => {
-  if (sessionStorage.getItem("fromExternal") === "true") {
+
+  const params = new URLSearchParams(window.location.search);
+  const sharedCardIndex = params.get("cardIndex");
+  const sharedCardBack = params.get("cardBack");
+
+  // 初期状態
+  isFinalNull = false;
+
+  // 共有URLから開いた場合
+  if (
+    sharedCardIndex !== null &&
+    /^\d+$/.test(sharedCardIndex) &&
+    Number(sharedCardIndex) < images.length
+  ) {
+    index = Number(sharedCardIndex);
+    isBack = sharedCardBack === "1";
+    currentSeason = detectSeasonByIndex(index);
+
+    // カードパネルを表示
+    const cardPanel = document.querySelector(".constellation-card-panel");
+
+    if (cardPanel) {
+      cardPanel.style.display = "flex";
+
+      if (window.bringPanelToFront) {
+        window.bringPanelToFront(cardPanel);
+      }
+    }
+
+    // 季節ボタンを更新
+    updateSeasonButtons(currentSeason, seasonImages);
+
+  // 外部リンクから戻った場合
+  } else if (sessionStorage.getItem("fromExternal") === "true") {
+
     const saved = sessionStorage.getItem("lastCardIndex");
     index = saved !== null ? Number(saved) : 0;
 
     sessionStorage.removeItem("fromExternal");
-  } else {
-    index = 0;
-  }
 
-  isBack = false;
-  isFinalNull = false;
+    isBack = false;
+
+  } else {
+
+    index = 0;
+    isBack = false;
+    currentSeason = null;
+  }
 
   updateViewer(
     index,
@@ -1400,3 +1438,87 @@ window.restoreStarGuideSharedState = function () {
 
   return true;
 };
+
+
+  
+// =================================
+// 星座カード共有
+// =================================
+
+const cardShareButton = document.getElementById("card-share-button");
+
+if (cardShareButton && !cardShareButton.dataset.initialized) {
+
+  cardShareButton.addEventListener("click", async () => {
+
+    // 現在のカード情報から共有URLを作成
+    const shareURL = new URL(
+      "https://onthestars.github.io/Star-Constellation-Flashcards/"
+    );
+
+    shareURL.searchParams.set("cardIndex", index);
+    shareURL.searchParams.set("cardBack", isBack ? "1" : "0");
+
+    // クリップボードにコピー
+    try {
+      await navigator.clipboard.writeText(shareURL.toString());
+
+      console.log("星座カード共有URL:", shareURL.toString());
+
+      // コピー完了通知
+      showCardCopyNotice();
+    } catch (error) {
+      console.error("星座カード共有URLのコピーに失敗しました:", error);
+      alert("URLをコピーできませんでした。");
+    }
+
+  });
+
+  cardShareButton.dataset.initialized = "true";
+}
+
+
+// =================================
+// 星座カード：共有URLコピー完了通知
+// =================================
+
+let cardCopyNoticeTimer = null;
+
+// 通知を閉じる
+function hideCardCopyNotice() {
+  const notice = document.getElementById("card-copy-notice");
+
+  if (notice) {
+    notice.hidden = true;
+  }
+
+  if (cardCopyNoticeTimer !== null) {
+    clearTimeout(cardCopyNoticeTimer);
+    cardCopyNoticeTimer = null;
+  }
+}
+
+// 通知を表示する
+function showCardCopyNotice() {
+  const notice = document.getElementById("card-copy-notice");
+
+  if (!notice) return;
+
+  if (cardCopyNoticeTimer !== null) {
+    clearTimeout(cardCopyNoticeTimer);
+  }
+
+  notice.hidden = false;
+
+  cardCopyNoticeTimer = setTimeout(() => {
+    hideCardCopyNotice();
+  }, 6000);
+}
+
+// 閉じるボタン
+const cardCopyNoticeClose = document.getElementById("card-copy-notice-close");
+
+if (cardCopyNoticeClose && !cardCopyNoticeClose.dataset.initialized) {
+  cardCopyNoticeClose.addEventListener("click", hideCardCopyNotice);
+  cardCopyNoticeClose.dataset.initialized = "true";
+}
