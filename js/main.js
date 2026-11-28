@@ -153,6 +153,14 @@ window.addEventListener("load", () => {
     Number(sharedCardIndex) < images.length
   ) {
     index = Number(sharedCardIndex);
+
+    // 星空ガイドパネルを閉じる
+    const starGuidePanel = document.getElementById("star-guide-panel");
+
+    if (starGuidePanel) {
+      starGuidePanel.style.display = "none";
+    }
+
     isBack = sharedCardBack === "1";
     currentSeason = detectSeasonByIndex(index);
 
@@ -170,7 +178,7 @@ window.addEventListener("load", () => {
     // 季節ボタンを更新
     updateSeasonButtons(currentSeason, seasonImages);
 
-  // 外部リンクから戻った場合
+    // 外部リンクから戻った場合
   } else if (sessionStorage.getItem("fromExternal") === "true") {
 
     const saved = sessionStorage.getItem("lastCardIndex");
@@ -250,20 +258,20 @@ function initConstellationCardPanel() {
   }
 
   // Escapeキーでも閉じる
-if (panel && !panel.dataset.escapeInitialized) {
-  document.addEventListener("keydown", function (event) {
-    if (
-      event.key === "Escape" &&
-      getComputedStyle(panel).display !== "none"
-    ) {
-      panel.style.display = "none";
+  if (panel && !panel.dataset.escapeInitialized) {
+    document.addEventListener("keydown", function (event) {
+      if (
+        event.key === "Escape" &&
+        getComputedStyle(panel).display !== "none"
+      ) {
+        panel.style.display = "none";
 
-      updateShowButtonState();
-    }
-  });
+        updateShowButtonState();
+      }
+    });
 
-  panel.dataset.escapeInitialized = "true";
-}
+    panel.dataset.escapeInitialized = "true";
+  }
 
   // 再表示ボタン
   if (showButton && panel && !showButton.dataset.initialized) {
@@ -1140,19 +1148,19 @@ function initMoonControlPositionSetting() {
       return;
     }
 
-// 設定を保存
-localStorage.setItem(
-  MOON_CONTROL_POSITION_KEY,
-  radio.value
-);
+    // 設定を保存
+    localStorage.setItem(
+      MOON_CONTROL_POSITION_KEY,
+      radio.value
+    );
 
-// ドラッグ位置をリセット
-localStorage.removeItem(
-  "starGuideMoonControlDragPosition"
-);
+    // ドラッグ位置をリセット
+    localStorage.removeItem(
+      "starGuideMoonControlDragPosition"
+    );
 
-// 即時反映
-applyMoonControlPosition(radio.value);
+    // 即時反映
+    applyMoonControlPosition(radio.value);
   });
 
   container.dataset.initialized = "true";
@@ -1194,7 +1202,7 @@ function initSettingPanel() {
     closeButton.dataset.initialized = "true";
   }
 
-    // Escapeキーでも閉じる
+  // Escapeキーでも閉じる
   if (panel && !panel.dataset.escapeInitialized) {
     document.addEventListener("keydown", function (event) {
       if (
@@ -1440,7 +1448,7 @@ window.restoreStarGuideSharedState = function () {
 };
 
 
-  
+
 // =================================
 // 星座カード共有
 // =================================
