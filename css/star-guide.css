@@ -630,7 +630,7 @@
   cursor: grabbing;
 }
 
-/* ▼ プラネタリウム再生アイコン */
+/* ▼ プラネタリウムへのリンクボタン */
 .guide-play-icon {
   position: absolute;
   right: 8px;
@@ -646,4 +646,11 @@
 #star-guide-panel .datetime-now.guide-planetarium-button {
   position: relative;
   padding: 0 36px 0 12px;
+}
+
+#star-guide-panel .guide-button-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
