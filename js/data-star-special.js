@@ -398,15 +398,18 @@ const specialPhotos = {
   "Orion": {
     noline: [
       "Orion-noline-pic01.jpg",
-      "Orion-noline-pic02.jpg"
+      "Orion-noline-pic02.jpg",
+      "Orion-noline-pic03.jpg"
     ],
     lines: [
       "Orion-lines-pic01.jpg",
-      "Orion-lines-pic02.jpg"
+      "Orion-lines-pic02.jpg",
+      "Orion-lines-pic03.jpg"
     ],
     caption: [
       "吊り橋とオリオン／2025年1月26日／紀伊半島南部",
-      "展望の丘から望むオリオン／2026年11月7日／茨木市山中"
+      "展望の丘から望むオリオン／2026年11月7日／茨木市山中",
+            "月明かりと昇るオリオン／2026年11月28日／高槻市山中"
     ]
   },
 
