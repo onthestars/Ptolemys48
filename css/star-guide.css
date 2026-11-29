@@ -680,3 +680,8 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* 星座カード共有URLでは、星空ガイドを最初から非表示 */
+.shared-card-page #star-guide-panel {
+  display: none;
+}
