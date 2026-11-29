@@ -10,17 +10,17 @@
 
   <!-- 星座カードパネル共有先で、星空ガイドパネルを表示しない -->
   <script>
-  const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search);
 
-  const cardIndex = params.get("cardIndex");
+    const cardIndex = params.get("cardIndex");
 
-  if (
-    cardIndex !== null &&
-    /^\d+$/.test(cardIndex)
-  ) {
-    document.documentElement.classList.add("shared-card-page");
-  }
-</script>
+    if (
+      cardIndex !== null &&
+      /^\d+$/.test(cardIndex)
+    ) {
+      document.documentElement.classList.add("shared-card-page");
+    }
+  </script>
 
   <link rel="icon" href="image/icon/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="image/icon/icon-512.png" />
@@ -287,27 +287,27 @@
           </button>
         </div>
 
+        <!-- 星座カード共有ボタン -->
+        <div class="card-share-row">
+          <button type="button" id="card-share-button" class="app-share-button" aria-label="星座カードを共有" title="星座カードを共有">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="M8.6 10.5 15.4 6.5" />
+              <path d="M8.6 13.5 15.4 17.5" />
+            </svg>
+          </button>
+        </div>
+
         <!-- 星座カード本体 -->
         <div id="card-frame" class="card-frame">
           <div class="card-image-area">
 
-            <!-- 星座カード共有ボタン -->
-            <button type="button" id="card-share-button" class="app-share-button card-share-button"
-              aria-label="星座カードを共有" title="星座カードを共有">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8.6 10.5 15.4 6.5" />
-                <path d="M8.6 13.5 15.4 17.5" />
-              </svg>
-            </button>
-
             <div id="card-anim-wrapper">
               <img src="image/other/card-top.png" id="card-img" class="card-img" alt="星座カード" />
             </div>
-
           </div>
 
           <div class="button-block">
