@@ -571,6 +571,26 @@
   text-align: center;
 }
 
+/* 星空ガイド共有：閉じるボタン */
+#star-guide-copy-notice-close {
+  position: absolute;
+  top: -16px;
+  right: 8px;
+
+  margin: 0 0 4px 4px;
+  padding: 0;
+
+  background: none;
+  border: none;
+
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: "Meiryo", sans-serif;
+
+  cursor: pointer;
+}
+
 /* 閉じるボタン */
 #card-copy-notice-close {
   position: absolute;
@@ -681,7 +701,7 @@
   white-space: nowrap;
 }
 
-/* 星座カード共有URLでは、星空ガイドを最初から非表示 */
+/* 星座カード共有URLでは星空ガイドを非表示 */
 .shared-card-page #star-guide-panel {
   display: none;
 }
