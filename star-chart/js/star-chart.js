@@ -233,7 +233,9 @@
     if (!meteorLayer || !meteorCtx) return;
 
     const rect = meteorLayer.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+
+    // ▼ 上限1.25倍
+    const dpr = getChartDpr();
 
     meteorLayer.width = Math.round(rect.width * dpr);
     meteorLayer.height = Math.round(rect.height * dpr);
@@ -5995,12 +5997,7 @@
 
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    // PCで低解像度モード（高速描画モード）、スマホで高精細モード
-    // >1600 > [数値] で解像度を変更する。
-    const dpr =
-      window.innerWidth > 1600
-        ? 1.25
-        : (window.devicePixelRatio || 1);
+    const dpr = getChartDpr();
 
     canvasWidth = rect.width;
     canvasHeight = rect.height;

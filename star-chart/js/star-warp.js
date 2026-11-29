@@ -35,7 +35,7 @@
 
     const rect = container.getBoundingClientRect();
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getChartDpr();
 
     warpCanvas.width = Math.round(rect.width * dpr);
     warpCanvas.height = Math.round(rect.height * dpr);
