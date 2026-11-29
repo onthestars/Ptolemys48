@@ -429,47 +429,6 @@
   flex-shrink: 0;
 }
 
-/* 星空ガイド共有ボタン */
-#star-guide-share-visible-button {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  box-sizing: border-box;
-  -webkit-appearance: none;
-  appearance: none;
-
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 5px;
-
-  background: rgba(8, 13, 26, 0.75);
-  color: #ffffff;
-
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-
-  transition:
-    background-color 0.12s ease,
-    border-color 0.12s ease,
-    color 0.12s ease;
-}
-
-/* 押したときの反応 */
-#star-guide-share-visible-button:active {
-  background: rgba(255, 215, 0, 0.28);
-  border-color: #ffd700;
-  color: #ffffff;
-}
-
-/* SVGアイコン */
-#star-guide-share-visible-button svg {
-  display: block;
-}
-
 /* 星空ガイド：共有URLを開いたときのメッセージ */
 #star-guide-share-notice {
   position: absolute;

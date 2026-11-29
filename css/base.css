@@ -55,12 +55,12 @@ body {
   position: relative;
 }
 
-/* ▼ 星座カード共有ボタン */
-.card-share-button {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 5;
+/* ▼ 星座カード共有ボタンの配置 */
+.card-share-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 8px 12px;
 }
 
 .card-img {
