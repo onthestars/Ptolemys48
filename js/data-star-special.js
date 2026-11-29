@@ -267,17 +267,20 @@ const specialPhotos = {
     noline: [
       "Cassiopeia-noline-pic01.jpg",
       "Cassiopeia-noline-pic02.jpg",
-      "Cassiopeia-noline-pic03.jpg"
+      "Cassiopeia-noline-pic03.jpg",
+      "Cassiopeia-noline-pic04.jpg"
     ],
     lines: [
       "Cassiopeia-lines-pic01.jpg",
       "Cassiopeia-lines-pic02.jpg",
-      "Cassiopeia-lines-pic03.jpg"
+      "Cassiopeia-lines-pic03.jpg",
+      "Cassiopeia-lines-pic04.jpg"
     ],
     caption: [
       "カシオペヤ座／2025年10月28日／大阪府吹田市千里ニュータウン",
       "カシオペヤ座とアンドロメダ銀河（丸囲み）／2026年10月9日／大阪府高槻市",
-      "カシオペヤ座／2026年10月9日／大阪府高槻市"
+      "カシオペヤ座／2026年10月9日／大阪府高槻市",
+      "紅葉とカシオペヤ座（丸点線内はペルセウス座の二重星団）／2026年11月28日／大阪府高槻市"
     ]
   },
 
@@ -409,7 +412,7 @@ const specialPhotos = {
     caption: [
       "吊り橋とオリオン／2025年1月26日／紀伊半島南部",
       "展望の丘から望むオリオン／2026年11月7日／茨木市山中",
-            "月明かりと昇るオリオン／2026年11月28日／高槻市山中"
+      "月明かりと昇るオリオン／2026年11月28日／高槻市山中"
     ]
   },
 
