@@ -8,6 +8,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>トレミー's 48</title>
 
+  <script>
+  const params = new URLSearchParams(window.location.search);
+
+  const cardIndex = params.get("cardIndex");
+
+  if (
+    cardIndex !== null &&
+    /^\d+$/.test(cardIndex)
+  ) {
+    document.documentElement.classList.add("shared-card-page");
+  }
+</script>
+
   <link rel="icon" href="image/icon/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="image/icon/icon-512.png" />
 
