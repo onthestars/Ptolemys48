@@ -3004,18 +3004,20 @@
 
     // 地平線・目盛り線の共通色
     const gridLineColor = `rgba(
-  ${Math.round(160 - 125 * dayMix)},
-  ${Math.round(180 - 125 * dayMix)},
-  ${Math.round(200 - 120 * dayMix)},
-  ${0.25 + 0.17 * dayMix}
+    ${Math.round(160 - 125 * dayMix)},
+    ${Math.round(180 - 125 * dayMix)},
+    ${Math.round(200 - 120 * dayMix)},
+    ${0.25 + 0.17 * dayMix}
 )`;
 
     // 地平線を描画
     if (!starOnlyMode) {
       ctx.save();
       ctx.strokeStyle = gridLineColor;
+      // 地平線の透明度（プラネタリウム、宇宙遊泳共通）
+      ctx.globalAlpha = 0.6;
       // 地平線の太さ（プラネタリウム、宇宙遊泳共通）
-      ctx.lineWidth = 0.6;
+      ctx.lineWidth = 1.0;
 
       // 前回の描画パスを引き継がない
       ctx.beginPath();
