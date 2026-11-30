@@ -3016,7 +3016,7 @@
       ctx.lineWidth = 0.6;
 
       // 地平線を薄く表示
-      ctx.globalAlpha = 0.1;
+      ctx.globalAlpha = 0.0;
 
       // 前回の描画パスを引き継がない
       ctx.beginPath();
