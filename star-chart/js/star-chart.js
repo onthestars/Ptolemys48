@@ -3009,45 +3009,47 @@
   ${Math.round(200 - 120 * dayMix)},
   ${0.25 + 0.17 * dayMix}
 )`;
-    ctx.save();
 
     // 地平線を描画
-    ctx.strokeStyle = gridLineColor;
-    // 地平線の太さ（プラネタリウム、宇宙遊泳共通）
-    ctx.lineWidth = 0.6;
+    if (!starOnlyMode) {
+      ctx.save();
+      ctx.strokeStyle = gridLineColor;
+      // 地平線の太さ（プラネタリウム、宇宙遊泳共通）
+      ctx.lineWidth = 0.6;
 
-    // 前回の描画パスを引き継がない
-    ctx.beginPath();
+      // 前回の描画パスを引き継がない
+      ctx.beginPath();
 
-    let horizonDrawing = false;
+      let horizonDrawing = false;
 
-    for (let az = 0; az <= 360; az += 1) {
-      const point = projectDirection(az, 0, basis, minDot);
+      for (let az = 0; az <= 360; az += 1) {
+        const point = projectDirection(az, 0, basis, minDot);
 
-      if (!point) {
-        horizonDrawing = false;
-        continue;
-      }
+        if (!point) {
+          horizonDrawing = false;
+          continue;
+        }
 
-      const x = centerX + point.x * scaleX;
-      const y = centerY + point.y * scaleY;
+        const x = centerX + point.x * scaleX;
+        const y = centerY + point.y * scaleY;
 
-      if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        horizonDrawing = false;
-        continue;
-      }
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          horizonDrawing = false;
+          continue;
+        }
 
-      if (!horizonDrawing) {
-        ctx.moveTo(x, y);
-        horizonDrawing = true;
-      } else {
-        ctx.lineTo(x, y);
+        if (!horizonDrawing) {
+          ctx.moveTo(x, y);
+          horizonDrawing = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
       }
 
       ctx.stroke();
-    }
 
-    ctx.restore();
+      ctx.restore();
+    }
 
     // 地平座標の目盛り線
     ctx.save();
