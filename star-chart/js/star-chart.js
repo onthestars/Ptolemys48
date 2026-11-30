@@ -3009,6 +3009,7 @@
   ${Math.round(200 - 120 * dayMix)},
   ${0.25 + 0.17 * dayMix}
 )`;
+    ctx.save();
 
     // 地平線を描画
     ctx.strokeStyle = gridLineColor;
