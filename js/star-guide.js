@@ -1453,9 +1453,7 @@ ${meteorMessage
         }
 
         // 星空ガイド専用の共有URLを作成
-        const shareURL = new URL(
-          "https://onthestars.github.io/Star-Constellation-Flashcards/",
-        );
+        const shareURL = new URL(window.location.origin + window.location.pathname);
 
         shareURL.searchParams.set("guideLocation", locationId);
         shareURL.searchParams.set("guideDate", observationDate);

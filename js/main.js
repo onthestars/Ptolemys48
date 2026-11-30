@@ -1460,9 +1460,7 @@ if (cardShareButton && !cardShareButton.dataset.initialized) {
   cardShareButton.addEventListener("click", async () => {
 
     // 現在のカード情報から共有URLを作成
-    const shareURL = new URL(
-      "https://onthestars.github.io/Star-Constellation-Flashcards/"
-    );
+    const shareURL = new URL(window.location.origin + window.location.pathname);
 
     shareURL.searchParams.set("cardIndex", index);
     shareURL.searchParams.set("cardBack", isBack ? "1" : "0");
