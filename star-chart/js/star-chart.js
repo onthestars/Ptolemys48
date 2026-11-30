@@ -7326,10 +7326,8 @@
         `${String(date.getHours()).padStart(2, "0")}:` +
         `${String(date.getMinutes()).padStart(2, "0")}`;
 
-      // 共有URLを作成（公開ページのURLを使用）
-      const shareURL = new URL(
-        "https://onthestars.github.io/Star-Constellation-Flashcards/",
-      );
+      // 共有URLを作成
+      const shareURL = new URL(window.location.origin + window.location.pathname);
 
       shareURL.searchParams.set("chartDate", localDateTime);
 
