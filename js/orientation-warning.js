@@ -9,13 +9,15 @@ function isSmartphone() {
 function updateOrientationWarning() {
   const warn = document.getElementById("rotate-warning");
   const copyright = document.getElementById("copyright");
-  const specialThanks = document.getElementById("specialThanksBtn");
+
+  if (!warn || !copyright) {
+    return;
+  }
 
   // PC・タブレットは常に表示
   if (!isSmartphone()) {
     warn.style.display = "none";
     copyright.style.display = "";
-    specialThanks.style.display = "";
     return;
   }
 
@@ -25,13 +27,10 @@ function updateOrientationWarning() {
 
     // 横画面スマホ → 非表示
     copyright.style.display = "none";
-    specialThanks.style.display = "none";
-
   } else {
     // スマホ縦画面 → 表示
     warn.style.display = "none";
     copyright.style.display = "";
-    specialThanks.style.display = "";
   }
 }
 

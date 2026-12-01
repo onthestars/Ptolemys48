@@ -1,6 +1,5 @@
 // js/info-panel.js
 
-
 "use strict";
 
 // =================================
@@ -15,15 +14,17 @@ function initInfoPanel() {
   const showButton = document.getElementById("showInfoBtn");
 
   // 再表示ボタンの状態を更新
-  function updateShowButtonState() {
-    if (!panel || !showButton) {
-      return;
-    }
-
-    const isVisible = getComputedStyle(panel).display !== "none";
-
-    showButton.style.opacity = isVisible ? 0.4 : 1;
+function updateShowButtonState() {
+  if (!panel || !showButton) {
+    return;
   }
+
+  const isVisible = getComputedStyle(panel).display !== "none";
+
+  showButton.style.opacity = isVisible ? 0.4 : 1;
+  showButton.style.pointerEvents = isVisible ? "none" : "auto";
+  showButton.setAttribute("aria-disabled", String(isVisible));
+}
 
   // 閉じるボタン（情報パネル）
   if (closeButton && panel && !closeButton.dataset.initialized) {

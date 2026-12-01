@@ -1899,8 +1899,9 @@ ${meteorMessage
 
       const isVisible = getComputedStyle(panel).display !== "none";
 
-      showButton.disabled = isVisible;
-      showButton.style.opacity = showButton.disabled ? 0.4 : 1;
+      showButton.style.opacity = isVisible ? 0.4 : 1;
+      showButton.style.pointerEvents = isVisible ? "none" : "auto";
+      showButton.setAttribute("aria-disabled", String(isVisible));
     }
 
     // 初回表示時に共通アニメーション
@@ -1973,7 +1974,7 @@ ${meteorMessage
     };
   }
 
-  // 既存の main.js から呼び出せるようにする
+  // 星空ガイドの月情報機能を外部から呼び出せるようにする
   window.updateMoonObservation = renderMoonObservation;
   window.initMoonObservationPanel = initMoonObservationPanel;
 

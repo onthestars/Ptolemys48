@@ -99,7 +99,20 @@
 
   let frameReady = false;
 
-  // 右上のプラネタリウムボタンの状態を更新
+  // プラネタリウム表示ボタン
+  const showPlanetariumBtn = document.getElementById("showPlanetariumBtn");
+
+  if (showPlanetariumBtn && !showPlanetariumBtn.dataset.initialized) {
+    showPlanetariumBtn.addEventListener("click", function () {
+      if (!isOpen) {
+        openPlanetarium();
+      }
+    });
+
+    showPlanetariumBtn.dataset.initialized = "true";
+  }
+
+  // 上部のプラネタリウムボタンの状態を更新
   function updatePlanetariumButtonState() {
     const button = document.getElementById("showPlanetariumBtn");
 
@@ -334,6 +347,8 @@
     panel.classList.add("panel-fade-in");
 
     isOpen = true;
+
+    updatePlanetariumButtonState();
 
     const chartTargetURL = CHART_URL + sharedSearch;
 
