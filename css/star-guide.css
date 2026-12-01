@@ -52,7 +52,7 @@
   z-index: 500;
   box-sizing: border-box;
 
-  overflow-y: hidden;
+  overflow: hidden;
 }
 
 #star-guide-content {
