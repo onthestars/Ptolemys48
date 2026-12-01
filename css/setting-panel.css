@@ -372,6 +372,8 @@
   font-family: "Meiryo", sans-serif;
   box-sizing: border-box;
   overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
 }
 
 /* 情報項目 */
