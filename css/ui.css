@@ -3,16 +3,17 @@
    音声ボタン・コピーライト・Special Thanks
    ============================ */
 
-/* 音声 ON/OFF・月パネル再表示ボタン */
+/*上部ボタン群 */
 #main-panel-buttons {
   z-index: 6;
   position: fixed;
   top: 10px;
-  right: 10px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 12px;
-  /* ボタン同士の隙間 */
 }
 
 #main-panel-buttons img {

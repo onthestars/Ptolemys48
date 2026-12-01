@@ -262,3 +262,157 @@
 .moon-control-position-setting input[type="radio"] {
   margin: 0;
 }
+
+
+/* =================================
+   情報パネル
+================================= */
+
+/* パネル本体 */
+#info-panel {
+  position: fixed;
+
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+
+  width: min(90vw, 420px);
+  min-height: 200px;
+  max-height: 85vh;
+
+  background: rgba(6, 7, 64, 0.9);
+  border-radius: 12px;
+
+  box-sizing: border-box;
+  overflow: hidden;
+
+  z-index: 500;
+}
+
+/* ヘッダー */
+#info-panel-header {
+  position: relative;
+
+  display: flex;
+  flex: 0 0 34px;
+
+  align-items: center;
+  justify-content: flex-start;
+
+  min-height: 34px;
+  padding: 6px 42px 6px 14px;
+
+  color: #ffffff;
+  background: rgba(8, 8, 36, 0.85);
+
+  box-sizing: border-box;
+}
+
+/* タイトルとアイコン */
+#info-panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* アイコン */
+#info-panel-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+/* タイトル */
+#info-panel-title {
+  display: block;
+  margin: 0;
+  padding: 0;
+
+  color: #ffffff;
+  font-family: "Meiryo", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 閉じるボタン */
+#infoPanelCloseBtn {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+
+  margin: 0 0 4px 4px;
+
+  background: none;
+  border: none;
+  color: #ffffff;
+
+  font-size: 16px;
+  font-weight: bold;
+  font-family: "Meiryo", sans-serif;
+
+  cursor: pointer;
+}
+
+#infoPanelCloseBtn:hover {
+  opacity: 0.7;
+}
+
+/* パネル本体 */
+#info-panel-content {
+  padding: 16px;
+  color: #ffffff;
+  font-family: "Meiryo", sans-serif;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* 情報項目 */
+.info-section {
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* 項目名 */
+.info-section summary {
+  padding: 10px 8px;
+  color: #ffe8a0;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* 標準の三角マークを非表示 */
+.info-section summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 開閉マーク */
+.info-section summary::before {
+  content: "▶";
+  display: inline-block;
+  margin-right: 9px;
+  font-size: 10px;
+  transition: transform 0.2s;
+}
+
+/* 展開時 */
+.info-section[open] summary::before {
+  transform: rotate(90deg);
+}
+
+/* 説明文 */
+.info-section-content {
+  padding: 4px 8px 12px 27px;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.8;
+}
