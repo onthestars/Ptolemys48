@@ -37,7 +37,7 @@ async function animateImageTransition(viewer, nextSrc, direction, onComplete) {
       },
     ],
     {
-      duration: 400,
+      duration: 100, //退出時間(ミリ秒)
       easing: "ease",
       fill: "forwards",
     },
@@ -63,7 +63,7 @@ async function animateImageTransition(viewer, nextSrc, direction, onComplete) {
       },
     ],
     {
-      duration: 400,
+      duration: 600, //登場時間(ミリ秒)
       easing: "ease",
       fill: "forwards",
     },

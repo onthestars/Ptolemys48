@@ -1,5 +1,6 @@
 // js/soleil-meteor-overlay.js
 // Soleil星図オーバーレイ・放射点連携・流星アニメーション
+
 (function () {
   "use strict";
 
