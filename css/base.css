@@ -1,6 +1,6 @@
 /* ============================
    css/base.css
-   画面の基礎レイアウト・カード枠・画像領域・ボタンブロック
+   画面全体の基本設定・背景・画面回転警告
    ============================ */
 
 /* 画面全体：カードを中央に固定 */
@@ -33,61 +33,6 @@ body {
   background-position: center;
   background-attachment: scroll;
   /* Safariで安定 */
-}
-
-/* カード枠（縦置き） */
-#card-frame {
-  z-index: 3;
-  width: 95vw;
-  max-width: 480px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 5px 4px;
-}
-
-/* カード画像領域 */
-.card-image-area {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  position: relative;
-}
-
-/* ▼ 星座カード共有ボタンの配置 */
-.card-share-row {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  padding: 8px 12px;
-}
-
-.card-img {
-  width: 100%;
-  max-width: 480px;
-  height: auto;
-  object-fit: contain;
-  transition: none;
-  will-change: transform, opacity;
-}
-
-/* ボタンブロック（縦置き） */
-.button-block {
-  z-index: 4;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-}
-
-/* ボタン共通 */
-.btn-season,
-.btn-control,
-.btn-special {
-  height: auto;
 }
 
 #rotate-warning {
