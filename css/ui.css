@@ -36,7 +36,7 @@
 #copyright {
   z-index: 5;
   position: fixed;
-  bottom: 24px;
+  bottom: 8px;
   left: 0;
   width: 100%;
   text-align: center;
@@ -45,23 +45,6 @@
   font-size: clamp(9px, 3vw, 12px);
   color: rgba(0, 9, 95, 0.7);
   pointer-events: none;
-
-  font-family: "Meiryo", sans-serif;
-}
-
-/* Special Thanks 表記 */
-.special-thanks-btn {
-  z-index: 5;
-  position: fixed;
-  bottom: 6px;
-  left: 0;
-  width: 100%;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: clamp(9px, 3vw, 12px);
-  color: rgba(0, 9, 95, 0.7);
-  padding: 2px 0;
 
   font-family: "Meiryo", sans-serif;
 }
