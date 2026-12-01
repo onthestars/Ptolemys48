@@ -1,0 +1,80 @@
+/* ============================
+   css/moon-special-viewer.css
+   月スペシャルビューア固有の表示設定
+   ============================ */
+
+/* 月専用スペシャルビューア（画面全体表示） */
+#moon-special-viewer {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.90);
+    z-index: 9999;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+
+    overflow: hidden;
+}
+
+/* 月ビューア画像 */
+#moon-special-img {
+    max-width: 95vw;
+    max-height: calc(100vh - 150px);
+    height: auto;
+    object-fit: contain;
+
+    flex: 0 0 auto;
+    margin-top: 10px;
+    margin-bottom: 0;
+
+    transition: opacity 0.4s ease;
+    opacity: 1;
+}
+
+/* 月ビューアキャプション */
+#moon-special-caption {
+    min-height: 24px;
+    max-width: 90vw;
+    color: #ffffff;
+    font-size: 12px;
+    font-family: "Meiryo", sans-serif;
+
+    text-align: center;
+    line-height: 1.6;
+    opacity: 0.85;
+
+    margin: 1.0em 0 10px 0;
+    overflow: visible;
+}
+
+/* =================================
+   PC：月スペシャルビューアのレイアウト改善
+   ================================= */
+
+@media (min-width: 768px) {
+
+    /* 画像の大きさ */
+    #moon-special-img {
+        max-height: calc(100vh - 150px);
+        max-width: 95vw;
+    }
+
+    /* キャプション */
+    #moon-special-caption {
+        margin: 10px 0 0;
+        flex: 0 0 auto;
+    }
+
+    /* 操作ボタンを画面最下部に固定 */
+    #moon-special-viewer .special-controls-row {
+        height: 80px;
+        bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+}
