@@ -259,5 +259,12 @@ const moonData = [
     date: "2026年11月19日",
     location: "摂津市市場池公園じゃぶじゃぶ池",
     photographer: "筏 正明さん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic043.jpg",
+    caption: "下弦の月の、前の月",
+    date: "2026年12月1日未明",
+    location: "",
+    photographer: "筏 正明さん",
   }
 ];
