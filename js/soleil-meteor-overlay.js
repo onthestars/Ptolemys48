@@ -404,21 +404,3 @@
 
   window.openSoleilOverlay = openSoleilOverlay;
 })();
-
-// 活動中の流星群名をクリックしたらプラネタリウムを開く
-document.addEventListener("click", function (event) {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
-
-  const link = target.closest(".meteor-shower-link");
-  if (!link) return;
-
-  event.preventDefault();
-
-  if (typeof window.openIndependentChartForMeteorName !== "function") {
-    console.error("星図カードの連携処理が初期化されていません。");
-    return;
-  }
-
-  window.openIndependentChartForMeteorName(link.dataset.meteorName);
-});

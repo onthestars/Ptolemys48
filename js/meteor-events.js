@@ -124,25 +124,6 @@ ${activeMessages.join("")}
   return messages.join("<br>");
 }
 
-// 流星群名からデータを検索し、Soleilを開く
-window.openSoleilForMeteorName = function (meteorName) {
-  const meteor = meteorEvents.find(function (item) {
-    return item.name === meteorName;
-  });
-
-  if (!meteor) {
-    console.error("流星群データが見つかりません。", meteorName);
-    return;
-  }
-
-  if (typeof window.openSoleilOverlay !== "function") {
-    console.error("Soleilオーバーレイが初期化されていません。");
-    return;
-  }
-
-  window.openSoleilOverlay(meteor);
-};
-
 // 流星群名からデータを検索し、星図カードを開く
 window.openIndependentChartForMeteorName = function (meteorName) {
   const meteor = meteorEvents.find(function (item) {
@@ -173,3 +154,20 @@ window.openIndependentChartForMeteorName = function (meteorName) {
 
   window.openIndependentChart(meteor, timestamp);
 };
+
+document.addEventListener("click", function (event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+
+  const link = target.closest(".meteor-shower-link");
+  if (!link) return;
+
+  event.preventDefault();
+
+  if (typeof window.openIndependentChartForMeteorName !== "function") {
+    console.error("星図カードの連携処理が初期化されていません。");
+    return;
+  }
+
+  window.openIndependentChartForMeteorName(link.dataset.meteorName);
+});
