@@ -35,10 +35,9 @@
   <link rel="stylesheet" href="css/animation.css" />
   <link rel="stylesheet" href="css/moon-star-effects.css" />
   <link rel="stylesheet" href="css/ui.css" />
-  <link rel="stylesheet" href="css/meteor-effects.css" />
+  <link rel="stylesheet" href="css/background-meteor-effects.css" />
   <link rel="stylesheet" href="css/soleil-meteor.css" />
   <link rel="stylesheet" href="css/star-guide.css" />
-  <link rel="stylesheet" href="css/soleil-meteor-overlay.css" />
   <link rel="stylesheet" href="css/independent-chart-overlay.css" />
   <link rel="stylesheet" href="css/panel-header.css" />
   <link rel="stylesheet" href="css/panel-management.css" />
@@ -164,25 +163,6 @@
 
         <!-- ▼ プラネタリウム -->
         <div class="planetarium-panel">
-
-          <!-- index.html：Soleil流星群オーバーレイ -->
-          <div id="chart-overlay" style="display: none">
-            <div id="chart-panel">
-              <div id="chart-header">
-                <span id="chart-title">Soleil 流星群観察</span>
-                <button id="chart-close">✕</button>
-              </div>
-
-              <div id="chart-stage">
-                <iframe id="chart-frame" title="Soleil星図" src="about:blank" allowfullscreen></iframe>
-
-                <div id="meteor-layer">
-                  <div id="meteor-radiant" aria-label="流星群の放射点"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <!-- ▼ プラネタリウム補助 -->
         <div class="planetarium-sub-panel">
@@ -612,9 +592,6 @@
 
     <!-- ▼ 情報パネルの開閉管理 -->
     <script src="js/info-panel.js"></script>
-
-    <!-- ▼ index.html：Soleilオーバーレイの処理 -->
-    <script src="js/soleil-meteor-overlay.js"></script>
 
     <!-- ▼ 星図カードの処理：HTML要素より後に読み込む -->
     <script src="js/independent-chart-overlay.js"></script>
