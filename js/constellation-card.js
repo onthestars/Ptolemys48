@@ -1,4 +1,4 @@
-// js/main.js
+// js/constellation-card.js
 
 // カードアニメーション初期化
 animationControlsInit();

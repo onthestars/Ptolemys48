@@ -106,23 +106,6 @@ moonSpecialViewer.addEventListener("touchend", (e) => {
 // ================================
 // ボタン制御
 // ================================
-function updateMoonButtons() {
-
-  moonSpecialPrev.disabled = (moonSpecialIndex === 0);
-  moonSpecialPrev.style.opacity =
-    moonSpecialPrev.disabled ? 0.4 : 1;
-
-  moonSpecialNext.disabled =
-    (moonSpecialIndex >= displayMoonData.length - 1);
-
-  moonSpecialNext.style.opacity =
-    moonSpecialNext.disabled ? 0.4 : 1;
-}
-
-
-// ================================
-// ボタン制御
-// ================================
 let isMoonTransitioning = false;
 
 function updateMoonButtons() {
