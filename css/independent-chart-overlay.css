@@ -1,8 +1,7 @@
-/* css/independent-chart-overlay.css */
-
-/* =================================
-   プラネタリウムオーバーレイ
-================================= */
+/* ============================
+   css/independent-chart-overlay.css
+   独立プラネタリウムのオーバーレイ・星図パネル
+   ============================ */
 
 #independent-chart-overlay {
   position: fixed;

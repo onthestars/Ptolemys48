@@ -91,16 +91,6 @@
   flex-shrink: 0;
 }
 
-/* 月の背景画像 */
-#moon {
-  z-index: 1;
-}
-
-/* 月のクリック判定領域：月画像のすぐ上 */
-#moonAnime {
-  z-index: 2;
-}
-
 /* ▼ 日の出入り・月の出入り */
 .sun-moon-times {
   display: flex;
