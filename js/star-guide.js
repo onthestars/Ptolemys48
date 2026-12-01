@@ -965,7 +965,7 @@
   <button
     type="button"
     id="star-guide-share-visible-button"
-    class="app-share-button star-guide-share-button"
+    class="app-share-button"
     aria-label="星空ガイドを共有"
     title="星空ガイドを共有"
   >
