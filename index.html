@@ -66,6 +66,8 @@
 
         <img src="image/common/btn-flashcard.png" id="showCardBtn" alt="星座カードパネルを表示" title="星座カードパネルを表示" />
 
+        <img src="image/common/btn-info.png" id="showInfoBtn" alt="情報パネルを表示" title="情報パネルを表示" />
+
         <img src="image/common/btn-setting.png" id="showSettingBtn" alt="設定パネルを表示" title="設定パネルを表示" />
 
         <!-- ▼ 将来的な操作音機能用（現在は未使用）
@@ -93,7 +95,7 @@
       <div id="moonAnime" onclick="openMoonSpecialViewer()"></div>
 
       <div id="copyright">
-        ©2026 K-A-Z/トレミー's 48 ver.4.13 All rights reserved.
+        ©2026 K-A-Z/トレミー's 48 ver.4.15 All rights reserved.
       </div>
 
       <div id="specialThanksBtn" class="special-thanks-btn">
@@ -262,6 +264,86 @@
       </div>
 
       <!-- setting-panel を閉じる -->
+
+      <!-- ▼ 情報パネル -->
+      <div id="info-panel">
+
+        <!-- 情報パネルのヘッダー -->
+        <div id="info-panel-header">
+          <div id="info-panel-title-group">
+            <img src="image/common/btn-info.png" alt="" id="info-panel-icon" />
+            <span id="info-panel-title">情報</span>
+          </div>
+
+          <button id="infoPanelCloseBtn" type="button" aria-label="閉じる">
+            ✕
+          </button>
+        </div>
+
+        <!-- 情報パネル本体 -->
+        <div id="info-panel-content">
+
+          <details class="info-section">
+            <summary>トレミー's 48について</summary>
+            <div class="info-section-content">
+              <!-- 説明文を後で追加 -->
+            </div>
+          </details>
+
+          <details class="info-section">
+            <summary>トレミーの48星座とは？</summary>
+            <div class="info-section-content">
+              <!-- 説明文を後で追加 -->
+            </div>
+          </details>
+
+          <details class="info-section">
+            <summary>謝辞・データ提供</summary>
+            <div class="info-section-content">
+
+                  <p><strong>Astronomy Engine</strong></p>
+
+                  <p>
+                    天体の位置計算に、Don Cross 氏が開発・公開している
+                    Astronomy Engine を使用しています。
+                  </p>
+
+                  <ul>
+                    <li>作者：Don Cross</li>
+                    <li>ライセンス：MIT License</li>
+                    <li>
+                      公式リポジトリ：
+                      <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer">
+                        https://github.com/cosinekitty/astronomy
+                      </a>
+                    </li>
+                  </ul>
+            </div>
+          </details>
+
+          <details class="info-section">
+            <summary>更新履歴</summary>
+            <div class="info-section-content">
+
+            </div>
+          </details>
+
+          <details class="info-section">
+            <summary>利用上の注意</summary>
+            <div class="info-section-content">
+              <!-- 説明文を後で追加 -->
+            </div>
+          </details>
+
+          <details class="info-section">
+            <summary>制作者</summary>
+            <div class="info-section-content">
+              <!-- 制作者情報を後で追加 -->
+            </div>
+          </details>
+
+        </div>
+      </div>
 
       <!-- ▼ 星座カード -->
       <div class="constellation-card-panel">
@@ -436,6 +518,9 @@
 
   <!-- ▼ 最後に main.js（全ての初期化を行う） -->
   <script src="js/main.js"></script>
+
+  <!-- 情報パネル -->
+  <script src="js/info-panel.js"></script>
 
   <!-- index.html：Soleilオーバーレイの処理 -->
   <script src="js/soleil-meteor-overlay.js"></script>
