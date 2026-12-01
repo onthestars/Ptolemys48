@@ -24,6 +24,23 @@
   cursor: pointer;
 }
 
+/* ▼ 情報・設定ボタンのみ80% */
+#showInfoBtn,
+#showSettingBtn {
+  scale: 0.8;
+}
+
+/* ▼ 情報ボタンの左右余白を詰める */
+#showInfoBtn {
+  margin-left: -4px;
+  margin-right: -12px;
+}
+
+/* ▼ 設定ボタンの左余白を詰める */
+#showSettingBtn {
+  margin-left: -4px;
+}
+
 /* スマホ向け（幅640px以下） */
 @media (max-width: 640px) {
   #main-panel-buttons img {
@@ -49,7 +66,6 @@
   font-family: "Meiryo", sans-serif;
 }
 
-/* PC向け：右上ボタン群の中央配置・サイズ変更 */
 @media (hover: hover) and (pointer: fine) {
   #main-panel-buttons {
     left: 50%;
@@ -62,5 +78,11 @@
     width: 48px;
     height: 48px;
     transform: none;
+  }
+
+  /* ▼ 情報・設定ボタンのみ80% */
+  #showInfoBtn,
+  #showSettingBtn {
+    scale: 0.8;
   }
 }
