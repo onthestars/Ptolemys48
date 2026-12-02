@@ -22,29 +22,55 @@
     }
   </script>
 
+  <!-- アイコン設定 -->
   <link rel="icon" href="image/icon/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="image/icon/icon-512.png" />
 
-  <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/background-image.css" />
-  <link rel="stylesheet" href="css/buttons.css" />
+  <!-- ▼ CSSファイル読み込み -->
+  <!-- アプリ全体のレイアウト -->
+  <link rel="stylesheet" href="css/app-layout.css" />
+
+  <!-- 背景・背景演出 -->
+  <link rel="stylesheet" href="css/background-title.css" />
+  <link rel="stylesheet" href="css/background-meteor.css" />
+
+  <!-- 星座カード -->
   <link rel="stylesheet" href="css/constellation-card.css" />
+
+  <!-- 月・星座のSpecial Viewer -->
   <link rel="stylesheet" href="css/common-special-viewer.css" />
   <link rel="stylesheet" href="css/star-special-viewer.css" />
   <link rel="stylesheet" href="css/moon-special-viewer.css" />
-  <link rel="stylesheet" href="css/animation.css" />
+
+  <!-- 月・星の演出 -->
   <link rel="stylesheet" href="css/moon-star-effects.css" />
-  <link rel="stylesheet" href="css/ui.css" />
-  <link rel="stylesheet" href="css/background-meteor-effects.css" />
+
+  <!-- ホーム画面の操作ボタン -->
+  <link rel="stylesheet" href="css/home-controls.css" />
+
+  <!-- コピーライト -->
+  <link rel="stylesheet" href="css/copyright.css" />
+
+  <!-- 星空ガイド -->
   <link rel="stylesheet" href="css/star-guide.css" />
-  <link rel="stylesheet" href="css/independent-chart-overlay.css" />
+
+  <!-- プラネタリウムのオーバーレイ -->
+  <link rel="stylesheet" href="css/planetarium-overlay.css" />
+
+  <!-- 各種パネルの共通管理 -->
   <link rel="stylesheet" href="css/panel-header.css" />
   <link rel="stylesheet" href="css/panel-management.css" />
+
+  <!-- 設定パネル -->
   <link rel="stylesheet" href="css/setting-panel.css" />
+
+  <!-- 共有ボタン -->
   <link rel="stylesheet" href="css/share-button.css" />
 
+  <!-- PWA設定 -->
   <link rel="manifest" href="manifest.json" />
 
+  <!-- スマートフォン向け表示設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -53,9 +79,9 @@
 
 <body>
 
-  <!-- ▼ ホーム全体 -->
+  <!-- ホーム全体 -->
   <div class="home-screen">
-    <!-- ▼ 背景ホーム -->
+    <!-- 背景ホーム -->
     <div class="background-home">
       <!-- アプリタイトル画像
       <img id="app-title-image" src="image/common/app-title-highlight.png" alt="トレミー's 48" /> -->
@@ -72,7 +98,7 @@
 
         <img src="image/common/btn-setting.png" id="showSettingBtn" alt="設定パネルを表示" title="設定パネルを表示" />
 
-        <!-- ▼ 将来的な操作音機能用（現在は未使用）
+        <!-- 将来的な操作音機能用（現在は未使用）
         <img src="image/common/btn-audio-on.png"
         id="soundOnBtn"
         alt="音声ON">
@@ -100,9 +126,9 @@
         ©2026 K-A-Z/トレミー's 48 ver.4.55 All rights reserved.
       </div>
 
-      <!-- ▼ メインパネル -->
+      <!-- メインパネル -->
       <div class="main-panels">
-        <!-- ▼ 星空ガイド -->
+        <!-- 星空ガイド -->
         <div id="star-guide-panel">
           <!-- 星空ガイドのヘッダー -->
           <div id="star-guide-header">
@@ -160,440 +186,445 @@
           </div>
         </div>
 
-        <!-- ▼ プラネタリウム -->
+        <!-- プラネタリウム -->
         <div class="planetarium-panel">
 
-        <!-- ▼ プラネタリウム補助 -->
-        <div class="planetarium-sub-panel">
-          <!-- 星図カードオーバーレイ -->
-          <div id="independent-chart-overlay" style="display: none">
-            <div id="independent-chart-panel">
-              <div id="independent-chart-header">
-                <div id="independent-chart-title-group">
-                  <img src="image/common/btn-star-chart.png" alt="" id="independent-chart-icon" />
-                  <span id="independent-chart-title">プラネタリウム</span>
-                  <span id="independent-chart-location">大阪市</span>
+          <!-- プラネタリウム補助 -->
+          <div class="planetarium-sub-panel">
+            <!-- 星図カードオーバーレイ -->
+            <div id="independent-chart-overlay" style="display: none">
+              <div id="independent-chart-panel">
+                <div id="independent-chart-header">
+                  <div id="independent-chart-title-group">
+                    <img src="image/common/btn-star-chart.png" alt="" id="independent-chart-icon" />
+                    <span id="independent-chart-title">プラネタリウム</span>
+                    <span id="independent-chart-location">大阪市</span>
+                  </div>
+
+                  <button id="independent-chart-close" type="button" aria-label="閉じる">
+                    ✕
+                  </button>
                 </div>
 
-                <button id="independent-chart-close" type="button" aria-label="閉じる">
-                  ✕
-                </button>
+                <iframe id="independent-chart-frame" title="星図カード（開発中）" src="about:blank" allowfullscreen></iframe>
+              </div>
+            </div>
+          </div>
+
+          <!-- 設定パネル -->
+          <div id="setting-panel">
+            <!-- 設定パネルのヘッダー -->
+            <div id="setting-panel-header">
+              <div id="setting-panel-title-group">
+                <img src="image/common/btn-setting.png" alt="" id="setting-panel-icon" />
+
+                <span id="setting-panel-title">設定</span>
               </div>
 
-              <iframe id="independent-chart-frame" title="星図カード（開発中）" src="about:blank" allowfullscreen></iframe>
-            </div>
-          </div>
-        </div>
-
-        <!-- ▼ 設定パネル -->
-        <div id="setting-panel">
-          <!-- 設定パネルのヘッダー -->
-          <div id="setting-panel-header">
-            <div id="setting-panel-title-group">
-              <img src="image/common/btn-setting.png" alt="" id="setting-panel-icon" />
-
-              <span id="setting-panel-title">設定</span>
+              <button id="settingPanelCloseBtn" type="button" aria-label="閉じる">
+                ✕
+              </button>
             </div>
 
-            <button id="settingPanelCloseBtn" type="button" aria-label="閉じる">
-              ✕
-            </button>
-          </div>
+            <!-- 設定パネル本体 -->
+            <div id="setting-panel-content">
+              <!-- 観測地点の設定 -->
+              <section id="observation-location-setting">
+                <h3>◆ 観測地点</h3>
 
-          <!-- 設定パネル本体 -->
-          <div id="setting-panel-content">
-            <!-- 観測地点の設定 -->
-            <section id="observation-location-setting">
-              <h3>◆ 観測地点</h3>
+                <div id="observation-location-list"></div>
+              </section>
 
-              <div id="observation-location-list"></div>
-            </section>
+              <!-- プラネタリウムの設定 -->
+              <section id="planetarium-display-setting">
+                <h3>◆ プラネタリウム</h3>
+                <label for="ground-rendering-toggle">
+                  <input type="checkbox" id="ground-rendering-toggle" checked />
+                  地面を表示する
+                </label>
+              </section>
 
-            <!-- プラネタリウムの設定 -->
-            <section id="planetarium-display-setting">
-              <h3>◆ プラネタリウム</h3>
-              <label for="ground-rendering-toggle">
-                <input type="checkbox" id="ground-rendering-toggle" checked />
-                地面を表示する
-              </label>
-            </section>
+              <!-- 星空ガイドの操作位置設定 -->
+              <section id="star-guide-control-setting">
+                <h3>◆ 星空ガイド</h3>
 
-            <!-- 星空ガイドの操作位置設定 -->
-            <section id="star-guide-control-setting">
-              <h3>◆ 星空ガイド</h3>
+                <div class="moon-control-position-setting">
+                  <div class="moon-control-position-title">
+                    月の画像・日付操作位置
+                  </div>
+                  <div class="moon-control-position-options">
+                    <label>
+                      <input type="radio" name="moon-control-position" value="left" />
+                      左側
+                    </label>
 
-              <div class="moon-control-position-setting">
-                <div class="moon-control-position-title">
-                  月の画像・日付操作位置
+                    <label>
+                      <input type="radio" name="moon-control-position" value="right" />
+                      右側
+                    </label>
+                  </div>
                 </div>
-                <div class="moon-control-position-options">
-                  <label>
-                    <input type="radio" name="moon-control-position" value="left" />
-                    左側
-                  </label>
+              </section>
+            </div>
+          </div>
 
-                  <label>
-                    <input type="radio" name="moon-control-position" value="right" />
-                    右側
-                  </label>
+          <!-- setting-panel を閉じる -->
+
+          <!-- 情報パネル -->
+          <div id="info-panel">
+
+            <!-- 情報パネルのヘッダー -->
+            <div id="info-panel-header">
+              <div id="info-panel-title-group">
+                <img src="image/common/btn-info.png" alt="" id="info-panel-icon" />
+                <span id="info-panel-title">情報</span>
+              </div>
+
+              <button id="infoPanelCloseBtn" type="button" aria-label="閉じる">
+                ✕
+              </button>
+            </div>
+
+            <!-- 情報パネル本体 -->
+            <div id="info-panel-content">
+
+              <details class="info-section">
+                <summary>トレミー's 48について</summary>
+                <div class="info-section-content">
+                  <!-- 説明文を後で追加 -->
+                </div>
+              </details>
+
+              <details class="info-section">
+                <summary>トレミーの48星座とは？</summary>
+                <div class="info-section-content">
+                  <!-- 説明文を後で追加 -->
+                </div>
+              </details>
+
+              <details class="info-section">
+                <summary>謝辞・データ提供</summary>
+                <div class="info-section-content">
+
+                  <p><strong>Astronomy Engine</strong></p>
+
+                  <p>
+                    天体の位置計算に、Don Cross 氏が開発・公開している
+                    Astronomy Engine を使用しています。
+                  </p>
+
+                  <ul>
+                    <li>作者：Don Cross</li>
+                    <li>ライセンス：MIT License</li>
+                    <li>
+                      公式リポジトリ：
+                      <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer">
+                        https://github.com/cosinekitty/astronomy
+                      </a>
+                    </li>
+                  </ul>
+                  <p><strong>HYG Star Database</strong></p>
+
+                  <p>
+                    星の位置・等級・スペクトル型などのデータに、
+                    Astronexus が公開する HYG Star Database v4.2 を使用しています。
+                  </p>
+
+                  <ul>
+                    <li>データ提供：Astronexus</li>
+                    <li>
+                      ライセンス：
+                      Creative Commons Attribution-ShareAlike 4.0 International
+                      (CC BY-SA 4.0)
+                    </li>
+                    <li>
+                      公式公開先：
+                      <a href="https://codeberg.org/astronexus/hyg" target="_blank" rel="noopener noreferrer">
+                        https://codeberg.org/astronexus/hyg
+                      </a>
+                    </li>
+                    <li>加工：本アプリ用にデータを抽出・変換しています。</li>
+                  </ul>
+                  <p><strong>Gaia Data Release 3 (Gaia DR3)</strong></p>
+
+                  <p>
+                    天の川の恒星密度マップおよび輪郭データの作成に、
+                    European Space Agency (ESA) の Gaia Data Release 3
+                    のデータを使用しています。
+                  </p>
+
+                  <ul>
+                    <li>
+                      データ提供：European Space Agency (ESA) /
+                      Gaia Data Processing and Analysis Consortium (DPAC)
+                    </li>
+                    <li>
+                      公式サイト：
+                      <a href="https://www.cosmos.esa.int/web/gaia" target="_blank" rel="noopener noreferrer">
+                        ESA Gaia Mission
+                      </a>
+                    </li>
+                    <li>
+                      データ検索・取得先：
+                      <a href="https://gea.esac.esa.int/archive/" target="_blank" rel="noopener noreferrer">
+                        Gaia Archive
+                      </a>
+                    </li>
+                    <li>
+                      加工：恒星データをHEALPix区画ごとに集計し、
+                      本アプリ用の天の川密度マップおよび輪郭データを作成しています。
+                    </li>
+                  </ul>
+                  <p><strong>スペシャルサンクス</strong></p>
+
+                  <p>
+                    <a href="https://peteworden.github.io/Soleil/chart.html" target="_blank" rel="noopener noreferrer">
+                      ぴーとの星図
+                    </a>
+                    様
+                  </p>
+
+                  <p>
+                    制作にあたり、貴重な助言をいただきました。
+                    心より感謝申しあげます。
+                  </p>
+                </div>
+              </details>
+
+              <details class="info-section">
+                <summary>更新履歴</summary>
+                <div class="info-section-content">
+
+                </div>
+              </details>
+
+              <details class="info-section">
+                <summary>利用上の注意</summary>
+                <div class="info-section-content">
+                  <!-- 説明文を後で追加 -->
+                </div>
+              </details>
+
+              <details class="info-section">
+                <summary>制作者</summary>
+                <div class="info-section-content">
+                  <!-- 制作者情報を後で追加 -->
+                </div>
+              </details>
+
+            </div>
+          </div>
+
+          <!-- 星座カード -->
+          <div class="constellation-card-panel">
+
+            <!-- 星座カード共有URLコピー完了メッセージ -->
+            <div id="card-copy-notice" hidden aria-live="polite">
+              <span>
+                星座カード（URL）を
+                コピーしました。
+                LINEなどに貼り付けて
+                共有できます。
+              </span>
+              <button type="button" id="card-copy-notice-close" aria-label="閉じる">
+                ✕
+              </button>
+            </div>
+
+            <!-- 星座カードのヘッダー -->
+            <div id="card-panel-header">
+              <div id="card-panel-title-group">
+                <img src="image/common/btn-flashcard.png" alt="" id="card-panel-icon" />
+                <span id="card-panel-title">トレミーの48星座カード</span>
+              </div>
+
+              <button id="cardPanelCloseBtn" type="button" aria-label="閉じる">
+                ✕
+              </button>
+            </div>
+
+            <!-- 星座カード共有ボタン -->
+            <div class="card-share-row">
+              <button type="button" id="card-share-button" class="app-share-button" aria-label="星座カードを共有"
+                title="星座カードを共有">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="M8.6 10.5 15.4 6.5" />
+                  <path d="M8.6 13.5 15.4 17.5" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- 星座カード本体 -->
+            <div id="card-frame" class="card-frame">
+              <div class="card-image-area">
+
+                <div id="card-anim-wrapper">
+                  <img src="image/other/card-top.png" id="card-img" class="card-img" alt="星座カード" />
                 </div>
               </div>
-            </section>
-          </div>
-        </div>
 
-        <!-- setting-panel を閉じる -->
+              <div class="button-block">
+                <div class="season-group">
+                  <img src="image/common/btn-spring.png" class="btn-season" id="springBtn" data-season="spring"
+                    alt="春" />
+                  <img src="image/common/btn-summer.png" class="btn-season" id="summerBtn" data-season="summer"
+                    alt="夏" />
+                  <img src="image/common/btn-autumn.png" class="btn-season" id="autumnBtn" data-season="autumn"
+                    alt="秋" />
+                  <img src="image/common/btn-winter.png" class="btn-season" id="winterBtn" data-season="winter"
+                    alt="冬" />
+                  <img src="image/common/btn-south.png" class="btn-season" id="southBtn" data-season="south" alt="南" />
+                </div>
 
-        <!-- ▼ 情報パネル -->
-        <div id="info-panel">
+                <!-- ぴーとの星図ボタン（独立した上段） -->
+                <div class="pete-chart-group">
+                  <img src="image/common/btn-star-chart.png" id="peteChartBtn" class="btn-special" alt="ぴーとの星図"
+                    role="button" tabindex="0" />
+                </div>
 
-          <!-- 情報パネルのヘッダー -->
-          <div id="info-panel-header">
-            <div id="info-panel-title-group">
-              <img src="image/common/btn-info.png" alt="" id="info-panel-icon" />
-              <span id="info-panel-title">情報</span>
-            </div>
+                <!-- 操作ボタン（下段） -->
+                <div class="control-group">
+                  <img src="image/common/btn-back.png" class="btn-control" id="prevBtn" alt="前へ" />
+                  <img src="image/common/btn-flip.png" class="btn-control" id="flipBtn" alt="裏返す" />
+                  <img src="image/common/btn-next.png" class="btn-control" id="nextBtn" alt="次へ" />
+                </div>
 
-            <button id="infoPanelCloseBtn" type="button" aria-label="閉じる">
-              ✕
-            </button>
-          </div>
-
-          <!-- 情報パネル本体 -->
-          <div id="info-panel-content">
-
-            <details class="info-section">
-              <summary>トレミー's 48について</summary>
-              <div class="info-section-content">
-                <!-- 説明文を後で追加 -->
-              </div>
-            </details>
-
-            <details class="info-section">
-              <summary>トレミーの48星座とは？</summary>
-              <div class="info-section-content">
-                <!-- 説明文を後で追加 -->
-              </div>
-            </details>
-
-            <details class="info-section">
-              <summary>謝辞・データ提供</summary>
-              <div class="info-section-content">
-
-                <p><strong>Astronomy Engine</strong></p>
-
-                <p>
-                  天体の位置計算に、Don Cross 氏が開発・公開している
-                  Astronomy Engine を使用しています。
-                </p>
-
-                <ul>
-                  <li>作者：Don Cross</li>
-                  <li>ライセンス：MIT License</li>
-                  <li>
-                    公式リポジトリ：
-                    <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer">
-                      https://github.com/cosinekitty/astronomy
-                    </a>
-                  </li>
-                </ul>
-                <p><strong>HYG Star Database</strong></p>
-
-                <p>
-                  星の位置・等級・スペクトル型などのデータに、
-                  Astronexus が公開する HYG Star Database v4.2 を使用しています。
-                </p>
-
-                <ul>
-                  <li>データ提供：Astronexus</li>
-                  <li>
-                    ライセンス：
-                    Creative Commons Attribution-ShareAlike 4.0 International
-                    (CC BY-SA 4.0)
-                  </li>
-                  <li>
-                    公式公開先：
-                    <a href="https://codeberg.org/astronexus/hyg" target="_blank" rel="noopener noreferrer">
-                      https://codeberg.org/astronexus/hyg
-                    </a>
-                  </li>
-                  <li>加工：本アプリ用にデータを抽出・変換しています。</li>
-                </ul>
-                <p><strong>Gaia Data Release 3 (Gaia DR3)</strong></p>
-
-                <p>
-                  天の川の恒星密度マップおよび輪郭データの作成に、
-                  European Space Agency (ESA) の Gaia Data Release 3
-                  のデータを使用しています。
-                </p>
-
-                <ul>
-                  <li>
-                    データ提供：European Space Agency (ESA) /
-                    Gaia Data Processing and Analysis Consortium (DPAC)
-                  </li>
-                  <li>
-                    公式サイト：
-                    <a href="https://www.cosmos.esa.int/web/gaia" target="_blank" rel="noopener noreferrer">
-                      ESA Gaia Mission
-                    </a>
-                  </li>
-                  <li>
-                    データ検索・取得先：
-                    <a href="https://gea.esac.esa.int/archive/" target="_blank" rel="noopener noreferrer">
-                      Gaia Archive
-                    </a>
-                  </li>
-                  <li>
-                    加工：恒星データをHEALPix区画ごとに集計し、
-                    本アプリ用の天の川密度マップおよび輪郭データを作成しています。
-                  </li>
-                </ul>
-                <p><strong>スペシャルサンクス</strong></p>
-
-                <p>
-                  <a href="https://peteworden.github.io/Soleil/chart.html" target="_blank" rel="noopener noreferrer">
-                    ぴーとの星図
-                  </a>
-                  様
-                </p>
-
-                <p>
-                  制作にあたり、貴重な助言をいただきました。
-                  心より感謝申しあげます。
-                </p>
-              </div>
-            </details>
-
-            <details class="info-section">
-              <summary>更新履歴</summary>
-              <div class="info-section-content">
-
-              </div>
-            </details>
-
-            <details class="info-section">
-              <summary>利用上の注意</summary>
-              <div class="info-section-content">
-                <!-- 説明文を後で追加 -->
-              </div>
-            </details>
-
-            <details class="info-section">
-              <summary>制作者</summary>
-              <div class="info-section-content">
-                <!-- 制作者情報を後で追加 -->
-              </div>
-            </details>
-
-          </div>
-        </div>
-
-        <!-- ▼ 星座カード -->
-        <div class="constellation-card-panel">
-
-          <!-- 星座カード共有URLコピー完了メッセージ -->
-          <div id="card-copy-notice" hidden aria-live="polite">
-            <span>
-              星座カード（URL）を
-              コピーしました。
-              LINEなどに貼り付けて
-              共有できます。
-            </span>
-            <button type="button" id="card-copy-notice-close" aria-label="閉じる">
-              ✕
-            </button>
-          </div>
-
-          <!-- 星座カードのヘッダー -->
-          <div id="card-panel-header">
-            <div id="card-panel-title-group">
-              <img src="image/common/btn-flashcard.png" alt="" id="card-panel-icon" />
-              <span id="card-panel-title">トレミーの48星座カード</span>
-            </div>
-
-            <button id="cardPanelCloseBtn" type="button" aria-label="閉じる">
-              ✕
-            </button>
-          </div>
-
-          <!-- 星座カード共有ボタン -->
-          <div class="card-share-row">
-            <button type="button" id="card-share-button" class="app-share-button" aria-label="星座カードを共有"
-              title="星座カードを共有">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8.6 10.5 15.4 6.5" />
-                <path d="M8.6 13.5 15.4 17.5" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- 星座カード本体 -->
-          <div id="card-frame" class="card-frame">
-            <div class="card-image-area">
-
-              <div id="card-anim-wrapper">
-                <img src="image/other/card-top.png" id="card-img" class="card-img" alt="星座カード" />
-              </div>
-            </div>
-
-            <div class="button-block">
-              <div class="season-group">
-                <img src="image/common/btn-spring.png" class="btn-season" id="springBtn" data-season="spring" alt="春" />
-                <img src="image/common/btn-summer.png" class="btn-season" id="summerBtn" data-season="summer" alt="夏" />
-                <img src="image/common/btn-autumn.png" class="btn-season" id="autumnBtn" data-season="autumn" alt="秋" />
-                <img src="image/common/btn-winter.png" class="btn-season" id="winterBtn" data-season="winter" alt="冬" />
-                <img src="image/common/btn-south.png" class="btn-season" id="southBtn" data-season="south" alt="南" />
-              </div>
-
-              <!-- ぴーとの星図ボタン（独立した上段） -->
-              <div class="pete-chart-group">
-                <img src="image/common/btn-star-chart.png" id="peteChartBtn" class="btn-special" alt="ぴーとの星図"
-                  role="button" tabindex="0" />
-              </div>
-
-              <!-- 操作ボタン（下段） -->
-              <div class="control-group">
-                <img src="image/common/btn-back.png" class="btn-control" id="prevBtn" alt="前へ" />
-                <img src="image/common/btn-flip.png" class="btn-control" id="flipBtn" alt="裏返す" />
-                <img src="image/common/btn-next.png" class="btn-control" id="nextBtn" alt="次へ" />
-              </div>
-
-              <div class="special-group">
-                <img src="image/common/btn-camera.png" class="btn-special" id="specialBtn" alt="Special" />
+                <div class="special-group">
+                  <img src="image/common/btn-camera.png" class="btn-special" id="specialBtn" alt="Special" />
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- ▼ サブパネル -->
-    <div class="sub-panels">
-      <div class="constellation-special-panel">
-        <!-- 星座スペシャルビューア -->
-        <div id="special-viewer" style="display: none">
-          <!-- 画像・キャプション領域 -->
-          <div class="special-content">
-            <img id="special-img" src="" alt="Special画像" />
-            <div id="special-caption"></div>
+      <!-- サブパネル -->
+      <div class="sub-panels">
+        <div class="constellation-special-panel">
+          <!-- 星座スペシャルビューア -->
+          <div id="special-viewer" style="display: none">
+            <!-- 画像・キャプション領域 -->
+            <div class="special-content">
+              <img id="special-img" src="" alt="Special画像" />
+              <div id="special-caption"></div>
+            </div>
+
+            <!-- 操作ボタン専用領域 -->
+            <div class="special-controls-row">
+              <img src="image/common/btn-back.png" id="special-prev" class="special-btn" alt="前へ" />
+              <img src="image/common/btn-3stars.png" id="special-clear" class="special-btn" alt="星座線あり" />
+              <img src="image/common/btn-close.png" id="special-close" class="special-btn" alt="閉じる" />
+              <img src="image/common/btn-3stars-lines.png" id="special-lines" class="special-btn" alt="星座線なし" />
+              <img src="image/common/btn-next.png" id="special-next" class="special-btn" alt="次へ" />
+            </div>
           </div>
+        </div>
 
-          <!-- 操作ボタン専用領域 -->
-          <div class="special-controls-row">
-            <img src="image/common/btn-back.png" id="special-prev" class="special-btn" alt="前へ" />
-            <img src="image/common/btn-3stars.png" id="special-clear" class="special-btn" alt="星座線あり" />
-            <img src="image/common/btn-close.png" id="special-close" class="special-btn" alt="閉じる" />
-            <img src="image/common/btn-3stars-lines.png" id="special-lines" class="special-btn" alt="星座線なし" />
-            <img src="image/common/btn-next.png" id="special-next" class="special-btn" alt="次へ" />
+        <div class="moon-special-panel">
+          <!-- 月スペシャルビューア -->
+          <div id="moon-special-viewer" style="display: none">
+            <!-- 画像・キャプション領域 -->
+            <div class="special-content">
+              <img id="moon-special-img" src="" />
+              <div id="moon-special-caption"></div>
+            </div>
+
+            <!-- 操作ボタン専用領域 -->
+            <div class="special-controls-row">
+              <img src="image/common/btn-back.png" id="moon-special-prev" class="special-btn" />
+              <img src="image/common/btn-close.png" id="moon-special-close" class="special-btn" />
+              <img src="image/common/btn-next.png" id="moon-special-next" class="special-btn" />
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="moon-special-panel">
-        <!-- 月スペシャルビューア -->
-        <div id="moon-special-viewer" style="display: none">
-          <!-- 画像・キャプション領域 -->
-          <div class="special-content">
-            <img id="moon-special-img" src="" />
-            <div id="moon-special-caption"></div>
-          </div>
+      <!-- ▼ JSファイル読み込み -->
+      <!-- 画像データ（カード画像・季節ボタン画像など）を定義 -->
+      <script src="js/images.js"></script>
 
-          <!-- 操作ボタン専用領域 -->
-          <div class="special-controls-row">
-            <img src="image/common/btn-back.png" id="moon-special-prev" class="special-btn" />
-            <img src="image/common/btn-close.png" id="moon-special-close" class="special-btn" />
-            <img src="image/common/btn-next.png" id="moon-special-next" class="special-btn" />
-          </div>
-        </div>
-      </div>
-    </div>
+      <!-- 星座カードのアニメーション制御 -->
+      <script src="js/constellation-card-animation.js"></script>
 
-    <!-- ▼ 画像データ（カード画像・季節ボタン画像など）を定義 -->
-    <script src="js/images.js"></script>
+      <!-- 星座カード、スペシャルビューアの写真送りなど -->
+      <script src="js/image-transition.js"></script>
 
-    <!-- ▼ アニメーション操作の初期化 -->
-    <script src="js/animation-controls.js"></script>
+      <!-- データ系（リンク・季節データ） -->
+      <script src="js/data-links.js"></script>
 
-    <!-- ▼ 星座カード、スペシャルビューアの写真送りなど -->
-    <script src="js/image-transition.js"></script>
+      <!-- 季節データの定義 -->
+      <script src="js/data-season.js"></script>
 
-    <!-- ▼ データ系（リンク・季節データ） -->
-    <script src="js/data-links.js"></script>
+      <!-- 季節ボタンの表示更新 -->
+      <script src="js/update-season-buttons.js"></script>
 
-    <!-- ▼ 季節データの定義 -->
-    <script src="js/data-season.js"></script>
+      <!-- viewer / navigation（カード表示と移動の中核） -->
+      <script src="js/viewer.js"></script>
+      <script src="js/navigation.js"></script>
 
-    <!-- ▼ 季節ボタンの表示更新 -->
-    <script src="js/update-season-buttons.js"></script>
+      <!-- 背景・月アニメーションなどの視覚効果 -->
+      <script src="js/background-image.js"></script>
 
-    <!-- ▼ viewer / navigation（カード表示と移動の中核） -->
-    <script src="js/viewer.js"></script>
-    <script src="js/navigation.js"></script>
+      <!-- 星座カード専用スペシャルビューア（特別カード表示） -->
+      <script src="js/data-star-special.js"></script>
+      <script src="js/star-special-viewer.js"></script>
 
-    <!-- ▼ 背景・月アニメーションなどの視覚効果 -->
-    <script src="js/background-image.js"></script>
+      <!-- 月専用スペシャルビューア -->
+      <script src="js/moon-animation.js"></script>
+      <script src="js/data-moon-special.js"></script>
+      <script src="js/moon-special-viewer.js"></script>
 
-    <!-- ▼ 星座カード専用スペシャルビューア（特別カード表示） -->
-    <script src="js/data-star-special.js"></script>
-    <script src="js/star-special-viewer.js"></script>
+      <!-- 背景ホームの流星 -->
+      <script src="js/background-meteor.js"></script>
 
-    <!-- ▼ 月専用スペシャルビューア -->
-    <script src="js/moon-animation.js"></script>
-    <script src="js/data-moon-special.js"></script>
-    <script src="js/moon-special-viewer.js"></script>
+      <!-- 外部サイトへのリンク処理 -->
+      <script src="js/external-links.js"></script>
 
-    <!-- ▼ 流星イベント -->
-    <script src="js/meteor.js"></script>
+      <!-- 画面向き警告の表示管理 -->
+      <script src="js/orientation-warning.js"></script>
 
-    <!-- ▼ 外部サイトへのリンク処理 -->
-    <script src="js/external-links.js"></script>
+      <!-- 天体位置・月齢計算ライブラリ -->
+      <script src="js/vendor/astronomy.browser.min.js"></script>
 
-    <!-- ▼ 画面向き警告の表示管理 -->
-    <script src="js/orientation-warning.js"></script>
+      <!-- 流星群データ -->
+      <script src="js/data-meteor.js"></script>
 
-    <!-- ▼ 天体位置・月齢計算ライブラリ -->
-    <script src="js/vendor/astronomy.browser.min.js"></script>
+      <!-- 流星群イベント -->
+      <script src="js/meteor-events.js"></script>
 
-    <!-- ▼ 流星群データ -->
-    <script src="js/data-meteor.js"></script>
+      <!-- 星空ガイド -->
+      <script src="js/star-guide.js"></script>
 
-    <!-- ▼ 流星群イベント -->
-    <script src="js/meteor-events.js"></script>
+      <!-- 観測地点の共通管理 -->
+      <script src="js/observation-location.js"></script>
 
-    <!-- ▼ 星空ガイド -->
-    <script src="js/star-guide.js"></script>
+      <!-- 星空ガイド共有 -->
+      <script src="js/star-guide-share.js"></script>
 
-    <!-- ▼ 観測地点の共通管理 -->
-    <script src="js/observation-location.js"></script>
+      <!-- 設定パネル管理 -->
+      <script src="js/setting-panel.js"></script>
 
-    <!-- ▼ 星空ガイド共有 -->
-    <script src="js/star-guide-share.js"></script>
+      <!-- パネルの最前面表示を管理 -->
+      <script src="js/panel-manager.js"></script>
 
-    <!-- ▼ 設定パネル管理 -->
-    <script src="js/setting-panel.js"></script>
+      <!-- 星座カードパネルの開閉管理 -->
+      <script src="js/constellation-card-panel.js"></script>
 
-    <!-- ▼ パネルの最前面表示を管理 -->
-    <script src="js/panel-manager.js"></script>
+      <!-- 星座カード共有 -->
+      <script src="js/constellation-card-share.js"></script>
 
-    <!-- ▼ 星座カードパネルの開閉管理 -->
-    <script src="js/constellation-card-panel.js"></script>
+      <!-- 星座カード本体 -->
+      <script src="js/constellation-card.js"></script>
 
-    <!-- ▼ 星座カード共有 -->
-    <script src="js/constellation-card-share.js"></script>
+      <!-- 情報パネルの開閉管理 -->
+      <script src="js/info-panel.js"></script>
 
-    <!-- ▼ 星座カード本体 -->
-    <script src="js/constellation-card.js"></script>
-
-    <!-- ▼ 情報パネルの開閉管理 -->
-    <script src="js/info-panel.js"></script>
-
-    <!-- ▼ 星図カードの処理：HTML要素より後に読み込む -->
-    <script src="js/independent-chart-overlay.js"></script>
+      <!-- 星図カードの処理：HTML要素より後に読み込む -->
+      <script src="js/independent-chart-overlay.js"></script>
 
 </body>
 
