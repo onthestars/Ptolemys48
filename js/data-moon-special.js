@@ -266,5 +266,12 @@ const moonData = [
     date: "2026年12月1日未明",
     location: "",
     photographer: "筏 正明さん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic044.jpg",
+    caption: "下弦の月",
+    date: "2026年12月2日未明",
+    location: "",
+    photographer: "筏 正明さん",
   }
 ];
