@@ -1,4 +1,12 @@
-// js/background-image.js
+/* ============================
+   js/background-image.js
+
+   ホーム画面の背景画像を管理する。
+
+   画面の向き（縦・横）に応じて背景画像を
+   ランダムに選択し、bodyに設定する。
+
+   ============================ */
 
 // 縦向き背景画像
 const portraitImages = [
@@ -33,7 +41,6 @@ function setRandomBackground() {
 
 // 背景画像をランダム表示
 setRandomBackground();
-
 
 // // 背景画像とタイトル画像を設定
 // function setRandomBackground() {

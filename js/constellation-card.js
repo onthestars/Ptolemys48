@@ -1,4 +1,13 @@
-// js/constellation-card.js
+/* ============================
+   js/constellation-card.js
+
+   星座カードの状態管理と操作を行う。
+
+   カードの表示状態・季節切替・裏返し・前後移動を管理する。
+   viewer.js と navigation.js の機能を組み合わせ、
+   星座カード全体の動作を制御する。
+
+   ============================ */
 
 // カードアニメーション初期化
 animationControlsInit();
@@ -99,10 +108,6 @@ setupNavigation(
   () => currentSeason,
   (v) => {
     currentSeason = v;
-  },
-  () => animationClass,
-  (v) => {
-    animationClass = v;
   },
   (idx, back) =>
     updateViewer(idx, back, viewer, specialBtn, prevBtn, nextBtn, peteChartBtn),

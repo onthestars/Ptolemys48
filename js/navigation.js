@@ -1,5 +1,13 @@
-// js/navigation.js
-// 前後移動・スワイプ・季節自動判定・nullカード処理
+/* ============================
+   js/navigation.js
+
+   星座カードの前後移動とナビゲーションを管理する。
+
+   次・前のカードへの移動、画像の事前読み込み、
+   JavaScriptアニメーション、スワイプ操作、
+   季節の自動判定、キーボード操作を担当する。
+
+   ============================ */
 
 function setupNavigation(
   nextBtn,
@@ -13,8 +21,6 @@ function setupNavigation(
   setIsFinalNull,
   getCurrentSeason,
   setCurrentSeason,
-  getAnimationClass,
-  setAnimationClass,
   updateViewer,
   updateSeasonButtons
 ) {
