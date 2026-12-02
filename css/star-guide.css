@@ -1,4 +1,7 @@
-/* css/star-guide.css */
+/* ============================
+   css/star-guide.css
+   星空ガイドパネルのレイアウト・表示・操作ボタンのスタイル
+   ============================ */
 
 /* ▼ 日にち（1日・7日）送りボタン */
 .moon-date-button {
@@ -71,26 +74,6 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* ▼ 月相アイコン */
-
-.moon-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  gap: 8px;
-
-  font-size: 15px;
-  font-family: "Meiryo", sans-serif;
-}
-
-.moon-phase-icon {
-  width: 28px;
-  height: 28px;
-
-  flex-shrink: 0;
-}
-
 /* ▼ 日の出入り・月の出入り */
 .sun-moon-times {
   display: flex;
@@ -103,12 +86,6 @@
   margin: 2px 0 0.25em 0;
 }
 
-/* ▼ 基準地 */
-.moon-base-location {
-  font-size: 0.95em;
-  opacity: 0.85;
-}
-
 @media (min-width: 768px) {
 
   .sun-moon-times {
@@ -116,11 +93,6 @@
     align-items: center;
     justify-content: center;
     gap: 12px;
-  }
-
-  .moon-base-location {
-    margin-left: auto;
-    white-space: nowrap;
   }
 }
 

@@ -1,0 +1,71 @@
+/* ============================
+   css/home-controls.css
+   ホーム画面上部の操作ボタン群
+   ============================ */
+
+/*上部ボタン群 */
+#main-panel-buttons {
+   z-index: 6;
+   position: fixed;
+   top: 10px;
+   left: 50%;
+   right: auto;
+   transform: translateX(-50%);
+   display: flex;
+   align-items: center;
+   gap: 12px;
+}
+
+#main-panel-buttons img {
+   display: block;
+   width: 32px;
+   height: 32px;
+   flex-shrink: 0;
+   cursor: pointer;
+}
+
+/* ▼ 情報・設定ボタンのみ80% */
+#showInfoBtn,
+#showSettingBtn {
+   scale: 0.8;
+}
+
+/* ▼ 情報ボタンの左右余白を詰める */
+#showInfoBtn {
+   margin-left: -4px;
+   margin-right: -12px;
+}
+
+/* ▼ 設定ボタンの左余白を詰める */
+#showSettingBtn {
+   margin-left: -4px;
+}
+
+/* スマホ向け（幅640px以下） */
+@media (max-width: 640px) {
+   #main-panel-buttons img {
+      transform: scale(0.8);
+      transform-origin: top right;
+   }
+}
+
+@media (hover: hover) and (pointer: fine) {
+   #main-panel-buttons {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      gap: 12px;
+   }
+
+   #main-panel-buttons img {
+      width: 48px;
+      height: 48px;
+      transform: none;
+   }
+
+   /* ▼ 情報・設定ボタンのみ80% */
+   #showInfoBtn,
+   #showSettingBtn {
+      scale: 0.8;
+   }
+}
