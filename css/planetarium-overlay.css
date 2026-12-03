@@ -1,0 +1,73 @@
+/* ============================
+   css/planetarium-overlay.css
+   プラネタリウムのオーバーレイ・表示パネル
+   ============================ */
+
+#independent-chart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+
+  background: transparent;
+  pointer-events: none;
+}
+
+/* =================================
+   星図パネル：スマートフォン
+================================= */
+
+#independent-chart-panel {
+  position: absolute;
+
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: 92%;
+  max-width: 500px;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  background: rgba(6, 7, 64, 0.9);
+
+  border-radius: 12px;
+
+  box-sizing: border-box;
+
+  pointer-events: auto;
+}
+
+/* =================================
+   星図 iframe
+================================= */
+
+#independent-chart-frame {
+  display: block;
+
+  flex: 1 1 0;
+
+  width: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  border: 0;
+
+  background: #080D1A;
+}
+
+/* =================================
+   PC専用：広い星図パネル
+================================= */
+
+@media screen and (min-width: 1024px) {
+
+  #independent-chart-panel {
+    width: 96%;
+    max-width: none;
+  }
+
+}

@@ -1,0 +1,21 @@
+/* ============================
+   css/copyright.css
+   コピーライト表示
+   ============================ */
+
+/* コピーライト表記 */
+#copyright {
+   z-index: 5;
+   position: fixed;
+   bottom: 8px;
+   left: 0;
+   width: 100%;
+   text-align: center;
+   white-space: nowrap;
+   overflow: hidden;
+   font-size: clamp(9px, 3vw, 12px);
+   color: rgba(0, 9, 95, 0.7);
+   pointer-events: none;
+
+   font-family: "Meiryo", sans-serif;
+}

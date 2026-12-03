@@ -1,0 +1,560 @@
+/* ============================
+   css/star-guide.css
+   星空ガイドパネルのレイアウト・表示・操作ボタンのスタイル
+   ============================ */
+
+/* ▼ 日にち（1日・7日）送りボタン */
+.moon-date-button {
+  width: 58px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  background: transparent;
+
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+/* ▼ 日にち（1日・7日）送り三角ボタン画像 */
+.moon-date-button img {
+  width: 20px;
+  height: auto;
+  display: block;
+}
+
+/* 星空ガイドパネル */
+#star-guide-panel {
+  font-family: "Meiryo", sans-serif;
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 16px);
+  transform: translate(-50%, -50%);
+
+  width: 92%;
+  max-width: 500px;
+  height: calc(100svh - 20px);
+  max-height: calc(100svh - 48px);
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 0;
+
+  background: rgba(6, 7, 64, 0.9);
+  color: #ffffff;
+
+  border-radius: 12px;
+  text-align: center;
+  line-height: 1.7;
+
+  z-index: 500;
+  box-sizing: border-box;
+
+  overflow: hidden;
+}
+
+#star-guide-content {
+  padding: 6px 14px;
+
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /* スクロールは上下のみ許可 */
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  touch-action: pan-y;
+
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ▼ 日の出入り・月の出入り */
+.sun-moon-times {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  text-align: center;
+  font-size: 0.85em;
+
+  margin: 2px 0 0.25em 0;
+}
+
+@media (min-width: 768px) {
+
+  .sun-moon-times {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+}
+
+/* 星空ガイド：現在の空を見る */
+#star-guide-panel .datetime-now {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 240px;
+  width: auto;
+  height: 28px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  margin: 4px 0 2px;
+  padding: 0 4px;
+
+  color: #DCE5EF;
+  font-family: "Meiryo", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+
+  background: linear-gradient(to bottom,
+      #34465B,
+      #26374B);
+
+  border: 1px solid #52677D;
+  border-radius: 7px;
+
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 0 0 2px rgba(5, 12, 27, 0.65);
+
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease,
+    background 0.1s ease;
+}
+
+/* =================================
+   星空ガイド下部フッター
+================================= */
+
+#star-guide-panel .star-guide-footer {
+  flex: 0 0 auto;
+
+  width: 100%;
+  box-sizing: border-box;
+
+  margin: 0;
+  padding: 4.5px 6px 6px;
+
+  background: linear-gradient(to bottom, #101C38, #080D1A);
+  border-top: 1px solid #263A68;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+/* =================================
+   月相・日付送りボタンの位置固定
+================================= */
+
+@media (min-width: 768px) {
+  #star-guide-panel .moon-control-group {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  /* 左側 */
+  #star-guide-panel.moon-controls-left .moon-control-group {
+    left: 8%;
+    right: auto;
+  }
+
+  /* 右側 */
+  #star-guide-panel.moon-controls-right .moon-control-group {
+    right: 8%;
+    left: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  #star-guide-panel .moon-control-group {
+    position: absolute;
+    top: 60%;
+    transform: translateY(-50%);
+  }
+
+  /* 左側 */
+  #star-guide-panel.moon-controls-left .moon-control-group {
+    left: 1%;
+    right: auto;
+  }
+
+  /* 右側 */
+  #star-guide-panel.moon-controls-right .moon-control-group {
+    right: 1%;
+    left: auto;
+  }
+}
+
+/* 今日ボタン */
+#star-guide-panel #moon-date-today {
+  width: 42px;
+  height: 19px;
+
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+
+  background: #ffffff;
+  color: rgb(6, 7, 64);
+
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+
+  cursor: pointer;
+}
+
+/* 月相画像と日付送りボタンの間隔 */
+#star-guide-panel .moon-date-button {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+/* 選択日の夜空を見る */
+#star-guide-panel .datetime-selected {
+  width: 100%;
+  min-height: 56px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin: 4px 0 8px;
+  padding: 8px;
+
+  color: #DCE5EF;
+  font-family: "Meiryo", sans-serif;
+  font-size: 20px;
+  font-weight: bold;
+
+  background: linear-gradient(to bottom,
+      #34465B,
+      #26374B);
+
+  border: 1px solid #52677D;
+  border-radius: 7px;
+
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 0 0 2px rgba(5, 12, 27, 0.65);
+
+  cursor: pointer;
+  line-height: 1.3;
+
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+
+/* 押したとき */
+#star-guide-panel .datetime-now:active,
+#star-guide-panel .datetime-selected:active {
+  background: linear-gradient(to bottom,
+      #1D2C40,
+      #25364A);
+
+  color: #DCE5EF;
+  transform: translateY(2px);
+
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 2px rgba(5, 12, 27, 0.65);
+}
+
+/* ▼ 星空ガイド上部ボタン帯 */
+#star-guide-panel .star-guide-header {
+  flex: 0 0 auto;
+
+  width: calc(100% + 32px);
+
+  margin-left: -16px;
+  margin-right: -16px;
+  margin-top: -6px;
+  padding: 4.5px 6px 6px;
+
+  background: linear-gradient(to bottom, #101C38, #080D1A);
+  border-bottom: 1px solid #263A68;
+
+  box-sizing: border-box;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ▼ 日付変更時のフラッシュ演出 */
+#star-guide-panel #showSelectedDateBtn.is-date-flash {
+  animation: dateButtonFlash 0.5s ease-out;
+}
+
+@keyframes dateButtonFlash {
+  0% {
+    box-shadow: 0 0 0 rgba(255, 140, 45, 0);
+    filter: brightness(1);
+  }
+
+  35% {
+    box-shadow: 0 0 10px 3px rgba(255, 135, 45, 0.4);
+    filter: brightness(1.12);
+  }
+
+  100% {
+    box-shadow: 0 0 0 rgba(255, 140, 45, 0);
+    filter: brightness(1);
+  }
+}
+
+/* 月相の日付変更ボタン：画像の長押しメニューを抑止 */
+#star-guide-panel .moon-date-button img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* 星空ガイド共有ボタン、文字サイズボタンなどの配置 */
+.star-guide-share-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0 3px 0;
+}
+
+.star-guide-share-row .star-guide-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 文字サイズボタン配置のレイアウト調整 */
+#guide-text-size-button {
+  margin-right: -1px;
+}
+
+/* 共有ボタン・文字サイズボタンのサイズ固定 */
+#star-guide-share-visible-button,
+#guide-text-size-button {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+/* 星空ガイド：共有URLを開いたときのメッセージ */
+#star-guide-share-notice {
+  position: absolute;
+  z-index: 20;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: calc(100% - 32px);
+  max-width: 420px;
+  box-sizing: border-box;
+
+  padding: 18px 12px 0px 12px;
+
+  background: rgba(6, 7, 64, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  text-align: center;
+}
+
+/* 閉じるボタン */
+#star-guide-share-notice-close {
+  position: absolute;
+  top: -16px;
+  right: 8px;
+
+  margin: 0 0 4px 4px;
+  padding: 0;
+
+  background: none;
+  border: none;
+
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: "Meiryo", sans-serif;
+
+  cursor: pointer;
+}
+
+/* 閉じるボタン：ホバー */
+#star-guide-share-notice-close:hover {
+  opacity: 0.7;
+}
+
+/* 星空ガイド：共有URLコピー完了メッセージ */
+#star-guide-copy-notice {
+  position: absolute;
+  z-index: 21;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: calc(100% - 32px);
+  max-width: 420px;
+  box-sizing: border-box;
+
+  padding: 18px 12px 0px 12px;
+
+  background: rgba(6, 7, 64, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  text-align: center;
+}
+
+/* 星空ガイド共有：閉じるボタン */
+#star-guide-copy-notice-close {
+  position: absolute;
+  top: -16px;
+  right: 8px;
+
+  margin: 0 0 4px 4px;
+  padding: 0;
+
+  background: none;
+  border: none;
+
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: "Meiryo", sans-serif;
+
+  cursor: pointer;
+}
+
+/* 閉じるボタン：ホバー */
+#star-guide-copy-notice-close:hover {
+  opacity: 0.7;
+}
+
+/* 星空ガイド：文字サイズ切り替えボタン */
+#guide-text-size-button {
+  display: flex;
+
+  width: 28px;
+  height: 24px;
+  padding: 0;
+
+  align-items: center;
+  justify-content: center;
+
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 5px;
+
+  background: rgba(8, 13, 26, 0.75);
+  color: #fff;
+
+  font-family: "Meiryo", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 全端末共通：文字サイズ切り替え */
+.guide-zoom-target {
+  zoom: var(--guide-zoom, 1);
+}
+
+/* iPhone向け：星空ガイドの文字サイズ補正 */
+@supports (-webkit-touch-callout: none) {
+  .star-guide-info {
+    font-size: calc(15px * var(--guide-zoom, 1));
+  }
+}
+
+/* =================================
+   月相画像の長押しドラッグ
+================================= */
+
+#star-guide-panel #starGuideMoonImage {
+  cursor: grab;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: pan-y;
+}
+
+#star-guide-panel #starGuideMoonImage:active {
+  cursor: grabbing;
+}
+
+/* ▼ プラネタリウムへのリンクボタン */
+.guide-play-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 20px;
+  height: 20px;
+
+  pointer-events: none;
+}
+
+#star-guide-panel .datetime-now.guide-planetarium-button {
+  position: relative;
+  padding: 0 36px 0 12px;
+}
+
+#star-guide-panel .guide-button-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* 星座カード共有URLでは星空ガイドを非表示 */
+.shared-card-page #star-guide-panel {
+  display: none;
+}
