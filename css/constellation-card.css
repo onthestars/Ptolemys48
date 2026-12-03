@@ -1,6 +1,6 @@
 /* ============================
    css/constellation-card.css
-   星座カードのレイアウト・表示・操作に関するスタイル
+   星座カードのレイアウト・表示・操作・ボタン群
    ============================ */
 
 /* 星座カード：共有URLコピー完了メッセージ */
@@ -138,6 +138,53 @@
    justify-content: center;
 }
 
+/* 季節ボタン（縦置きの基本サイズ） */
+.btn-season {
+  width: 8vw;
+  max-width: 56px;
+  min-width: 32px;
+  margin: 6px 6px;
+}
+
+/* 季節ボタン：選択状態 */
+.btn-season.active-season {
+  border: 3px solid gold;
+  border-radius: 10px;
+  padding: 4px;
+}
+
+/* 操作ボタン（縦置きの基本サイズ） */
+.btn-control {
+  width: 16vw;
+  max-width: 80px;
+  min-width: 42px;
+  margin: 6px 0;
+}
+
+/* Special ボタン（縦置きの基本サイズ） */
+.btn-special {
+  width: 12vw;
+  max-width: 64px;
+  min-width: 38px;
+  margin: 6px 0;
+}
+
+/* 星座カードパネル内のボタン：白い縁取り */
+
+.constellation-card-panel .btn-season:not(.active-season),
+.constellation-card-panel .btn-control,
+.constellation-card-panel .btn-special {
+  outline: 1px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 1px;
+  border-radius: 10px;
+}
+
+/* めくるボタンの左右に余白 */
+#flipBtn {
+  margin-left: 8px;
+  margin-right: 8px;
+}
+
 /* PC専用レイアウト（幅1000px以上） */
 @media (min-width: 1000px) {
 
@@ -208,4 +255,101 @@
   z-index: 500;
 
   box-shadow: none;
+}
+
+
+/* =================================
+   星座カード：アニメーション
+================================= */
+
+/* 次カード → 右からスライドイン */
+.slide-in-next {
+  animation: slideNext 0.6s ease forwards;
+}
+
+@keyframes slideNext {
+  from { transform: translateX(30px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* 前カード → 左からスライドイン */
+.slide-in-prev {
+  animation: slidePrev 0.6s ease forwards;
+}
+
+@keyframes slidePrev {
+  from { transform: translateX(-30px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* フェードイン（汎用） */
+.fade {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 現カード → 左へスライドアウト */
+.slide-out-left {
+  animation: slideOutLeft 0.4s ease forwards;
+}
+
+@keyframes slideOutLeft {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-40px); opacity: 0; }
+}
+
+/* 次カード → フェードイン（新規カード用） */
+.fade-in {
+  animation: fadeInNew 0.4s ease forwards;
+}
+
+@keyframes fadeInNew {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 現カード → 右へスライドアウト（前へ戻る） */
+.slide-out-right {
+  animation: slideOutRight 0.4s ease forwards;
+}
+
+@keyframes slideOutRight {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(40px); opacity: 0; }
+}
+
+/* 季節ジャンプ：フェードアウト */
+.fade-out {
+  animation: fadeOut 0.3s ease forwards;
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* スワイプ＋フェード */
+.fade-enter {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+.fade-enter-active {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 表／裏めくるアニメーション（Y軸回転） */
+.flip-rotate {
+  animation: flipY 0.8s ease-in-out;
+}
+
+@keyframes flipY {
+  0% { transform: rotateY(0deg); }
+  50% { transform: rotateY(90deg); opacity: 0.5; }
+  100% { transform: rotateY(0deg); opacity: 1; }
 }
