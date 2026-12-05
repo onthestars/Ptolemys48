@@ -78,8 +78,11 @@
   // 星座評価（☆☆☆）の表示切り替え
   // ==========================================
 
-  // 初期状態は非表示
-  let constellationRatingsVisible = false;
+  // 初期状態は、保存された星座評価の表示状態を復元する
+  const constellationRatingsStorageKey = "constellationRatingsVisible";
+
+  let constellationRatingsVisible =
+    localStorage.getItem(constellationRatingsStorageKey) === "true";
 
   // 表示切り替えボタン
   const constellationRatingToggle = document.getElementById(
@@ -89,6 +92,12 @@
   if (constellationRatingToggle) {
     constellationRatingToggle.addEventListener("click", () => {
       constellationRatingsVisible = !constellationRatingsVisible;
+
+      // 表示・非表示の状態を保存する
+      localStorage.setItem(
+        constellationRatingsStorageKey,
+        String(constellationRatingsVisible),
+      );
 
       const icon = constellationRatingsVisible ? "★" : "☆";
       const label = constellationRatingsVisible
@@ -4790,7 +4799,7 @@
               ctx.textBaseline = "top";
               ctx.fillStyle = "#FFD700";
 
-              ctx.fillText(ratingText, labelX, boxY + boxHeight + 2);
+              ctx.fillText(ratingText, labelX, boxY + boxHeight + 8);
 
               ctx.restore();
 
@@ -4798,7 +4807,7 @@
               constellationRatingHitAreas.push({
                 id: constellation.id,
                 x: labelX - 22,
-                y: boxY + boxHeight + 2,
+                y: boxY + boxHeight + 8,
                 width: 44,
                 height: 22,
               });
