@@ -6,7 +6,7 @@
    写真のキャプションを定義する。
    ファイル末尾で、各写真データを降順に並べ替える。
    ============================ */
-   
+
 const specialPhotos = {
 
   // ▼春の星座
@@ -430,6 +430,21 @@ const specialPhotos = {
     ],
     caption: [
       "ダム湖とおおいぬ座（1等星のシリウスは太陽を除き、全天で最も明るく見える恒星）／2024年2月9日／紀伊半島南部"
+    ]
+  },
+
+  "Canis-Minor": {
+    noline: [
+      "Canis-Minor-noline-pic01.jpg",
+      "Canis-Minor-noline-pic02.jpg"
+    ],
+    lines: [
+      "Canis-Minor-lines-pic01.jpg",
+      "Canis-Minor-lines-pic02.jpg"
+    ],
+    caption: [
+      "こいぬ座（１等星プロキオン）／2026年12月4日／高槻市山中",
+      "こいぬ座（１等星プロキオン）／2026年12月4日／高槻市山中"
     ]
   },
 
