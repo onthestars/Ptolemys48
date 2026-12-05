@@ -145,6 +145,29 @@
   margin: 0;
 }
 
+/* 星座評価リセットボタン */
+#reset-constellation-ratings {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+
+  font-family: "Meiryo", sans-serif;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* タップ・クリック時の反応 */
+#reset-constellation-ratings:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 /* =================================
    星空ガイドの操作位置設定
 ================================= */
