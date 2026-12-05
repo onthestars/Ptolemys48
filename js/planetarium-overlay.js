@@ -6,7 +6,7 @@
    観測日時・観測地点・表示設定・天体情報の送受信、
    共有URLからの起動を担当する。
    ============================ */
-   
+
 "use strict";
 
 (function () {
@@ -457,6 +457,18 @@
   // 地面表示設定の変更を受信
   window.addEventListener("ground-rendering-changed", function () {
     sendGroundRenderingSetting();
+  });
+
+  // 星座評価リセットの通知を受信
+  window.addEventListener("constellation-ratings-reset", function () {
+    if (!isOpen || !frameReady || !frame.contentWindow) {
+      return;
+    }
+
+    frame.contentWindow.postMessage(
+      { type: "reset-constellation-ratings" },
+      CHART_ORIGIN,
+    );
   });
 
   // オーバーレイを閉じる

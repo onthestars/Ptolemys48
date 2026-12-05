@@ -231,3 +231,25 @@ function initSettingPanel() {
 
 // 設定パネルの初期化
 initSettingPanel();
+
+// 星座評価リセットボタン
+const resetConstellationRatingsButton = document.getElementById(
+  "reset-constellation-ratings"
+);
+
+if (
+  resetConstellationRatingsButton &&
+  !resetConstellationRatingsButton.dataset.initialized
+) {
+  resetConstellationRatingsButton.addEventListener("click", function () {
+    // 保存済みの星座評価をリセット
+    localStorage.removeItem("constellationRatings");
+
+    // 開いている星図へリセットを通知
+    window.dispatchEvent(
+      new CustomEvent("constellation-ratings-reset")
+    );
+  });
+
+  resetConstellationRatingsButton.dataset.initialized = "true";
+}
