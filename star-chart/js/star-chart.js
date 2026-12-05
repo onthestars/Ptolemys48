@@ -827,7 +827,30 @@
   }
 
   // 非表示中にタップして表示した星座を記録
-  const discoveredConstellationIds = new Set();
+  const DISCOVERED_CONSTELLATION_STORAGE_KEY =
+    "starChartDiscoveredConstellationIds";
+
+  // 保存済みの個別表示星座を復元
+  function loadDiscoveredConstellationIds() {
+    try {
+      const saved = localStorage.getItem(
+        DISCOVERED_CONSTELLATION_STORAGE_KEY,
+      );
+
+      if (!saved) return [];
+
+      const ids = JSON.parse(saved);
+
+      return Array.isArray(ids) ? ids : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  // 個別表示の星座IDを管理
+  const discoveredConstellationIds = new Set(
+    loadDiscoveredConstellationIds(),
+  );
 
   // ==========================================
   // 宇宙遊泳モード：星座発見管理
@@ -2472,6 +2495,12 @@
           }
         } else {
           discoveredConstellationIds.add(constellation.id);
+
+          // 個別表示の星座IDを保存
+          localStorage.setItem(
+            DISCOVERED_CONSTELLATION_STORAGE_KEY,
+            JSON.stringify([...discoveredConstellationIds]),
+          );
         }
 
         constellationLineAnimationPhase = "idle";
@@ -3034,9 +3063,9 @@
       ctx.save();
       ctx.strokeStyle = gridLineColor;
       // 地平線の透明度（プラネタリウム、宇宙遊泳共通）
-      ctx.globalAlpha = 0.6;
+      ctx.globalAlpha = 0.0;
       // 地平線の太さ（プラネタリウム、宇宙遊泳共通）
-      ctx.lineWidth = 1.0;
+      ctx.lineWidth = 0.0;
 
       // 前回の描画パスを引き継がない
       ctx.beginPath();
@@ -6731,6 +6760,18 @@
 
       // 状態を表示
       status.textContent = `${data.name || "星座カード"}の中心を表示中`;
+
+      return;
+    }
+
+    // 親ページから星座評価のリセットを受信
+    if (data.type === "reset-constellation-ratings") {
+      constellationRatings = {};
+
+      saveConstellationRatings();
+      drawChart();
+
+      status.textContent = "星座評価をリセットしました";
 
       return;
     }
