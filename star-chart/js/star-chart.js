@@ -125,6 +125,12 @@
       // 表示状態を切り替える
       constellationLinesVisible = !constellationLinesVisible;
 
+      // 表示・非表示の状態を保存する
+      localStorage.setItem(
+        CHART_CONSTELLATION_LINES_VISIBLE_KEY,
+        String(constellationLinesVisible),
+      );
+
       // 発見した星座と進行中のアニメーションをリセット
       discoveredConstellationIds.clear();
       discoveredAsterismIds.clear();
@@ -685,8 +691,12 @@
   let constellationAnimationProgress = 0;
   let constellationAnimationFrame = null;
 
-  // 星座線の表示・非表示
-  let constellationLinesVisible = true;
+  // 星座線の表示・非表示（前回の設定を復元）
+  const CHART_CONSTELLATION_LINES_VISIBLE_KEY =
+    "chartConstellationLinesVisible";
+
+  let constellationLinesVisible =
+    localStorage.getItem(CHART_CONSTELLATION_LINES_VISIBLE_KEY) !== "false";
 
   // 星空だけ表示モード（星空のみ、星空オンリー）
   let starOnlyMode = false;
