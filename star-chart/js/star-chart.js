@@ -135,6 +135,13 @@
       discoveredConstellationIds.clear();
       discoveredAsterismIds.clear();
 
+      // 全体表示に戻したとき、個別表示の記憶を消去
+      if (constellationLinesVisible) {
+        localStorage.removeItem(
+          DISCOVERED_CONSTELLATION_STORAGE_KEY,
+        );
+      }
+
       if (constellationLineAnimationFrame !== null) {
         cancelAnimationFrame(constellationLineAnimationFrame);
         constellationLineAnimationFrame = null;
