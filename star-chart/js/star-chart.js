@@ -689,7 +689,6 @@
   // 星座線アニメーション管理
   let selectedConstellationId = null;
   let constellationAnimationProgress = 0;
-  let constellationAnimationFrame = null;
 
   // 星座線の表示・非表示（前回の設定を復元）
   const CHART_CONSTELLATION_LINES_VISIBLE_KEY =
@@ -926,8 +925,18 @@
 
   // アステリズムの発見判定を行う視野角
   const SPACE_SWIM_ASTERISM_DISCOVERY_MAX_FOV = 100;
+
   // アステリズムの発見判定時刻
   let spaceSwimLastAsterismDiscoveryCheckTime = 0;
+
+  // アステリズムの構成星のうち、画面内に必要な割合
+  const SPACE_SWIM_ASTERISM_DISCOVERY_VISIBLE_RATIO = 0.70;
+
+  // アステリズムの中心が画面中央から何割以内なら対象にするか
+  const SPACE_SWIM_ASTERISM_DISCOVERY_CENTER_RATIO = 0.60;
+
+  // アステリズムの発見判定の間隔（ミリ秒）
+  const SPACE_SWIM_ASTERISM_DISCOVERY_INTERVAL = 500;
 
   // 宇宙遊泳中の星座名の透明度を管理
   const spaceSwimConstellationLabelStates = new Map();
@@ -2297,29 +2306,6 @@
     const px = x - rect.left;
     const py = y - rect.top;
 
-    for (let i = asterismNameHitAreas.length - 1; i >= 0; i--) {
-      const area = asterismNameHitAreas[i];
-
-      if (
-        px >= area.x &&
-        px <= area.x + area.width &&
-        py >= area.y &&
-        py <= area.y + area.height
-      ) {
-        return area.id;
-      }
-    }
-
-    return null;
-  }
-
-  // タップ位置からアステリズム名を判定
-  function findAsterismNameAt(x, y) {
-    const rect = canvas.getBoundingClientRect();
-
-    const px = x - rect.left;
-    const py = y - rect.top;
-
     // アステリズム名のタップ領域を調べる
     for (let i = asterismNameHitAreas.length - 1; i >= 0; i--) {
       const area = asterismNameHitAreas[i];
@@ -2442,7 +2428,10 @@
     // 宇宙遊泳中は、進行中の描画を中断しない
     if (
       isSpaceSwim &&
-      constellationLineAnimationPhase === "drawing"
+      (
+        constellationLineAnimationPhase === "drawing" ||
+        asterismLineAnimationFrame !== null
+      )
     ) {
       return;
     }
@@ -2529,7 +2518,7 @@
   ) {
     if (!asterism) return;
 
-    // 特別な線が表示中ならアニメーションしない
+    // 星座線が表示中ならアステリズムの線をアニメーションしない
     if (constellationLinesVisible) return;
 
     // 進行中のアニメーションを停止
@@ -3062,9 +3051,11 @@
     if (!starOnlyMode) {
       ctx.save();
       ctx.strokeStyle = gridLineColor;
-      // 地平線の透明度（プラネタリウム、宇宙遊泳共通）
+      // 地平線の透明度（プラネタリウム、宇宙遊泳共通。
+      // 意図的に非表示にする場合は、0.0）
       ctx.globalAlpha = 0.0;
-      // 地平線の太さ（プラネタリウム、宇宙遊泳共通）
+      // 地平線の太さ（プラネタリウム、宇宙遊泳共通。
+      // 意図的に非表示にする場合は、0.0）
       ctx.lineWidth = 0.0;
 
       // 前回の描画パスを引き継がない
@@ -3361,15 +3352,6 @@
           let bestConstellation = null;
           let nearestCenterDistance = Infinity;
 
-          let diagnostic = {
-            undiscovered: 0,
-            missingStars: 0,
-            projectedOut: 0,
-            outsideScreen: 0,
-            ratioPassed: 0,
-            centerPassed: 0,
-          };
-
           const centerLimit =
             (Math.min(canvasWidth, canvasHeight) / 2) *
             SPACE_SWIM_DISCOVERY_CENTER_RATIO;
@@ -3385,8 +3367,6 @@
               continue;
             }
 
-            diagnostic.undiscovered++;
-
             // 星座を構成する恒星を取得
             const memberIds = new Set(
               constellation.segments.flat(),
@@ -3400,13 +3380,11 @@
             for (const id of memberIds) {
               const star = starById.get(id);
               if (!star) {
-                diagnostic.missingStars++;
                 continue;
               }
 
               const projected = getCachedProjectedStar(star);
               if (!projected) {
-                diagnostic.projectedOut++;
                 continue;
               }
 
@@ -3436,8 +3414,6 @@
               continue;
             }
 
-            diagnostic.ratioPassed++;
-
             // 見えている構成星の中心位置を計算
             const centerOfConstellation = {
               x:
@@ -3459,7 +3435,6 @@
             );
 
             if (distance <= centerLimit) {
-              diagnostic.centerPassed++;
             }
 
             // 中央付近にある星座のうち、最も近いものを選ぶ
@@ -3476,6 +3451,126 @@
           if (bestConstellation) {
             startConstellationLineAnimation(
               bestConstellation,
+              true,
+            );
+          }
+        }
+      }
+
+      // ==========================================
+      // 宇宙遊泳：アステリズムの自動発見判定
+      // ==========================================
+
+      if (
+        starOnlyMode &&
+        fieldOfViewDeg <= SPACE_SWIM_ASTERISM_DISCOVERY_MAX_FOV &&
+        constellationLineAnimationPhase !== "drawing" &&
+        asterismLineAnimationFrame === null
+      ) {
+        const now = Date.now();
+
+        // 一定間隔で発見候補を調べる
+        if (
+          now - spaceSwimLastAsterismDiscoveryCheckTime >=
+          SPACE_SWIM_ASTERISM_DISCOVERY_INTERVAL
+        ) {
+          spaceSwimLastAsterismDiscoveryCheckTime = now;
+
+          let bestAsterism = null;
+          let nearestCenterDistance = Infinity;
+
+          const centerLimit =
+            (Math.min(canvasWidth, canvasHeight) / 2) *
+            SPACE_SWIM_ASTERISM_DISCOVERY_CENTER_RATIO;
+
+          // すべてのアステリズムを調べる
+          for (const asterism of asterisms) {
+            // 発見済みのアステリズムは対象外
+            if (
+              spaceSwimDiscoveredAsterismIds.has(
+                asterism.id,
+              )
+            ) {
+              continue;
+            }
+
+            // アステリズムを構成する恒星を取得
+            const memberIds = new Set(
+              asterism.segments.flat(),
+            );
+
+            if (memberIds.size === 0) continue;
+
+            const visiblePoints = [];
+
+            // 画面内に見えている構成星を調べる
+            for (const id of memberIds) {
+              const star = starById.get(id);
+              if (!star) continue;
+
+              const projected = getCachedProjectedStar(star);
+              if (!projected) continue;
+
+              const x = centerX + projected.x * scaleX;
+              const y = centerY + projected.y * scaleY;
+
+              if (
+                x < 0 ||
+                x > canvasWidth ||
+                y < 0 ||
+                y > canvasHeight
+              ) {
+                continue;
+              }
+
+              visiblePoints.push({ x, y });
+            }
+
+            // 構成星が十分に見えているか確認
+            const visibleRatio =
+              visiblePoints.length / memberIds.size;
+
+            if (
+              visibleRatio <
+              SPACE_SWIM_ASTERISM_DISCOVERY_VISIBLE_RATIO
+            ) {
+              continue;
+            }
+
+            // 見えている構成星の中心位置を計算
+            const centerOfAsterism = {
+              x:
+                visiblePoints.reduce(
+                  (sum, point) => sum + point.x,
+                  0,
+                ) / visiblePoints.length,
+              y:
+                visiblePoints.reduce(
+                  (sum, point) => sum + point.y,
+                  0,
+                ) / visiblePoints.length,
+            };
+
+            // 画面中央からの距離
+            const distance = Math.hypot(
+              centerOfAsterism.x - centerX,
+              centerOfAsterism.y - centerY,
+            );
+
+            // 中央付近にある候補のうち、最も近いものを選ぶ
+            if (
+              distance <= centerLimit &&
+              distance < nearestCenterDistance
+            ) {
+              nearestCenterDistance = distance;
+              bestAsterism = asterism;
+            }
+          }
+
+          // 最も中央に近いアステリズムを一つだけ発見
+          if (bestAsterism) {
+            startAsterismLineAnimation(
+              bestAsterism,
               true,
             );
           }
@@ -3976,7 +4071,7 @@
           }
         }
 
-        // 特別な線の非表示中に発見済みのアステリズムを描画
+        // 星座線の非表示中に発見済みのアステリズムを描画
         if (!constellationLinesVisible) {
           for (const asterism of asterisms) {
             if (!discoveredAsterismIds.has(asterism.id)) continue;
@@ -3988,7 +4083,7 @@
               continue;
             }
 
-            // それ以外の特別な線は従来どおり直線で描画
+            // それ以外のアステリズムを表現する線は直線で描画
             ctx.beginPath();
             ctx.strokeStyle = asterism.lineColor || "#439F85";
             ctx.lineWidth = asterism.lineWidth || 1.8;
@@ -4048,7 +4143,7 @@
 
             // 春の大曲線以外は従来どおり直線で描画
             if (selectedAsterism.id !== "spring-arc") {
-              // 特別な線を配列順に投影
+              // アステリズムを表現する線を配列順に投影
               const projectedSegments = [];
 
               for (const segment of selectedAsterism.segments) {
@@ -4780,7 +4875,6 @@
 
             // 角丸背景のサイズ
             const paddingX = 5;
-            const paddingY = 4;
             const boxWidth = textWidth + paddingX * 2;
             const boxHeight = 20;
 
@@ -5105,18 +5199,116 @@
                 label.x,
                 label.y,
               );
-
-              renderedStarLabelIds.add(label.id);
-
-              // ctx.fillText(
-              //   label.text,
-              //   selectedPosition.x,
-              //   selectedPosition.y,
-              // );
             }
 
             ctx.restore();
           }
+        }
+      }
+
+      // ==========================================
+      // 宇宙遊泳：発見したアステリズム名を表示
+      // ==========================================
+
+      if (starOnlyMode) {
+        for (const asterism of asterisms) {
+          const labelState =
+            spaceSwimAsterismLabelStates.get(
+              asterism.id,
+            );
+
+          // アステリズム線の完成前は名前を表示しない
+          if (!labelState) continue;
+
+          // フェードインの進行度を計算
+          const elapsed =
+            performance.now() - labelState.startTime;
+
+          const progress = Math.max(
+            0,
+            Math.min(
+              1,
+              elapsed / SPACE_SWIM_LABEL_FADE_DURATION,
+            ),
+          );
+
+          // 滑らかなフェードイン
+          const opacity =
+            progress * progress * (3 - 2 * progress);
+
+          labelState.opacity = opacity;
+
+          // アステリズムを構成する恒星の位置を取得
+          const memberIds = new Set(
+            asterism.segments.flat(),
+          );
+
+          const points = [];
+
+          for (const id of memberIds) {
+            const star = starById.get(id);
+            if (!star) continue;
+
+            const projected = getCachedProjectedStar(star);
+            if (!projected) continue;
+
+            points.push({
+              x: centerX + projected.x * scaleX,
+              y: centerY + projected.y * scaleY,
+            });
+          }
+
+          if (points.length === 0) continue;
+
+          // アステリズムの表示範囲を計算
+          const minX = Math.min(...points.map((p) => p.x));
+          const maxX = Math.max(...points.map((p) => p.x));
+          const minY = Math.min(...points.map((p) => p.y));
+          const maxY = Math.max(...points.map((p) => p.y));
+
+          // アステリズム名の表示位置
+          const labelX = (minX + maxX) / 2;
+          const labelY = (minY + maxY) / 2;
+
+          ctx.save();
+
+          ctx.font =
+            `bold ${10 * CHART_TEXT_SIZES[chartTextSize]}px "Meiryo", sans-serif`;
+
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          const textWidth =
+            ctx.measureText(asterism.name).width;
+
+          const paddingX = 7;
+          const boxWidth = textWidth + paddingX * 2;
+          const boxHeight = 20;
+
+          const boxX = labelX - boxWidth / 2;
+          const boxY = labelY - boxHeight / 2;
+
+          // アステリズムの線と同じ色の背景
+          ctx.globalAlpha = opacity * 0.65;
+          ctx.fillStyle =
+            asterism.id === "spring-arc"
+              ? "rgba(255, 170, 205, 0.90)"
+              : asterism.lineColor || "#439F85";
+
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
+          ctx.fill();
+
+          // 濃紺のアステリズム名
+          ctx.globalAlpha = opacity;
+          ctx.fillStyle = "rgb(6, 7, 64)";
+          ctx.fillText(
+            asterism.name,
+            labelX,
+            labelY,
+          );
+
+          ctx.restore();
         }
       }
 
@@ -7010,7 +7202,7 @@
         });
     }
 
-    // 表示する特別な線のIDを復元
+    // 共有URLから表示するアステリズムを表現する線のIDを復元
     const sharedAsterisms = params.get("asterisms");
 
     if (sharedAsterisms !== null) {
@@ -7419,7 +7611,7 @@
         Array.from(discoveredConstellationIds).join(","),
       );
 
-      // 表示中の特別な線のID一覧
+      // 表示中のアステリズムを表現する線のID一覧
       shareURL.searchParams.set(
         "asterisms",
         Array.from(discoveredAsterismIds).join(","),
