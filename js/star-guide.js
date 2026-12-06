@@ -1208,15 +1208,15 @@ ${meteorMessage
       }
   </div>
 
-  <button
+<button
   type="button"
   id="moon-date-today"
-  class="moon-date-button"
-  aria-label="今日へ"
-  title="今日へ"
-  >
-  今日<span style="font-size:0.8em;">へ</span>
-  </button>
+  aria-label="今日にもどる"
+  title="今日にもどる"
+>
+  <span>今日に</span>
+  <span>もどる</span>
+</button>
 
 <button
   type="button"
