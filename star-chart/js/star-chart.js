@@ -2559,10 +2559,6 @@
   ) {
     if (!asterism) return;
 
-    // 通常モードで星座線が表示中ならアステリズムの線をアニメーションしない
-    // 宇宙遊泳中は星座線の表示設定にかかわらず発見できる
-    if (!isSpaceSwim && constellationLinesVisible) return;
-
     // 進行中のアニメーションを停止
     if (asterismLineAnimationFrame !== null) {
       cancelAnimationFrame(asterismLineAnimationFrame);
@@ -3476,9 +3472,6 @@
               centerOfConstellation.y - centerY,
             );
 
-            if (distance <= centerLimit) {
-            }
-
             // 中央付近にある星座のうち、最も近いものを選ぶ
             if (
               distance <= centerLimit &&
@@ -3840,7 +3833,149 @@
         strokeCurve(7, 0.14, 10);
 
         // 中心のピンク色の線
-        strokeCurve(asterism.lineWidth || 2.7, 0.72, 3);
+        // strokeCurve(asterism.lineWidth || 2.7, 0.72, 3);
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 秋の大曲線専用：滑らかな曲線と柔らかなオレンジ色のグロー
+      // ==========================================
+
+      function drawAutumnArc(ctx, asterism, opacity, progress = 1) {
+        // 星を接続順に並べる
+        const starIds = [];
+
+        for (const segment of asterism.segments) {
+          if (starIds.length === 0) {
+            starIds.push(segment[0]);
+          }
+
+          if (starIds[starIds.length - 1] !== segment[0]) {
+            starIds.push(segment[0]);
+          }
+
+          starIds.push(segment[1]);
+        }
+
+        // 星の位置を投影
+        const points = [];
+
+        for (const id of starIds) {
+          const star = starById.get(id);
+          if (!star) return;
+
+          const projected = getCachedProjectedStar(star, -0.999999);
+
+          if (!projected) return;
+
+          points.push({
+            x: centerX + projected.x * scaleX,
+            y: centerY + projected.y * scaleY,
+          });
+        }
+
+        if (points.length < 2) return;
+
+        // Catmull-Rom曲線を生成
+        const curvePoints = [points[0]];
+
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[Math.max(0, i - 1)];
+          const p1 = points[i];
+          const p2 = points[i + 1];
+          const p3 = points[Math.min(points.length - 1, i + 2)];
+
+          for (let step = 1; step <= 12; step++) {
+            const t = step / 12;
+            const t2 = t * t;
+            const t3 = t2 * t;
+
+            curvePoints.push({
+              x:
+                0.5 *
+                (2 * p1.x +
+                  (-p0.x + p2.x) * t +
+                  (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+                  (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+
+              y:
+                0.5 *
+                (2 * p1.y +
+                  (-p0.y + p2.y) * t +
+                  (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+                  (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+            });
+          }
+        }
+
+        // 曲線全体の長さ
+        let totalLength = 0;
+
+        for (let i = 1; i < curvePoints.length; i++) {
+          totalLength += Math.hypot(
+            curvePoints[i].x - curvePoints[i - 1].x,
+            curvePoints[i].y - curvePoints[i - 1].y,
+          );
+        }
+
+        if (totalLength <= 0) return;
+
+        // アニメーション時の描画範囲
+        const remainingLimit =
+          totalLength * Math.max(0, Math.min(1, progress));
+
+        // 曲線を指定した長さまで描画
+        function strokeCurve(lineWidth, alpha, blur) {
+          let remaining = remainingLimit;
+          if (remaining <= 0) return;
+
+          ctx.beginPath();
+          ctx.moveTo(curvePoints[0].x, curvePoints[0].y);
+
+          for (let i = 1; i < curvePoints.length; i++) {
+            const a = curvePoints[i - 1];
+            const b = curvePoints[i];
+
+            const length = Math.hypot(b.x - a.x, b.y - a.y);
+
+            if (length <= 0) continue;
+
+            const drawLength = Math.min(length, remaining);
+            const ratio = drawLength / length;
+
+            ctx.lineTo(
+              a.x + (b.x - a.x) * ratio,
+              a.y + (b.y - a.y) * ratio,
+            );
+
+            remaining -= drawLength;
+
+            if (drawLength < length) break;
+          }
+
+          ctx.lineWidth = lineWidth;
+          ctx.globalAlpha = opacity * alpha;
+          ctx.shadowColor = "rgba(232, 117, 50, 0.8)";
+          ctx.shadowBlur = blur;
+
+          ctx.stroke();
+        }
+
+        ctx.save();
+
+        ctx.strokeStyle = asterism.lineColor || "#E87532";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 外側の柔らかな光
+        strokeCurve(12, 0.18, 18);
+
+        // 中間の光
+        strokeCurve(7, 0.14, 10);
+
+        // 中心のオレンジ色の線
+        // strokeCurve(asterism.lineWidth || 1.3, 0.82, 3);
 
         ctx.restore();
       }
@@ -3857,12 +3992,45 @@
           if (springArc) {
             const state = constellationFadeStates.get(`asterism:${springArc.id}`);
 
-            if (state && state.opacity > 0) {
+            if (
+              state &&
+              state.opacity > 0 &&
+              !(
+                springArc.id === selectedAsterismId &&
+                asterismAnimationProgress < 1
+              )
+            ) {
               drawSpringArc(ctx, springArc, state.opacity);
             }
           }
 
+          // 秋の大曲線を描画
+          const autumnArc = asterisms.find((a) => a.id === "autumn-arc");
+
+          if (autumnArc) {
+            const state = constellationFadeStates.get(`asterism:${autumnArc.id}`);
+
+            if (
+              state &&
+              state.opacity > 0 &&
+              !(
+                autumnArc.id === selectedAsterismId &&
+                asterismAnimationProgress < 1
+              )
+            ) {
+              drawAutumnArc(ctx, autumnArc, state.opacity);
+            }
+          }
+
           for (const asterism of asterisms) {
+
+            if (
+              asterism.id === selectedAsterismId &&
+              asterismAnimationProgress < 1
+            ) {
+              continue;
+            }
+
             // アステリズムのフェード状態を取得
             const state = constellationFadeStates.get(`asterism:${asterism.id}`);
 
@@ -3882,7 +4050,7 @@
             ctx.globalAlpha = state.opacity;
 
             for (const segment of asterism.segments) {
-              if (asterism.id === "spring-arc") continue;
+              if (asterism.id === "spring-arc" || asterism.id === "autumn-arc") continue;
 
               const starA = starById.get(segment[0]);
               const starB = starById.get(segment[1]);
@@ -4125,6 +4293,13 @@
               continue;
             }
 
+            // 秋の大曲線は滑らかな曲線で描画
+            if (asterism.id === "autumn-arc") {
+              drawAutumnArc(ctx, asterism, 1);
+
+              continue;
+            }
+
             // それ以外のアステリズムを表現する線は直線で描画
             ctx.beginPath();
             ctx.strokeStyle = asterism.lineColor || "#439F85";
@@ -4169,7 +4344,7 @@
 
         // 選択したアステリズムの線をアニメーション描画
         if (
-          (starOnlyMode || !constellationLinesVisible) &&
+          (starOnlyMode || !constellationLinesVisible || selectedAsterismId !== null) &&
           selectedAsterismId !== null &&
           asterismAnimationProgress < 1
         ) {
@@ -4183,8 +4358,21 @@
               drawSpringArc(ctx, selectedAsterism, 1, asterismAnimationProgress);
             }
 
-            // 春の大曲線以外は従来どおり直線で描画
-            if (selectedAsterism.id !== "spring-arc") {
+            // 秋の大曲線は滑らかな曲線でアニメーション描画
+            if (selectedAsterism.id === "autumn-arc") {
+              drawAutumnArc(
+                ctx,
+                selectedAsterism,
+                1,
+                asterismAnimationProgress,
+              );
+            }
+
+            // 春・秋の大曲線以外は従来どおり直線で描画
+            if (
+              selectedAsterism.id !== "spring-arc" &&
+              selectedAsterism.id !== "autumn-arc"
+            ) {
               // アステリズムを表現する線を配列順に投影
               const projectedSegments = [];
 
@@ -4458,9 +4646,21 @@
             ? asterismAnimationProgress
             : 1;
 
-          // 春の大曲線は既存の滑らかな曲線描画を再利用
+          // 春の大曲線は滑らかな曲線で描画
           if (asterism.id === "spring-arc") {
             drawSpringArc(
+              ctx,
+              asterism,
+              1,
+              progress,
+            );
+
+            continue;
+          }
+
+          // 秋の大曲線も滑らかな曲線で描画
+          if (asterism.id === "autumn-arc") {
+            drawAutumnArc(
               ctx,
               asterism,
               1,
@@ -4865,7 +5065,6 @@
       }
 
       if (!starOnlyMode) {
-
         // 全星座の名前を描画
         for (const constellation of constellations) {
           // 指定視野角（拡大率）より広い場合は星座名を描画しない
@@ -5066,8 +5265,10 @@
             ctx.globalAlpha = state.opacity * 0.65;
             ctx.fillStyle =
               asterism.id === "spring-arc"
-                ? "rgba(255, 170, 205, 0.90)" //春の大曲線専用
-                : "#439F85";
+                ? "rgba(255, 170, 205, 0.90)" // 春の大曲線専用
+                : asterism.id === "autumn-arc"
+                  ? "#E87532" // 秋の大曲線専用
+                  : "#439F85";
 
             ctx.beginPath();
             ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
@@ -5092,7 +5293,7 @@
           }
         }
       }
-      
+
       // 宇宙遊泳モードの星座名を描画
       if (starOnlyMode) {
 
@@ -6583,7 +6784,12 @@
     if (ratingId) {
       incrementConstellationRating(ratingId);
       drawChart();
-    } else if (!constellationLinesVisible || findConstellationNameAt(x, y)) {
+    } else if (
+      !constellationLinesVisible ||
+      findConstellationNameAt(x, y) ||
+      findAsterismNameAt(x, y)
+    ) {
+
       // アステリズム名のタップを判定
       const asterismId = findAsterismNameAt(x, y);
 
