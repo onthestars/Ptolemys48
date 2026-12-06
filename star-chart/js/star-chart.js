@@ -2559,8 +2559,9 @@
   ) {
     if (!asterism) return;
 
-    // 星座線が表示中ならアステリズムの線をアニメーションしない
-    if (constellationLinesVisible) return;
+    // 通常モードで星座線が表示中ならアステリズムの線をアニメーションしない
+    // 宇宙遊泳中は星座線の表示設定にかかわらず発見できる
+    if (!isSpaceSwim && constellationLinesVisible) return;
 
     // 進行中のアニメーションを停止
     if (asterismLineAnimationFrame !== null) {
@@ -4168,7 +4169,7 @@
 
         // 選択したアステリズムの線をアニメーション描画
         if (
-          !constellationLinesVisible &&
+          (starOnlyMode || !constellationLinesVisible) &&
           selectedAsterismId !== null &&
           asterismAnimationProgress < 1
         ) {
@@ -4439,7 +4440,7 @@
       // 宇宙遊泳：発見済みアステリズム線と描画中の線
       // ==========================================
 
-      if (starOnlyMode && !constellationLinesVisible) {
+      if (starOnlyMode) {
         for (const asterism of asterisms) {
           const isDrawing =
             asterismLineAnimationFrame !== null &&
@@ -5251,7 +5252,7 @@
       // 宇宙遊泳：発見したアステリズム名を表示
       // ==========================================
 
-      if (starOnlyMode && !constellationLinesVisible) {
+      if (starOnlyMode) {
         for (const asterism of asterisms) {
           const labelState =
             spaceSwimAsterismLabelStates.get(
