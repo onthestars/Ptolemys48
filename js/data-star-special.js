@@ -436,15 +436,18 @@ const specialPhotos = {
   "Canis-Minor": {
     noline: [
       "Canis-Minor-noline-pic01.jpg",
-      "Canis-Minor-noline-pic02.jpg"
+      "Canis-Minor-noline-pic02.jpg",
+      "Canis-Minor-noline-pic03.jpg"
     ],
     lines: [
       "Canis-Minor-lines-pic01.jpg",
-      "Canis-Minor-lines-pic02.jpg"
+      "Canis-Minor-lines-pic02.jpg",
+      "Canis-Minor-lines-pic03.jpg"
     ],
     caption: [
       "こいぬ座（１等星プロキオン）／2026年12月4日／高槻市山中",
-      "こいぬ座（１等星プロキオン）／2026年12月4日／高槻市山中"
+      "こいぬ座（１等星プロキオン）／2026年12月4日／高槻市山中",
+      "こいぬ座のプロキオン（左）とおおいぬ座のシリウス／2026年12月4日／高槻市山中"
     ]
   },
 
