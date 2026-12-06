@@ -761,10 +761,44 @@
       starOnlyMode = !starOnlyMode;
 
       // 自動宇宙遊泳を開始・停止
+
       if (starOnlyMode) {
         startSpaceSwim();
       } else {
         stopSpaceSwim();
+
+        // 宇宙遊泳で発見した星座・アステリズムを初期化
+        spaceSwimDiscoveredConstellationIds.clear();
+        spaceSwimDiscoveredAsterismIds.clear();
+
+        // 宇宙遊泳で表示した星座名・アステリズム名を初期化
+        spaceSwimConstellationLabelStates.clear();
+        spaceSwimAsterismLabelStates.clear();
+
+        // 保存されている宇宙遊泳の星座発見記録も消去
+        localStorage.removeItem(
+          SPACE_SWIM_DISCOVERED_STORAGE_KEY,
+        );
+
+        // 進行中の星座線アニメーションを停止
+        if (constellationLineAnimationFrame !== null) {
+          cancelAnimationFrame(constellationLineAnimationFrame);
+          constellationLineAnimationFrame = null;
+        }
+
+        // 進行中のアステリズム線アニメーションを停止
+        if (asterismLineAnimationFrame !== null) {
+          cancelAnimationFrame(asterismLineAnimationFrame);
+          asterismLineAnimationFrame = null;
+        }
+
+        // アニメーションの選択状態を初期化
+        selectedConstellationId = null;
+        constellationAnimationProgress = 0;
+        constellationLineAnimationPhase = "idle";
+
+        selectedAsterismId = null;
+        asterismAnimationProgress = 0;
       }
 
       // 星空のみモードのBGMを制御
@@ -5217,7 +5251,7 @@
       // 宇宙遊泳：発見したアステリズム名を表示
       // ==========================================
 
-      if (starOnlyMode) {
+      if (starOnlyMode && !constellationLinesVisible) {
         for (const asterism of asterisms) {
           const labelState =
             spaceSwimAsterismLabelStates.get(
