@@ -4865,6 +4865,7 @@
       }
 
       if (!starOnlyMode) {
+
         // 全星座の名前を描画
         for (const constellation of constellations) {
           // 指定視野角（拡大率）より広い場合は星座名を描画しない
@@ -4908,7 +4909,11 @@
 
             ctx.save();
 
-            ctx.font = `bold ${10 * CHART_TEXT_SIZES[chartTextSize]}px "Meiryo", sans-serif`;
+            const textScale = CHART_TEXT_SIZES[chartTextSize];
+            const fontSize = 10 * textScale;
+            const paddingY = 5 * textScale;
+
+            ctx.font = `bold ${fontSize}px "Meiryo", sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
 
@@ -4918,7 +4923,7 @@
             // 角丸背景のサイズ
             const paddingX = 5;
             const boxWidth = textWidth + paddingX * 2;
-            const boxHeight = 20;
+            const boxHeight = fontSize + paddingY * 2;
 
             // 背景の位置
             const boxX = labelX - boxWidth / 2;
@@ -5033,7 +5038,11 @@
 
             ctx.save();
 
-            ctx.font = `bold ${10 * CHART_TEXT_SIZES[chartTextSize]}px "Meiryo", sans-serif`;
+            const textScale = CHART_TEXT_SIZES[chartTextSize];
+            const fontSize = 10 * textScale;
+            const paddingY = 5 * textScale;
+
+            ctx.font = `bold ${fontSize}px "Meiryo", sans-serif`;
 
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -5047,7 +5056,7 @@
             // 背景のサイズ
             const paddingX = 7;
             const boxWidth = textWidth + paddingX * 2;
-            const boxHeight = 20;
+            const boxHeight = fontSize + paddingY * 2;
 
             // 背景の位置
             const boxX = selectedLabelX - boxWidth / 2;
@@ -5083,8 +5092,10 @@
           }
         }
       }
-
+      
+      // 宇宙遊泳モードの星座名を描画
       if (starOnlyMode) {
+
         // 同じ恒星名を重複して描画しない
         const renderedStarLabelIds = new Set();
 
@@ -5149,16 +5160,24 @@
 
           ctx.save();
 
-          ctx.font = `bold ${10 * CHART_TEXT_SIZES[chartTextSize]}px "Meiryo", sans-serif`;
+          // 文字サイズと上下パディングを設定
+          const textScale = CHART_TEXT_SIZES[chartTextSize];
+          const fontSize = 10 * textScale;
+          const paddingY = 5 * textScale;
+
+          // 星座名の文字スタイルを設定
+          ctx.font = `bold ${fontSize}px "Meiryo", sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
 
+          // 星座名の幅を取得
           const textWidth =
             ctx.measureText(constellation.name).width;
 
+          // 角丸背景のサイズを計算
           const paddingX = 5;
           const boxWidth = textWidth + paddingX * 2;
-          const boxHeight = 20;
+          const boxHeight = fontSize + paddingY * 2;
 
           const boxX = labelX - boxWidth / 2;
           const boxY = labelY - boxHeight / 2;
