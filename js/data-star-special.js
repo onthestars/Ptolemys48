@@ -54,13 +54,16 @@ const specialPhotos = {
 
   "Leo": {
     noline: [
-      "Leo-noline-pic01.jpg"
+      "Leo-noline-pic01.jpg",
+      "Leo-noline-pic02.jpg"
     ],
     lines: [
-      "Leo-lines-pic01.jpg"
+      "Leo-lines-pic01.jpg",
+      "Leo-lines-pic02.jpg"
     ],
     caption: [
-      "大野山頂から望むしし座／2026年5月29日／兵庫県猪名川町"
+      "大野山頂から望むしし座／2026年5月29日／兵庫県猪名川町",
+      "谷を昇る、木星、しし座の１等星レグルス、火星／2026年12月5日未明／高槻市山中"
     ]
   },
 
