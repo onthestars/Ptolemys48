@@ -3987,7 +3987,7 @@
 
             ctx.lineCap = "round";
 
-            ctx.setLineDash(asterism.lineStyle === "dashed" ? [8, 15] : []);
+            ctx.setLineDash(asterism.lineStyle === "dashed" ? [3, 7] : []);
 
             // フェードイン・フェードアウト
             ctx.globalAlpha = state.opacity;
@@ -4669,6 +4669,10 @@
 
           ctx.lineWidth = asterism.lineWidth || 1.8;
           ctx.lineCap = "round";
+          // アルゴルの五角形だけ点線にする
+          ctx.setLineDash(
+            asterism.id === "algol-pentagon" ? [3, 7] : [],
+          );
           ctx.globalAlpha = 1;
 
           // 星群の線を配列順に少しずつ描画
@@ -5240,9 +5244,208 @@
 
             const textWidth = ctx.measureText(asterism.name).width;
 
+
             // 重なり回避をせず、本来の位置に表示
-            const selectedLabelX = labelX;
-            const selectedLabelY = labelY;
+            let selectedLabelX = labelX;
+            let selectedLabelY = labelY;
+
+            // 秋の大曲線は、秋の四辺形の外側に固定配置
+            if (asterism.id === "autumn-arc") {
+              const autumnSquareStarIds = [
+                "hip-677",    // アルフェラッツ
+                "hip-113881", // シェアト
+                "hip-113963", // マルカブ
+                "hip-1067",   // アルゲニブ
+              ];
+
+              const squarePoints = new Map();
+
+              for (const id of autumnSquareStarIds) {
+                const star = starById.get(id);
+                if (!star) continue;
+
+                const projected = getCachedProjectedStar(star, -0.999999);
+                if (!projected) continue;
+
+                squarePoints.set(id, {
+                  x: centerX + projected.x * scaleX,
+                  y: centerY + projected.y * scaleY,
+                });
+              }
+
+              // 四隅すべての投影座標が取得できた場合だけ計算
+              if (squarePoints.size === 4) {
+                const squareCenterX =
+                  [...squarePoints.values()].reduce((sum, p) => sum + p.x, 0) / 4;
+
+                const squareCenterY =
+                  [...squarePoints.values()].reduce((sum, p) => sum + p.y, 0) / 4;
+
+                const alpheratz = squarePoints.get("hip-677");
+                const scheat = squarePoints.get("hip-113881");
+
+                // アルフェラッツとシェアトを結ぶ辺の中点
+                const edgeMidX = (alpheratz.x + scheat.x) / 2;
+                const edgeMidY = (alpheratz.y + scheat.y) / 2;
+
+                // 四辺形の中心から辺の中点へ向かう方向
+                const outwardX = edgeMidX - squareCenterX;
+                const outwardY = edgeMidY - squareCenterY;
+
+                const directionLength = Math.hypot(outwardX, outwardY);
+                const edgeLength = Math.hypot(
+                  scheat.x - alpheratz.x,
+                  scheat.y - alpheratz.y,
+                );
+
+                if (directionLength > 0) {
+                  // 辺の長さの40%だけ外側へ離す
+                  const offset = edgeLength * 0.4;
+
+                  selectedLabelX =
+                    edgeMidX + (outwardX / directionLength) * offset;
+
+                  selectedLabelY =
+                    edgeMidY + (outwardY / directionLength) * offset;
+                }
+              }
+            }
+
+            // 春の大曲線は、うしかい座の反対側に固定配置
+            if (asterism.id === "spring-arc") {
+              const alkaid = starById.get("hip-67301");
+              const arcturus = starById.get("hip-69673");
+
+              // アルカイドとアルクトゥルスの投影座標を取得
+              const alkaidProjected = alkaid
+                ? getCachedProjectedStar(alkaid, -0.999999)
+                : null;
+
+              const arcturusProjected = arcturus
+                ? getCachedProjectedStar(arcturus, -0.999999)
+                : null;
+
+              // うしかい座の構成星を取得
+              const bootes = constellations.find(
+                (constellation) => constellation.name === "うしかい座",
+              );
+
+              if (alkaidProjected && arcturusProjected && bootes) {
+                const alkaidPoint = {
+                  x: centerX + alkaidProjected.x * scaleX,
+                  y: centerY + alkaidProjected.y * scaleY,
+                };
+
+                const arcturusPoint = {
+                  x: centerX + arcturusProjected.x * scaleX,
+                  y: centerY + arcturusProjected.y * scaleY,
+                };
+
+                // アルカイドとアルクトゥルスの中点
+                const edgeMidX =
+                  (alkaidPoint.x + arcturusPoint.x) / 2;
+
+                const edgeMidY =
+                  (alkaidPoint.y + arcturusPoint.y) / 2;
+
+                // うしかい座の構成星の投影座標を取得
+                const bootesStarIds = new Set(
+                  bootes.segments.flat(),
+                );
+
+                const bootesPoints = [];
+
+                for (const id of bootesStarIds) {
+                  const star = starById.get(id);
+                  if (!star) continue;
+
+                  const projected = getCachedProjectedStar(
+                    star,
+                    -0.999999,
+                  );
+
+                  if (!projected) continue;
+
+                  bootesPoints.push({
+                    x: centerX + projected.x * scaleX,
+                    y: centerY + projected.y * scaleY,
+                  });
+                }
+
+                if (bootesPoints.length > 0) {
+                  // うしかい座の中心
+                  const bootesCenterX =
+                    bootesPoints.reduce((sum, p) => sum + p.x, 0) /
+                    bootesPoints.length;
+
+                  const bootesCenterY =
+                    bootesPoints.reduce((sum, p) => sum + p.y, 0) /
+                    bootesPoints.length;
+
+                  // うしかい座の中心から反対方向へ向かう
+                  const outwardX = edgeMidX - bootesCenterX;
+                  const outwardY = edgeMidY - bootesCenterY;
+
+                  const directionLength = Math.hypot(
+                    outwardX,
+                    outwardY,
+                  );
+
+                  const edgeLength = Math.hypot(
+                    arcturusPoint.x - alkaidPoint.x,
+                    arcturusPoint.y - alkaidPoint.y,
+                  );
+
+                  if (directionLength > 0) {
+                    // 恒星間の距離の20%だけ外側へ離す
+                    const offset = edgeLength * 0.2;
+
+                    selectedLabelX =
+                      edgeMidX +
+                      (outwardX / directionLength) * offset;
+
+                    selectedLabelY =
+                      edgeMidY +
+                      (outwardY / directionLength) * offset;
+                  }
+                }
+              }
+            }
+
+            // アルゴルの五角形は、アルゴル寄りの位置に固定配置
+            if (asterism.id === "algol-pentagon") {
+              const algol = starById.get("hip-14576");
+              const almach = starById.get("hip-9640");
+
+              if (algol && almach) {
+                const algolProjected =
+                  getCachedProjectedStar(algol, -0.999999);
+
+                const almachProjected =
+                  getCachedProjectedStar(almach, -0.999999);
+
+                if (algolProjected && almachProjected) {
+                  const algolX =
+                    centerX + algolProjected.x * scaleX;
+                  const algolY =
+                    centerY + algolProjected.y * scaleY;
+
+                  const almachX =
+                    centerX + almachProjected.x * scaleX;
+                  const almachY =
+                    centerY + almachProjected.y * scaleY;
+
+                  // アルゴルからアルマクへ35%進んだ位置
+                  const ratio = 0.35;
+
+                  selectedLabelX =
+                    algolX + (almachX - algolX) * ratio;
+
+                  selectedLabelY =
+                    algolY + (almachY - algolY) * ratio;
+                }
+              }
+            }
 
             // 背景のサイズ
             const paddingX = 7;
@@ -5547,9 +5750,201 @@
           const minY = Math.min(...points.map((p) => p.y));
           const maxY = Math.max(...points.map((p) => p.y));
 
-          // アステリズム名の表示位置
-          const labelX = (minX + maxX) / 2;
-          const labelY = (minY + maxY) / 2;
+          // アステリズム名の表示位置（宇宙遊泳モードの目印）
+          let labelX = (minX + maxX) / 2;
+          let labelY = (minY + maxY) / 2;
+
+          // 秋の大曲線は、秋の四辺形の外側に固定配置
+          if (asterism.id === "autumn-arc") {
+            const autumnSquareStarIds = [
+              "hip-677",    // アルフェラッツ
+              "hip-113881", // シェアト
+              "hip-113963", // マルカブ
+              "hip-1067",   // アルゲニブ
+            ];
+
+            const squarePoints = new Map();
+
+            for (const id of autumnSquareStarIds) {
+              const star = starById.get(id);
+              if (!star) continue;
+
+              const projected = getCachedProjectedStar(star, -0.999999);
+              if (!projected) continue;
+
+              squarePoints.set(id, {
+                x: centerX + projected.x * scaleX,
+                y: centerY + projected.y * scaleY,
+              });
+            }
+
+            // 四隅すべての投影座標が取得できた場合だけ計算
+            if (squarePoints.size === 4) {
+              const squareCenterX =
+                [...squarePoints.values()].reduce((sum, p) => sum + p.x, 0) / 4;
+
+              const squareCenterY =
+                [...squarePoints.values()].reduce((sum, p) => sum + p.y, 0) / 4;
+
+              const alpheratz = squarePoints.get("hip-677");
+              const scheat = squarePoints.get("hip-113881");
+
+              // アルフェラッツとシェアトを結ぶ辺の中点
+              const edgeMidX = (alpheratz.x + scheat.x) / 2;
+              const edgeMidY = (alpheratz.y + scheat.y) / 2;
+
+              // 四辺形の中心から辺の中点へ向かう方向
+              const outwardX = edgeMidX - squareCenterX;
+              const outwardY = edgeMidY - squareCenterY;
+
+              const directionLength = Math.hypot(outwardX, outwardY);
+              const edgeLength = Math.hypot(
+                scheat.x - alpheratz.x,
+                scheat.y - alpheratz.y,
+              );
+
+              if (directionLength > 0) {
+                // 辺の長さの40%だけ外側へ離す
+                const offset = edgeLength * 0.4;
+
+                labelX =
+                  edgeMidX + (outwardX / directionLength) * offset;
+
+                labelY =
+                  edgeMidY + (outwardY / directionLength) * offset;
+              }
+            }
+          }
+
+          // アルゴルの五角形は、アルゴル寄りの位置に固定配置
+          if (asterism.id === "algol-pentagon") {
+            const algol = starById.get("hip-14576");
+            const almach = starById.get("hip-9640");
+
+            if (algol && almach) {
+              const algolProjected =
+                getCachedProjectedStar(algol, -0.999999);
+
+              const almachProjected =
+                getCachedProjectedStar(almach, -0.999999);
+
+              if (algolProjected && almachProjected) {
+                const algolX =
+                  centerX + algolProjected.x * scaleX;
+                const algolY =
+                  centerY + algolProjected.y * scaleY;
+
+                const almachX =
+                  centerX + almachProjected.x * scaleX;
+                const almachY =
+                  centerY + almachProjected.y * scaleY;
+
+                // アルゴルからアルマクへ35%進んだ位置
+                const ratio = 0.35;
+
+                labelX =
+                  algolX + (almachX - algolX) * ratio;
+
+                labelY =
+                  algolY + (almachY - algolY) * ratio;
+              }
+            }
+          }
+
+          // 春の大曲線は、うしかい座とは反対側に固定配置
+          if (asterism.id === "spring-arc") {
+            const alkaid = starById.get("hip-67301");
+            const arcturus = starById.get("hip-69673");
+
+            const bootes = constellations.find(
+              (constellation) => constellation.name === "うしかい座",
+            );
+
+            if (alkaid && arcturus && bootes) {
+              const alkaidProjected =
+                getCachedProjectedStar(alkaid, -0.999999);
+
+              const arcturusProjected =
+                getCachedProjectedStar(arcturus, -0.999999);
+
+              if (alkaidProjected && arcturusProjected) {
+                // アルカイドとアルクトゥルスの投影座標
+                const alkaidX =
+                  centerX + alkaidProjected.x * scaleX;
+                const alkaidY =
+                  centerY + alkaidProjected.y * scaleY;
+
+                const arcturusX =
+                  centerX + arcturusProjected.x * scaleX;
+                const arcturusY =
+                  centerY + arcturusProjected.y * scaleY;
+
+                // 2つの星を結ぶ線分の中点
+                const edgeMidX = (alkaidX + arcturusX) / 2;
+                const edgeMidY = (alkaidY + arcturusY) / 2;
+
+                // うしかい座を構成する恒星のID
+                const bootesStarIds = new Set(
+                  bootes.segments.flat(),
+                );
+
+                const bootesPoints = [];
+
+                for (const id of bootesStarIds) {
+                  const star = starById.get(id);
+                  if (!star) continue;
+
+                  const projected =
+                    getCachedProjectedStar(star, -0.999999);
+
+                  if (!projected) continue;
+
+                  bootesPoints.push({
+                    x: centerX + projected.x * scaleX,
+                    y: centerY + projected.y * scaleY,
+                  });
+                }
+
+                // うしかい座の中心を計算
+                if (bootesPoints.length > 0) {
+                  const bootesCenterX =
+                    bootesPoints.reduce((sum, p) => sum + p.x, 0) /
+                    bootesPoints.length;
+
+                  const bootesCenterY =
+                    bootesPoints.reduce((sum, p) => sum + p.y, 0) /
+                    bootesPoints.length;
+
+                  // うしかい座の中心から中点へ向かう方向
+                  const outwardX = edgeMidX - bootesCenterX;
+                  const outwardY = edgeMidY - bootesCenterY;
+
+                  const directionLength = Math.hypot(
+                    outwardX,
+                    outwardY,
+                  );
+
+                  const edgeLength = Math.hypot(
+                    arcturusX - alkaidX,
+                    arcturusY - alkaidY,
+                  );
+
+                  if (directionLength > 0) {
+                    // 星の間隔の20%だけ、うしかい座と反対側へ離す
+                    const offset = edgeLength * 0.2;
+
+                    labelX =
+                      edgeMidX +
+                      (outwardX / directionLength) * offset;
+
+                    labelY =
+                      edgeMidY +
+                      (outwardY / directionLength) * offset;
+                  }
+                }
+              }
+            }
+          }
 
           ctx.save();
 
