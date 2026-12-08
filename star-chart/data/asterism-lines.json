@@ -181,6 +181,8 @@
       "name": "秋の大曲線(K-A-Z提唱)",
       "lineColor": "#E87532",
       "lineWidth": 1.3,
+      "lineStyle": "dashed",
+      "description": "K-A-Z提唱のアステリズム。星座線を点線で表示する。",
       "segments": [
         [
           "hip-113881",
@@ -197,6 +199,35 @@
         [
           "hip-9640",
           "hip-15863"
+        ]
+      ]
+    },
+    {
+      "id": "algol-pentagon",
+      "name": "アルゴルの５角形（K-A-Z提唱）",
+      "lineColor": "#2457A6",
+      "lineWidth": 1.3,
+      "lineStyle": "dashed",
+      "segments": [
+        [
+          "hip-14576",
+          "hip-14817"
+        ],
+        [
+          "hip-14817",
+          "hip-14354"
+        ],
+        [
+          "hip-14354",
+          "hip-13879"
+        ],
+        [
+          "hip-13879",
+          "hip-13949"
+        ],
+        [
+          "hip-13949",
+          "hip-14576"
         ]
       ]
     }
