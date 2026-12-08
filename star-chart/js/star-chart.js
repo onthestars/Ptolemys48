@@ -3908,6 +3908,9 @@
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
 
+        // K-A-Z提唱の星座線：点線表示
+        ctx.setLineDash([8, 15]);
+
         // 外側の柔らかな光
         strokeCurve(12, 0.18, 18);
 
