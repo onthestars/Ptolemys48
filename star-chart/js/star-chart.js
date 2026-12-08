@@ -1,4 +1,12 @@
-/* star-chart/js/star-chart.js */
+/* ============================
+   star-chart/js/star-chart.js
+   プラネタリウムの星図を描画・制御する。
+
+   恒星や星座線、惑星などの描画に加え、
+   観測日時・表示設定・宇宙遊泳モード・
+   共有URLなど、星図の各種機能を管理する。
+   ============================ */
+
 "use strict";
 
 (() => {
@@ -775,11 +783,6 @@
         spaceSwimConstellationLabelStates.clear();
         spaceSwimAsterismLabelStates.clear();
 
-        // 保存されている宇宙遊泳の星座発見記録も消去
-        localStorage.removeItem(
-          SPACE_SWIM_DISCOVERED_STORAGE_KEY,
-        );
-
         // 進行中の星座線アニメーションを停止
         if (constellationLineAnimationFrame !== null) {
           cancelAnimationFrame(constellationLineAnimationFrame);
@@ -896,63 +899,8 @@
   // 宇宙遊泳モード：星座発見管理
   // ==========================================
 
-  // 宇宙遊泳中に発見した星座
-
-  // 宇宙遊泳モードの発見記録の保存先
-  const SPACE_SWIM_DISCOVERED_STORAGE_KEY =
-    "starChartSpaceSwimDiscoveredConstellationIds";
-
-  // 保存済みの発見記録を読み込む
-  function loadSpaceSwimDiscoveredConstellationIds() {
-    try {
-      const saved = localStorage.getItem(
-        SPACE_SWIM_DISCOVERED_STORAGE_KEY,
-      );
-
-      if (!saved) return [];
-
-      const parsed = JSON.parse(saved);
-
-      if (!Array.isArray(parsed)) return [];
-
-      return parsed.filter(
-        (id) =>
-          (typeof id === "string" && id.length > 0) ||
-          (typeof id === "number" && Number.isFinite(id)),
-      );
-    } catch (error) {
-      console.warn(
-        "宇宙遊泳モードの発見記録を読み込めませんでした。",
-        error,
-      );
-      return [];
-    }
-  }
-
-  // 発見記録を保存する
-  function saveSpaceSwimDiscoveredConstellationIds() {
-    try {
-      localStorage.setItem(
-        SPACE_SWIM_DISCOVERED_STORAGE_KEY,
-        JSON.stringify([
-          ...spaceSwimDiscoveredConstellationIds,
-        ]),
-      );
-
-      return true;
-    } catch (error) {
-      console.warn(
-        "宇宙遊泳モードの発見記録を保存できませんでした。",
-        error,
-      );
-      return false;
-    }
-  }
-
-  // 保存済みの星座を読み込んで発見記録を初期化
-  const spaceSwimDiscoveredConstellationIds = new Set(
-    loadSpaceSwimDiscoveredConstellationIds(),
-  );
+  // 宇宙遊泳中に発見した星座を管理
+  const spaceSwimDiscoveredConstellationIds = new Set();
 
   // ==========================================
   // 宇宙遊泳モード：アステリズム発見管理
@@ -965,7 +913,7 @@
   const spaceSwimAsterismLabelStates = new Map();
 
   // アステリズムの発見判定を行う視野角
-  const SPACE_SWIM_ASTERISM_DISCOVERY_MAX_FOV = 100;
+  const SPACE_SWIM_ASTERISM_DISCOVERY_MAX_FOV = 80;
 
   // アステリズムの発見判定時刻
   let spaceSwimLastAsterismDiscoveryCheckTime = 0;
@@ -984,9 +932,6 @@
 
   // 星座発見の判定間隔
   let spaceSwimLastDiscoveryCheckTime = 0;
-
-  // 星座名のフェードアニメーション
-  let spaceSwimLabelAnimationFrame = null;
 
   // ==========================================
   // 星座発見条件（宇宙遊泳モードで星座線が現れる視野角）
@@ -1236,14 +1181,9 @@
 
   let spaceSwimAnimationId = null;
   let spaceSwimLastTime = 0;
-  let spaceSwimPhase = 0;
 
   // 手動操作後の自動再開タイマー
   let spaceSwimResumeTimer = null;
-
-  let spaceSwimBaseAz = 0;
-  let spaceSwimBaseAlt = 0;
-  let spaceSwimBaseFov = 0;
 
   // 自動宇宙遊泳を開始
   function startSpaceSwim() {
@@ -6795,6 +6735,14 @@
 
       if (asterismId) {
         const selectedAsterism = asterisms.find((a) => a.id === asterismId);
+
+        if (selectedAsterism) {
+          if (!constellationLinesVisible) {
+            discoveredAsterismIds.delete(selectedAsterism.id);
+          }
+
+          startAsterismLineAnimation(selectedAsterism);
+        }
 
         if (selectedAsterism) {
           startAsterismLineAnimation(selectedAsterism);
