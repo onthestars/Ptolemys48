@@ -71,23 +71,50 @@ function getMeteorMessage(date) {
         `<div class="meteor-peak-card" style="
     display:inline-block;
     text-align:center;
-    padding:6px 14px;
-    background:rgb(255,215,0);
+
+    padding:5px 12px;
+
+    border:1px solid #b8860b;
+    border-radius:6px;
+
+    background:linear-gradient(
+      145deg,
+      #fff7c5 0%,
+      #ffd84a 45%,
+      #e5b900 100%
+    );
+
     color:rgb(6,7,64);
-    font-weight:bold;
-    border-radius:4px;
-    margin:8px 0;
+
+    font-weight:800;
     line-height:1.2;
+
+    box-shadow:
+      inset 1px 1px 2px rgba(255,255,255,0.9),
+      inset -1px -1px 3px rgba(120,90,0,0.35),
+      0 1px 3px rgba(0,0,0,0.25);
+
+    text-shadow:
+      0 1px 1px rgba(255,255,255,0.8);
+
+    margin:8px 0;
   ">
-    <div>本日 極大</div>
+    <div style="font-size:0.8em;margin-bottom:4px;">《本日極大》</div>
     <div>
-      <a
-        href="#"
-        class="meteor-shower-link"
-        data-meteor-name="${meteor.name}"
-        style="color:rgb(6,7,64);font-weight:bold;text-decoration:underline;"
-      >${meteor.name}</a>流星群
-    </div>
+  <a
+    href="#"
+    class="meteor-shower-link"
+    data-meteor-name="${meteor.name}"
+    style="
+      color:rgb(6,7,64);
+      font-weight:bold;
+      text-decoration:underline;
+    "
+  >${meteor.name}</a>
+</div>
+<div>
+  流星群
+</div>
   </div>`,
       );
 
@@ -154,11 +181,11 @@ window.openIndependentChartForMeteorName = function (meteorName) {
 
   const timestamp = new Date(
     window.getStarGuideObservationDate() +
-      "T" +
-      String(now.getHours()).padStart(2, "0") +
-      ":" +
-      String(now.getMinutes()).padStart(2, "0") +
-      ":00",
+    "T" +
+    String(now.getHours()).padStart(2, "0") +
+    ":" +
+    String(now.getMinutes()).padStart(2, "0") +
+    ":00",
   ).getTime();
 
   window.openIndependentChart(meteor, timestamp);
