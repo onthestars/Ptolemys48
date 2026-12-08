@@ -3906,7 +3906,9 @@
 
         ctx.strokeStyle = asterism.lineColor || "#E87532";
         ctx.lineCap = "round";
-        ctx.setLineDash(asterism.lineStyle === "dashed" ? [8, 15] : []);
+        ctx.setLineDash(
+          asterism.lineStyle === "dashed" ? [3, 7] : [],
+        );
         ctx.lineJoin = "round";
 
         // 外側の柔らかな光
@@ -4225,144 +4227,147 @@
         }
 
         // 星座線の非表示中に発見済みのアステリズムを描画
-        if (!constellationLinesVisible) {
-          for (const asterism of asterisms) {
-            if (!discoveredAsterismIds.has(asterism.id)) continue;
+if (!constellationLinesVisible) {
+  for (const asterism of asterisms) {
+    if (!discoveredAsterismIds.has(asterism.id)) continue;
 
-            // 春の大曲線は滑らかな曲線で描画
-            if (asterism.id === "spring-arc") {
-              drawSpringArc(ctx, asterism, 1);
+    // 春の大曲線は滑らかな曲線で描画
+    if (asterism.id === "spring-arc") {
+      drawSpringArc(ctx, asterism, 1);
 
-              continue;
-            }
+      continue;
+    }
 
-            // 秋の大曲線は滑らかな曲線で描画
-            if (asterism.id === "autumn-arc") {
-              drawAutumnArc(ctx, asterism, 1);
+    // 秋の大曲線は滑らかな曲線で描画
+    if (asterism.id === "autumn-arc") {
+      drawAutumnArc(ctx, asterism, 1);
 
-              continue;
-            }
+      continue;
+    }
 
-            // それ以外のアステリズムを表現する線は直線で描画
-            ctx.beginPath();
-            ctx.strokeStyle = asterism.lineColor || "#439F85";
-            ctx.lineWidth = asterism.lineWidth || 1.8;
-            ctx.lineCap = "round";
-            ctx.globalAlpha = 1;
+    // それ以外のアステリズムを表現する線は直線で描画
+    ctx.beginPath();
+    ctx.strokeStyle = asterism.lineColor || "#439F85";
+    ctx.lineWidth = asterism.lineWidth || 1.8;
+    ctx.lineCap = "round";
+    ctx.setLineDash(asterism.lineStyle === "dashed" ? [3, 7] : []);
+    ctx.globalAlpha = 1;
 
-            for (const segment of asterism.segments) {
-              const starA = starById.get(segment[0]);
-              const starB = starById.get(segment[1]);
+    for (const segment of asterism.segments) {
+      const starA = starById.get(segment[0]);
+      const starB = starById.get(segment[1]);
 
-              if (!starA || !starB) continue;
+      if (!starA || !starB) continue;
 
-              const clipped = projectLineSegment(
-                starA,
-                starB,
-                lstDeg,
-                basis,
-                minDot,
-              );
+      const clipped = projectLineSegment(
+        starA,
+        starB,
+        lstDeg,
+        basis,
+        minDot,
+      );
 
-              if (!clipped) continue;
+      if (!clipped) continue;
 
-              const pointA = clipped.pointA;
-              const pointB = clipped.pointB;
+      const pointA = clipped.pointA;
+      const pointB = clipped.pointB;
 
-              ctx.moveTo(
-                centerX + pointA.x * scaleX,
-                centerY + pointA.y * scaleY,
-              );
+      ctx.moveTo(
+        centerX + pointA.x * scaleX,
+        centerY + pointA.y * scaleY,
+      );
 
-              ctx.lineTo(
-                centerX + pointB.x * scaleX,
-                centerY + pointB.y * scaleY,
-              );
-            }
+      ctx.lineTo(
+        centerX + pointB.x * scaleX,
+        centerY + pointB.y * scaleY,
+      );
+    }
 
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-        }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
 
-        // 選択したアステリズムの線をアニメーション描画
-        if (
-          (starOnlyMode || !constellationLinesVisible || selectedAsterismId !== null) &&
-          selectedAsterismId !== null &&
-          asterismAnimationProgress < 1
-        ) {
-          const selectedAsterism = asterisms.find(
-            (asterism) => asterism.id === selectedAsterismId,
-          );
+// 選択したアステリズムの線をアニメーション描画
+if (
+  (starOnlyMode || !constellationLinesVisible || selectedAsterismId !== null) &&
+  selectedAsterismId !== null &&
+  asterismAnimationProgress < 1
+) {
+  const selectedAsterism = asterisms.find(
+    (asterism) => asterism.id === selectedAsterismId,
+  );
 
-          if (selectedAsterism) {
-            // 春の大曲線は滑らかな曲線でアニメーション描画
-            if (selectedAsterism.id === "spring-arc") {
-              drawSpringArc(ctx, selectedAsterism, 1, asterismAnimationProgress);
-            }
+  if (selectedAsterism) {
+    // 春の大曲線は滑らかな曲線でアニメーション描画
+    if (selectedAsterism.id === "spring-arc") {
+      drawSpringArc(ctx, selectedAsterism, 1, asterismAnimationProgress);
+    }
 
-            // 秋の大曲線は滑らかな曲線でアニメーション描画
-            if (selectedAsterism.id === "autumn-arc") {
-              drawAutumnArc(
-                ctx,
-                selectedAsterism,
-                1,
-                asterismAnimationProgress,
-              );
-            }
+    // 秋の大曲線は滑らかな曲線でアニメーション描画
+    if (selectedAsterism.id === "autumn-arc") {
+      drawAutumnArc(
+        ctx,
+        selectedAsterism,
+        1,
+        asterismAnimationProgress,
+      );
+    }
 
-            // 春・秋の大曲線以外は従来どおり直線で描画
-            if (
-              selectedAsterism.id !== "spring-arc" &&
-              selectedAsterism.id !== "autumn-arc"
-            ) {
-              // アステリズムを表現する線を配列順に投影
-              const projectedSegments = [];
+    // 春・秋の大曲線以外は従来どおり直線で描画
+    if (
+      selectedAsterism.id !== "spring-arc" &&
+      selectedAsterism.id !== "autumn-arc"
+    ) {
+      // アステリズムを表現する線を配列順に投影
+      const projectedSegments = [];
 
-              for (const segment of selectedAsterism.segments) {
-                const starA = starById.get(segment[0]);
-                const starB = starById.get(segment[1]);
+      for (const segment of selectedAsterism.segments) {
+        const starA = starById.get(segment[0]);
+        const starB = starById.get(segment[1]);
 
-                if (!starA || !starB) continue;
-                if (starA.id === starB.id) continue;
+        if (!starA || !starB) continue;
+        if (starA.id === starB.id) continue;
 
-                const pointA = getCachedProjectedStar(starA);
+        const pointA = getCachedProjectedStar(starA);
+        const pointB = getCachedProjectedStar(starB);
 
-                const pointB = getCachedProjectedStar(starB);
+        if (!pointA || !pointB) continue;
 
-                if (!pointA || !pointB) continue;
+        const ax = centerX + pointA.x * scaleX;
+        const ay = centerY + pointA.y * scaleY;
+        const bx = centerX + pointB.x * scaleX;
+        const by = centerY + pointB.y * scaleY;
 
-                const ax = centerX + pointA.x * scaleX;
-                const ay = centerY + pointA.y * scaleY;
-                const bx = centerX + pointB.x * scaleX;
-                const by = centerY + pointB.y * scaleY;
+        const length = Math.hypot(bx - ax, by - ay);
 
-                const length = Math.hypot(bx - ax, by - ay);
+        if (length === 0) continue;
 
-                if (length === 0) continue;
+        projectedSegments.push({
+          ax,
+          ay,
+          bx,
+          by,
+          length,
+        });
+      }
 
-                projectedSegments.push({
-                  ax,
-                  ay,
-                  bx,
-                  by,
-                  length,
-                });
-              }
+      const totalLength = projectedSegments.reduce(
+        (sum, segment) => sum + segment.length,
+        0,
+      );
 
-              const totalLength = projectedSegments.reduce(
-                (sum, segment) => sum + segment.length,
-                0,
-              );
+      if (totalLength > 0) {
+        let remainingLength =
+          totalLength * asterismAnimationProgress;
 
-              if (totalLength > 0) {
-                let remainingLength = totalLength * asterismAnimationProgress;
-
-                ctx.strokeStyle = selectedAsterism.lineColor || "#439F85";
-                ctx.lineWidth = selectedAsterism.lineWidth || 1.8;
-                ctx.lineCap = "round";
-                ctx.setLineDash(selectedAsterism.lineStyle === "dashed" ? [8, 15] : []);
-                ctx.globalAlpha = 1;
+        ctx.strokeStyle = selectedAsterism.lineColor || "#439F85";
+        ctx.lineWidth = selectedAsterism.lineWidth || 1.8;
+        ctx.lineCap = "round";
+        ctx.setLineDash(
+          selectedAsterism.lineStyle === "dashed" ? [3, 7] : [],
+        );
+        ctx.globalAlpha = 1;
 
                 // 配列順に一本ずつ描画
                 for (const segment of projectedSegments) {
