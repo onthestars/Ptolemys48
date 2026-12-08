@@ -3906,10 +3906,8 @@
 
         ctx.strokeStyle = asterism.lineColor || "#E87532";
         ctx.lineCap = "round";
+        ctx.setLineDash(asterism.lineStyle === "dashed" ? [8, 15] : []);
         ctx.lineJoin = "round";
-
-        // K-A-Z提唱の星座線：点線表示
-        ctx.setLineDash([8, 15]);
 
         // 外側の柔らかな光
         strokeCurve(12, 0.18, 18);
@@ -3988,6 +3986,8 @@
             ctx.lineWidth = asterism.lineWidth || 1.8;
 
             ctx.lineCap = "round";
+
+            ctx.setLineDash(asterism.lineStyle === "dashed" ? [8, 15] : []);
 
             // フェードイン・フェードアウト
             ctx.globalAlpha = state.opacity;
@@ -4361,6 +4361,7 @@
                 ctx.strokeStyle = selectedAsterism.lineColor || "#439F85";
                 ctx.lineWidth = selectedAsterism.lineWidth || 1.8;
                 ctx.lineCap = "round";
+                ctx.setLineDash(selectedAsterism.lineStyle === "dashed" ? [8, 15] : []);
                 ctx.globalAlpha = 1;
 
                 // 配列順に一本ずつ描画
@@ -4382,12 +4383,13 @@
 
                   remainingLength -= drawLength;
                 }
-
                 ctx.globalAlpha = 1;
               }
             }
           }
         }
+
+        ctx.setLineDash([]);
 
         // 選択した星座線のアニメーション描画
         if (
@@ -5211,7 +5213,9 @@
                 ? "rgba(255, 170, 205, 0.90)" // 春の大曲線専用
                 : asterism.id === "autumn-arc"
                   ? "#E87532" // 秋の大曲線専用
-                  : "#439F85";
+                  : asterism.id === "algol-pentagon"
+                    ? "#2457A6" // アルゴルの五角形（K-A-Z提唱）専用
+                    : "#439F85";
 
             ctx.beginPath();
             ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
