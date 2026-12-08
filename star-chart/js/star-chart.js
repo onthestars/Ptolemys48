@@ -5121,31 +5121,61 @@
                   candidateLabelArea.bottom > area.top - 3,
               );
 
-              // 星座名は重なっても表示する
-              occupiedLabelAreas.push(candidateLabelArea);
+              // 重ならない場合だけ星座名を表示
+              if (!overlaps) {
+                occupiedLabelAreas.push(candidateLabelArea);
 
-              // 星座名などの背景（角丸矩形）の透明度を設定
-              ctx.globalAlpha =
-                state.opacity * (overlaps ? 0.1 : 0.3);
+                // 星座名などの背景（角丸矩形）の透明度を設定
+                ctx.globalAlpha = state.opacity * 0.3;
 
-              ctx.fillStyle = "#FFFFFF";
-              ctx.beginPath();
-              ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 10);
-              ctx.fill();
+                ctx.fillStyle = "#FFFFFF";
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 10);
+                ctx.fill();
 
-              // 星座名は完全不透明
-              ctx.globalAlpha = 1.0;
-              ctx.fillStyle = "rgb(6, 7, 64)";
+                // 星座名は完全不透明
+                ctx.globalAlpha = 1.0;
+                ctx.fillStyle = "rgb(6, 7, 64)";
 
-              ctx.fillText(constellation.name, labelX, labelY);
+                ctx.fillText(constellation.name, labelX, labelY);
 
-              // 星座名のタップ判定領域を記録
-              constellationNameHitAreas.push({
+                // 星座名のタップ判定領域を記録
+                constellationNameHitAreas.push({
+                  id: constellation.id,
+                  x: boxX,
+                  y: boxY,
+                  width: boxWidth,
+                  height: boxHeight,
+                });
+              }
+            }
+
+            // 星座の評価を描画
+            if (constellationRatingsVisible) {
+              const rating = getConstellationRating(constellation.id);
+              const ratingText = "★".repeat(rating) + "☆".repeat(3 - rating);
+
+              // 選択中の文字サイズに合わせる
+              const ratingFontSize = 13 * (CHART_TEXT_SIZES[chartTextSize] || 1);
+
+              ctx.save();
+              ctx.globalAlpha = state.opacity;
+              ctx.font = `bold ${ratingFontSize}px "Meiryo", sans-serif`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "top";
+              ctx.fillStyle = "#FFD700";
+
+              ctx.fillText(ratingText, labelX, boxY + boxHeight + 8);
+
+              ctx.restore();
+
+              // 星のタップ判定領域を記録
+              constellationRatingHitAreas.push({
                 id: constellation.id,
-                x: boxX,
-                y: boxY,
-                width: boxWidth,
-                height: boxHeight,
+                x: labelX - 22,
+                y: boxY + boxHeight + 8,
+                width: 44,
+                height: 22,
               });
             }
           }
@@ -5158,8 +5188,8 @@
         if (objectLabelsVisible) {
           for (const asterism of asterisms) {
 
-            // アルゴルの五角形は、さらに拡大したときだけ表示
-            if (asterism.id === "algol-pentagon" && fieldOfViewDeg > 35) {
+            // アルゴルの五角形を表示する視野角（拡大率）
+            if (asterism.id === "algol-pentagon" && fieldOfViewDeg > 40) {
               continue;
             }
             // アステリズムのフェード状態を取得
@@ -5240,12 +5270,16 @@
                 candidateLabelArea.bottom > area.top - 3,
             );
 
-            // アステリズム名は重なっても表示する
+            // 重ならない場合だけ表示領域を登録
+            if (overlaps) {
+              ctx.restore();
+              continue;
+            }
+
             occupiedLabelAreas.push(candidateLabelArea);
 
             // 線と同じフェード状態で背景（角丸矩形）を描画
-            ctx.globalAlpha = state.opacity * (overlaps ? 0.1 : 0.65);
-
+            ctx.globalAlpha = state.opacity * 0.65;
             ctx.fillStyle =
               asterism.id === "spring-arc"
                 ? "rgba(255, 170, 205, 0.90)" // 春の大曲線専用
