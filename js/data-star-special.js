@@ -289,6 +289,18 @@ const specialPhotos = {
     ]
   },
 
+  "Cetus": {
+    noline: [
+      "Cetus-noline-pic01.jpg"
+    ],
+    lines: [
+      "Cetus-lines-pic01.jpg"
+    ],
+    caption: [
+      "郊外の星空ではなかなか見つけられない、くじら座／2026年12月4日／高槻市山中"
+    ]
+  },
+
   "Cepheus": {
     noline: [
       "Cepheus-Cassiopeia-noline-pic01.jpg",
