@@ -1023,7 +1023,7 @@
                   flex-direction: column;
                   align-items: center;
                   gap: 0px;
-                  margin-top: -10px;
+                  margin-top: -12px;
                   margin-bottom: 2px;
                   color: rgba(190,210,240,0.8);
                   font-size: 13.5px;
@@ -1032,11 +1032,12 @@
                   <span>・</span>
                   <span>・</span>
                   <span>・</span>
+                  <span style="font-size:0.80em;margin:3px 0 2px 0;">▼</span>
                 </div>
 
                 <div style="
                   font-size: 0.9em;
-                  margin-bottom: 2px;
+                  margin-bottom: 0px;
                 ">
                   星空期待値
                 </div>
@@ -1062,7 +1063,7 @@
 
               <div style="
                 font-size: 0.8em;
-                margin: 0.5em 0 -4px 0;
+                margin: 0.5em 0 -6px 0;
                 text-align: center;
               ">
                 星空おすすめ時間帯
@@ -1080,9 +1081,8 @@
             <!-- 区切り線 -->
             <div style="
               width: 100%;
-              height: 1px;
+              height: 0.6px;
               background: rgba(255,255,255,0.45);
-              margin: 1px 0 1px 0;
             "></div>
 
 ${meteorMessage
@@ -1110,9 +1110,9 @@ ${meteorMessage
                   <!-- 区切り線 -->
             <div style="
   width:100%;
-  height:1px;
+  height:0.6px;
   background:rgba(255,255,255,0.45);
-  margin:2px 0 4px 0;
+  margin:0 0 6px 0;
 "></div>
     `
         : ""

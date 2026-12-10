@@ -112,7 +112,7 @@ function getMeteorMessage(date) {
     "
   >${meteor.name}</a>
 </div>
-<div>
+<div style="font-size:0.85em;">
   流星群
 </div>
   </div>`,
