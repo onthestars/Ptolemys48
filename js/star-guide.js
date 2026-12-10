@@ -1093,7 +1093,7 @@ ${meteorMessage
     display:inline-block;
     background: transparent;
         margin:2px 0 4px 0;
-        padding: 2px 6px 2px 6px;
+        padding: 2px 6px 0px 6px;
         border: none;
         box-sizing:border-box;
         width:100%;
