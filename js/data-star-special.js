@@ -297,7 +297,7 @@ const specialPhotos = {
       "Cetus-lines-pic01.jpg"
     ],
     caption: [
-      "郊外の星空ではなかなか見つけられない、くじら座／2026年12月4日／高槻市山中"
+      "郊外の星空でもなかなか見つけられない、くじら座／2026年12月4日／高槻市山中"
     ]
   },
 
@@ -420,19 +420,22 @@ const specialPhotos = {
       "Orion-noline-pic01.jpg",
       "Orion-noline-pic02.jpg",
       "Orion-noline-pic03.jpg",
-      "Orion-noline-pic04.jpg"
+      "Orion-noline-pic04.jpg",
+      "Orion-noline-pic05.jpg"
     ],
     lines: [
       "Orion-lines-pic01.jpg",
       "Orion-lines-pic02.jpg",
       "Orion-lines-pic03.jpg",
-      "Orion-lines-pic04.jpg"
+      "Orion-lines-pic04.jpg",
+      "Orion-lines-pic05.jpg"
     ],
     caption: [
       "吊り橋とオリオン／2025年1月26日／紀伊半島南部",
       "展望の丘から望むオリオン／2026年11月7日／茨木市山中",
       "月明かりと昇るオリオン／2026年11月28日／高槻市山中",
-      "紅葉と赤い車とオリオン／2026年11月29日／千里ニュータウン"
+      "紅葉と赤い車とオリオン／2026年11月29日／千里ニュータウン",
+      "メタセコイヤ並木とオリオン／2026年11月29日／千里ニュータウン"
     ]
   },
 
