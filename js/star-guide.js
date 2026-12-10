@@ -946,7 +946,7 @@
   class="datetime-now guide-planetarium-button">
 
   <span class="guide-button-label">
-    ${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日<span style="font-size:0.8em;">の</span>夜空
+    ${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日<span style="font-size:0.8em;">の</span>夜空<span style="font-size:0.8em;">を</span>見る
   </span>
 
   <svg
@@ -1003,8 +1003,8 @@
 
   <div class="star-guide-info guide-zoom-target" style="flex:1 1 auto; min-width:0; margin:0; padding:0;">
 
-<!-- この夜の星空期待値 表示領域 -->
-                        <div style="
+            <!-- この夜の星空期待値 表示領域 -->
+            <div style="
               display: inline-block;
               background: transparent;
               margin: 2px 0 2px 0;
@@ -1014,46 +1014,64 @@
               width: 100%;
             ">
               <div style="
-                text-align:center;
+                text-align: center;
               ">
+
+                <!-- 夜空を表す星の点 -->
                 <div style="
-                  font-size:0.9em;
-                  margin-bottom:2px;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 0px;
+                  margin-top: -10px;
+                  margin-bottom: 2px;
+                  color: rgba(190,210,240,0.8);
+                  font-size: 13.5px;
+                  line-height: 0.5;
+                ">
+                  <span>・</span>
+                  <span>・</span>
+                  <span>・</span>
+                </div>
+
+                <div style="
+                  font-size: 0.9em;
+                  margin-bottom: 2px;
                 ">
                   星空期待値
                 </div>
 
                 <div style="
-                  font-size:1.5em;
-                  color:rgb(255,215,0);
-                  text-shadow:0 0 2px rgba(0,0,0,0.8);
-                  line-height:1;
+                  font-size: 1.5em;
+                  color: rgb(255,215,0);
+                  text-shadow: 0 0 2px rgba(0,0,0,0.8);
+                  line-height: 1;
                 ">
                   ${rating.stars}
                 </div>
 
                 <div style="
-                  font-size:0.65em;
-                  margin-top:1px;
-                  line-height:1.2;
-                  opacity:0.7;
+                  font-size: 0.65em;
+                  margin-top: 1px;
+                  line-height: 1.2;
+                  opacity: 0.7;
                 ">
                   ※晴れていることが条件
                 </div>
               </div>
 
               <div style="
-                font-size:0.8em;
-                margin:0.5em 0 -4px 0;
-                text-align:center;
+                font-size: 0.8em;
+                margin: 0.5em 0 -4px 0;
+                text-align: center;
               ">
                 星空おすすめ時間帯
               </div>
 
               <div style="
-                font-size:1.2em;
-                font-weight:600;
-                text-align:center;
+                font-size: 1.2em;
+                font-weight: 600;
+                text-align: center;
               ">
                 ${observationWindowText}
               </div>
@@ -1061,11 +1079,11 @@
 
             <!-- 区切り線 -->
             <div style="
-  width:100%;
-  height:1px;
-  background:rgba(255,255,255,0.45);
-  margin:1px 0 1px 0;
-"></div>
+              width: 100%;
+              height: 1px;
+              background: rgba(255,255,255,0.45);
+              margin: 1px 0 1px 0;
+            "></div>
 
 ${meteorMessage
         ? `
