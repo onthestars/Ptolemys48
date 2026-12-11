@@ -946,7 +946,7 @@
   class="datetime-now guide-planetarium-button">
 
   <span class="guide-button-label">
-    ${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日<span style="font-size:0.8em;">の</span>夜空<span style="font-size:0.8em;">を</span>見る
+    <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span>
   </span>
 
   <svg
