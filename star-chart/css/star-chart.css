@@ -910,3 +910,83 @@ body {
   opacity: 0.35;
   filter: grayscale(1);
 }
+
+/* =================================
+   スマートフォン横画面・疑似全画面
+================================= */
+
+@media (orientation: landscape)
+  and (max-height: 600px)
+  and (pointer: coarse) {
+
+  body.planetarium-fullscreen #star-chart-app {
+    position: relative;
+  }
+
+  /* 日時フッターを画面下部に重ねる */
+  body.planetarium-fullscreen #datetime-footer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 20;
+
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+
+    width: 100%;
+    padding: 6px 54px 8px 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* 日時表示 */
+  body.planetarium-fullscreen #datetime-display {
+    padding: 2px 4px;
+    font-size: clamp(12px, 2vw, 16px);
+  }
+
+  /* 現在日時に戻すボタン */
+  body.planetarium-fullscreen .datetime-now {
+    width: auto;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  /* 日時変更ボタンを右端に縦配置 */
+  body.planetarium-fullscreen #datetime-controls {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    width: auto;
+  }
+
+  /* 年月日時分ボタン */
+  body.planetarium-fullscreen .datetime-field {
+    flex: 0 0 26px;
+    width: 36px;
+    height: 26px;
+
+    margin: 0;
+    padding: 2px;
+    font-size: 11px;
+  }
+
+  /* 左右の変更ボタン */
+  body.planetarium-fullscreen .datetime-arrow {
+    flex: 0 0 28px;
+    width: 36px;
+    height: 28px;
+
+    margin: 0;
+    font-size: 16px;
+  }
+}
