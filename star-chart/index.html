@@ -20,7 +20,7 @@
 
   <!-- <meta property="og:image" content="https://onthestars.github.io/Ptolemys48/images/ogp.jpg"> -->
 
-  <link rel="stylesheet" href="css/share-button.css" />
+  <link rel="stylesheet" href="../css/share-button.css" />
 
   <!-- 星図のデザイン -->
   <link rel="stylesheet" href="css/star-chart.css" />
@@ -175,12 +175,51 @@
         </button>
       </div>
 
-      <!-- 文字サイズ切り替え -->
+      <!-- 文字サイズ・全画面切り替え -->
       <div id="chart-text-size-panel">
         <button type="button" id="toggle-object-labels">消</button>
         <button type="button" id="toggle-text-size" data-text-size="medium">
           中
         </button>
+
+<button
+  type="button"
+  id="toggle-planetarium-fullscreen"
+  aria-label="全画面表示"
+  title="全画面表示"
+>
+  <svg
+    viewBox="0 0 32 32"
+    width="18"
+    height="18"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- 中央の四角形 -->
+    <rect x="11" y="11" width="10" height="10" rx="1" />
+
+    <!-- 全画面表示：外向き矢印 -->
+    <g id="fullscreen-enter-icon">
+      <path d="M10 10 L4 4 M4 4 V8 M4 4 H8" />
+      <path d="M22 10 L28 4 M24 4 H28 V8" />
+      <path d="M10 22 L4 28 M4 24 V28 H8" />
+      <path d="M22 22 L28 28 M24 28 H28 V24" />
+    </g>
+
+    <!-- 全画面解除：内向き矢印 -->
+    <g id="fullscreen-exit-icon" style="display: none;">
+      <path d="M4 4 L10 10 M6 10 H10 V6" />
+      <path d="M28 4 L22 10 M22 6 V10 H26" />
+      <path d="M4 28 L10 22 M6 22 H10 V26" />
+      <path d="M28 28 L22 22 M22 26 V22 H26" />
+    </g>
+  </svg>
+</button>
+
       </div>
     </section>
 
@@ -225,7 +264,8 @@
       </div>
 
       <button type="button" id="datetime-now" class="datetime-now">
-        <span style="display:inline-block;margin-right:4px;">🕙</span>いま<span style="font-size: 0.8em">の</span>日時<span style="font-size: 0.8em">に</span>設定<span style="display:inline-block;margin-left:4px;">🕑</span>
+        <span style="display:inline-block;margin-right:4px;">🕙</span>いま<span style="font-size: 0.8em">の</span>日時<span
+          style="font-size: 0.8em">に</span>設定<span style="display:inline-block;margin-left:4px;">🕑</span>
       </button>
     </footer>
   </main>
