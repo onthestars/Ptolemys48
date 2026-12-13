@@ -7578,6 +7578,12 @@
     if (data.type === "planetarium-fullscreen-changed") {
       if (typeof data.isFullscreen !== "boolean") return;
 
+      // 疑似全画面レイアウトの切り替え
+      document.body.classList.toggle(
+        "planetarium-fullscreen",
+        data.isFullscreen,
+      );
+
       const fullscreenButton = document.getElementById(
         "toggle-planetarium-fullscreen",
       );
