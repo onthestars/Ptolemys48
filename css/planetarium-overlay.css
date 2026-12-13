@@ -17,15 +17,16 @@
 ================================= */
 
 #independent-chart-panel {
-  position: absolute;
+  position: fixed;
 
-  top: 8px;
-  bottom: 8px;
   left: 50%;
-  transform: translateX(-50%);
+  top: calc(50% + 16px);
+  transform: translate(-50%, -50%);
 
   width: 92%;
   max-width: 500px;
+  height: calc(100svh - 20px);
+  max-height: calc(100svh - 48px);
 
   display: flex;
   flex-direction: column;
