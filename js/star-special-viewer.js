@@ -13,8 +13,6 @@ let specialMode = "noline";
 let savedIndex = null;
 let savedIsBack = null;
 
-let spAnimationClass = null;
-
 const specialViewer = document.getElementById("special-viewer");
 const specialImg = document.getElementById("special-img");
 const specialCaption = document.getElementById("special-caption");
@@ -23,6 +21,21 @@ const specialLines = document.getElementById("special-lines");
 const specialClear = document.getElementById("special-clear");
 const specialNext = document.getElementById("special-next");
 const specialPrev = document.getElementById("special-prev");
+
+// 画像ズーム機能
+const specialImageZoom = createSpecialImageZoom(
+  specialImg,
+  (direction) => {
+
+    if (direction === "next") {
+      specialNext.onclick();
+
+    } else {
+      specialPrev.onclick();
+    }
+
+  }
+);
 
 // ▼ indexからSpecial対象名を取得
 function getStarNameFromIndex(i) {
@@ -80,6 +93,8 @@ specialBtn.onclick = () => {
   specialIndex = 0;
   specialMode = "noline";
 
+  specialImageZoom.reset();
+
   const starName = getStarNameFromIndex(index);
   if (!starName || !specialPhotos[starName]) return;
 
@@ -106,6 +121,7 @@ specialBtn.onclick = () => {
 
 // Special Viewer 閉じる
 specialClose.onclick = () => {
+  specialImageZoom.reset();
   specialViewer.style.display = "none";
   index = savedIndex;
   isBack = savedIsBack;
@@ -120,19 +136,10 @@ specialClose.onclick = () => {
   updateViewer();
 };
 
-// アニメーション適用
-function applySpecialAnimation() {
-  specialImg.classList.remove("sp-slide-next", "sp-slide-prev", "sp-fade");
-  void specialImg.offsetWidth;
-  if (spAnimationClass) {
-    specialImg.classList.add(spAnimationClass);
-    spAnimationClass = null;
-  }
-}
-
 // ▼ 星座線あり
 specialLines.onclick = () => {
   specialMode = "lines";
+  specialImageZoom.reset();
 
   const starName = getStarNameFromIndex(savedIndex);
 
@@ -153,6 +160,7 @@ specialLines.onclick = () => {
 // ▼ 星座線なし
 specialClear.onclick = () => {
   specialMode = "noline";
+  specialImageZoom.reset();
 
   const starName = getStarNameFromIndex(savedIndex);
 
@@ -184,6 +192,7 @@ specialNext.onclick = async () => {
   const nextSrc = folder + specialPhotos[starName].noline[nextIndex];
 
   specialNext.disabled = true;
+  specialImageZoom.reset();
   specialPrev.disabled = true;
 
   const success = await animateImageTransition(
@@ -222,6 +231,7 @@ specialPrev.onclick = async () => {
   const prevSrc = folder + specialPhotos[starName].noline[prevIndex];
 
   specialNext.disabled = true;
+  specialImageZoom.reset();
   specialPrev.disabled = true;
 
   const success = await animateImageTransition(
@@ -246,28 +256,6 @@ specialPrev.onclick = async () => {
       (specialIndex >= specialPhotos[starName].noline.length - 1);
   }
 };
-
-// スワイプ操作
-let spStartX = 0;
-let spEndX = 0;
-
-specialImg.addEventListener("touchstart", (e) => {
-  spStartX = e.touches[0].clientX;
-});
-
-specialImg.addEventListener("touchend", (e) => {
-  spEndX = e.changedTouches[0].clientX;
-  const diff = spEndX - spStartX;
-  if (Math.abs(diff) < 50) return;
-
-  if (diff < 0) {
-    spAnimationClass = "sp-slide-next";
-    specialNext.onclick();
-  } else {
-    spAnimationClass = "sp-slide-prev";
-    specialPrev.onclick();
-  }
-});
 
 // 星の瞬きエフェクト
 function playStarTwinkle() {

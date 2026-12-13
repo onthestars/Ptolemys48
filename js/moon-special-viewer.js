@@ -6,7 +6,7 @@
    画像切り替え、前後ボタン・スワイプ操作、
    ビューアの起動・終了を担当する。
    ============================ */
-   
+
 // ================================
 // 月スペシャルビューア：状態
 // ================================
@@ -79,36 +79,21 @@ const moonSpecialNext = document.getElementById("moon-special-next");
 const moonSpecialClose = document.getElementById("moon-special-close");
 
 // ================================
-// スワイプ操作
+// 画像ズーム機能
 // ================================
-let touchStartX = 0;
-let touchEndX = 0;
+const moonSpecialImageZoom = createSpecialImageZoom(
+  moonSpecialImg,
+  (direction) => {
 
-moonSpecialViewer.addEventListener("touchstart", (e) => {
-  touchStartX = e.changedTouches[0].screenX;
-});
+    if (direction === "next") {
+      fadeChangeMoonImage(moonSpecialIndex + 1);
 
-moonSpecialViewer.addEventListener("touchend", (e) => {
-
-  touchEndX = e.changedTouches[0].screenX;
-
-  const diff = touchEndX - touchStartX;
-
-  if (diff > 50) {
-
-    if (moonSpecialIndex > 0) {
+    } else {
       fadeChangeMoonImage(moonSpecialIndex - 1);
     }
 
-  } else if (diff < -50) {
-
-    if (moonSpecialIndex < displayMoonData.length - 1) {
-      fadeChangeMoonImage(moonSpecialIndex + 1);
-    }
-
   }
-
-});
+);
 
 // ================================
 // ボタン制御
@@ -151,6 +136,8 @@ async function fadeChangeMoonImage(newIndex) {
 
   const nextData = displayMoonData[newIndex];
 
+  moonSpecialImageZoom.reset();
+
   isMoonTransitioning = true;
   updateMoonButtons();
 
@@ -183,6 +170,8 @@ function openMoonSpecialViewer() {
   window.bringPanelToFront(moonSpecialViewer);
 
   moonSpecialIndex = 0;
+
+  moonSpecialImageZoom.reset();
 
   const currentData = displayMoonData[0];
 
@@ -222,5 +211,6 @@ moonSpecialPrev.onclick = () => {
 // 閉じる
 // ================================
 moonSpecialClose.onclick = () => {
+  moonSpecialImageZoom.reset();
   moonSpecialViewer.style.display = "none";
 };

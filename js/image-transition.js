@@ -4,7 +4,7 @@
 
    次の画像を先読みしてから、現在の写真を退出させ、
    新しい写真への差し替えと登場アニメーションを行う。
-   星座カードとSpecial Viewerで共通利用する。
+   星座・月のSpecial Viewerで共通利用する。
    ============================ */
 
 async function animateImageTransition(viewer, nextSrc, direction, onComplete) {
@@ -27,18 +27,19 @@ async function animateImageTransition(viewer, nextSrc, direction, onComplete) {
   await viewer.animate(
     [
       {
-        transform: "translateX(0) scale(1)",
+        translate: "0px 0px",
+        scale: "1",
         opacity: 1,
       },
       {
-        transform: `translateX(${isNext ? "-40px" : "40px"}) scale(0.98)`,
+        translate: `${isNext ? "-40px" : "40px"} 0px`,
+        scale: "0.98",
         opacity: 0,
       },
     ],
     {
-      duration: 100, //退出時間(ミリ秒)
+      duration: 100,
       easing: "ease",
-      fill: "forwards",
     },
   ).finished;
 
@@ -50,23 +51,24 @@ async function animateImageTransition(viewer, nextSrc, direction, onComplete) {
   }
 
   // 新しい写真を登場させる
-    await viewer.animate(
+  await viewer.animate(
     [
       {
-        transform: `translateX(${isNext ? "30px" : "-30px"}) scale(0.98)`,
+        translate: `${isNext ? "30px" : "-30px"} 0px`,
+        scale: "0.98",
         opacity: 0,
       },
       {
-        transform: "translateX(0) scale(1)",
+        translate: "0px 0px",
+        scale: "1",
         opacity: 1,
       },
     ],
     {
-      duration: 600, //登場時間(ミリ秒)
+      duration: 600,
       easing: "ease",
-      fill: "forwards",
     },
   ).finished;
-  
+
   return true;
 }
