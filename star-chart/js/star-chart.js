@@ -8342,8 +8342,8 @@
         `${String(date.getHours()).padStart(2, "0")}:` +
         `${String(date.getMinutes()).padStart(2, "0")}`;
 
-      // 共有URLを作成
-      const shareURL = new URL(window.location.origin + window.location.pathname);
+      // 親ページのindex.htmlを共有URLのベースにする
+      const shareURL = new URL("../index.html", window.location.href);
 
       shareURL.searchParams.set("chartDate", localDateTime);
 
