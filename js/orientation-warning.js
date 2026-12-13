@@ -27,6 +27,16 @@ function updateOrientationWarning() {
     return;
   }
 
+  // プラネタリウムの疑似全画面表示中は警告を抑制
+  const panel = document.getElementById("independent-chart-panel");
+
+  if (panel?.classList.contains("ios-pseudo-fullscreen")) {
+    warn.style.display = "none";
+    copyright.style.display = "none";
+    return;
+  }
+
+
   // スマホ横画面
   if (window.innerWidth > window.innerHeight) {
     warn.style.display = "flex";
@@ -42,6 +52,9 @@ function updateOrientationWarning() {
 
 window.addEventListener("resize", updateOrientationWarning);
 window.addEventListener("orientationchange", updateOrientationWarning);
+
+// 外部から表示状態を更新できるようにする
+window.updateOrientationWarning = updateOrientationWarning;
 
 // 初期実行
 updateOrientationWarning();

@@ -14,12 +14,19 @@
 
   const CHART_ORIGIN = new URL(CHART_URL).origin;
 
+  // iOS端末の判定
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" &&
+      navigator.maxTouchPoints > 1);
+
   const overlay = document.getElementById("independent-chart-overlay");
+  const panel = document.getElementById("independent-chart-panel");
   const title = document.getElementById("independent-chart-title");
   const closeButton = document.getElementById("independent-chart-close");
   const frame = document.getElementById("independent-chart-frame");
 
-  if (!overlay || !title || !closeButton || !frame) {
+  if (!overlay || !panel || !title || !closeButton || !frame) {
     console.error("星図カードオーバーレイのHTML要素が見つかりません。");
     return;
   }
@@ -106,6 +113,28 @@
   }
 
   let frameReady = false;
+
+  // 全画面状態を星図へ通知
+  function sendFullscreenState() {
+    if (!frameReady || !frame.contentWindow) {
+      return;
+    }
+
+    frame.contentWindow.postMessage(
+      {
+        type: "planetarium-fullscreen-changed",
+        isFullscreen:
+          document.fullscreenElement === panel ||
+          panel.classList.contains("ios-pseudo-fullscreen"),
+      },
+      CHART_ORIGIN,
+    );
+  }
+
+  // 全画面状態の変化を監視
+  document.addEventListener("fullscreenchange", function () {
+    sendFullscreenState();
+  });
 
   // プラネタリウム表示ボタン
   const showPlanetariumBtn = document.getElementById("showPlanetariumBtn");
@@ -413,11 +442,64 @@
     sendConstellationCenter();
   }
 
-  // 星図内の共有ボタンからの依頼を受信
+  // 星図内のボタンからの依頼を受信
   window.addEventListener("message", function (event) {
     if (event.origin !== CHART_ORIGIN) return;
     if (event.source !== frame.contentWindow) return;
     if (!isOpen || !frameReady) return;
+
+    // 全画面表示を開始
+    if (event.data?.type === "request-planetarium-fullscreen") {
+      // iOSでは疑似全画面表示
+      if (isIOS) {
+        panel.classList.add("ios-pseudo-fullscreen");
+
+        if (typeof window.updateOrientationWarning === "function") {
+          window.updateOrientationWarning();
+        }
+
+        sendFullscreenState();
+        return;
+      }
+
+      // Android・PCではブラウザの全画面表示
+      if (typeof panel.requestFullscreen !== "function") {
+        console.warn("このブラウザは全画面表示に対応していません。");
+        return;
+      }
+
+      if (document.fullscreenElement !== panel) {
+        panel.requestFullscreen().catch((error) => {
+          console.warn("全画面表示を開始できませんでした。", error);
+        });
+      }
+
+      return;
+    }
+
+    // 全画面表示を解除
+    if (event.data?.type === "exit-planetarium-fullscreen") {
+      // iOSでは疑似全画面表示を解除
+      if (isIOS) {
+        panel.classList.remove("ios-pseudo-fullscreen");
+
+        if (typeof window.updateOrientationWarning === "function") {
+          window.updateOrientationWarning();
+        }
+
+        sendFullscreenState();
+        return;
+      }
+
+      // Android・PCではブラウザの全画面表示を解除
+      if (document.fullscreenElement === panel) {
+        document.exitFullscreen().catch((error) => {
+          console.warn("全画面表示を解除できませんでした。", error);
+        });
+      }
+
+      return;
+    }
 
     if (event.data?.type === "request-chart-share") {
       // 星図側の既存共有処理を実行
@@ -447,6 +529,8 @@
     sendObservationDate();
     sendRadiantCoordinates();
     sendConstellationCenter();
+
+    sendFullscreenState();
   });
 
   // 観測地点の変更を受信
@@ -473,6 +557,14 @@
 
   // オーバーレイを閉じる
   function closeIndependentChart() {
+    // 全画面表示中なら先に解除
+    if (document.fullscreenElement === panel) {
+      document.exitFullscreen();
+    }
+
+    // iOSの疑似全画面表示を解除
+    panel.classList.remove("ios-pseudo-fullscreen");
+
     isOpen = false;
     frameReady = false;
     pendingObservationTimestamp = null;
@@ -493,11 +585,18 @@
 
   closeButton.addEventListener("click", closeIndependentChart);
 
-  // Escapeキーでも閉じる
+  // Escapeキーで全画面解除、またはパネルを閉じる
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && isOpen) {
-      closeIndependentChart();
+    if (event.key !== "Escape" || !isOpen) {
+      return;
     }
+
+    // 全画面表示中はブラウザ側の解除処理を優先
+    if (document.fullscreenElement === panel) {
+      return;
+    }
+
+    closeIndependentChart();
   });
 
   // meteor-events.js から呼び出す関数
