@@ -955,38 +955,147 @@ body {
     font-size: 12px;
   }
 
-  /* 日時変更ボタンを右端に縦配置 */
+  /* 日時変更ボタンを右下に縦配置 */
   body.planetarium-fullscreen #datetime-controls {
     position: absolute;
+    top: auto;
     right: 8px;
     bottom: 8px;
 
     display: flex;
     flex-direction: column;
+    justify-content: flex-end;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
 
     width: auto;
+    height: auto;
   }
 
   /* 年月日時分ボタン */
   body.planetarium-fullscreen .datetime-field {
-    flex: 0 0 26px;
-    width: 36px;
-    height: 26px;
+    flex: 0 0 22px;
+    width: 30px;
+    height: 22px;
 
     margin: 0;
-    padding: 2px;
-    font-size: 11px;
+    padding: 1px;
+    font-size: 10px;
   }
 
   /* 左右の変更ボタン */
   body.planetarium-fullscreen .datetime-arrow {
-    flex: 0 0 28px;
-    width: 36px;
-    height: 28px;
+    flex: 0 0 24px;
+    width: 30px;
+    height: 24px;
 
     margin: 0;
-    font-size: 16px;
+    font-size: 14px;
+  }
+
+    /* 文字サイズ・全画面ボタンを左側の2行目に配置 */
+  body.planetarium-fullscreen #chart-text-size-panel {
+    top: 36px;
+    right: auto;
+    left: 8px;
+
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+  }
+
+    /* =================================
+     画面下部の操作UIを横一列に配置
+  ================================= */
+
+  /* 日時フッター */
+  body.planetarium-fullscreen #datetime-footer {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+
+    gap: 6px;
+
+    padding: 6px 8px 8px 190px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* 現在選択されている日時 */
+  body.planetarium-fullscreen #datetime-display {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 2px 4px;
+    font-size: clamp(10px, 1.5vw, 14px);
+  }
+
+  /* 今の日時に戻すボタン */
+  body.planetarium-fullscreen .datetime-now {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 160px;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  /* 年月日時分の操作ボタン */
+  body.planetarium-fullscreen #datetime-controls {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  /* 方角切り替えボタンを左端に配置 */
+  body.planetarium-fullscreen #sensor-test-panel {
+    top: auto;
+    left: 8px;
+    right: auto;
+    bottom: 8px;
+    transform: none;
+
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  body.planetarium-fullscreen #sensor-test-panel button {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 5px 6px;
+    font-size: 10px;
+  }
+
+  /* 現在日時に戻すボタン */
+  body.planetarium-fullscreen .datetime-now {
+    order: 1;
+
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 160px;
+
+    height: auto;
+    margin: 0;
+    padding: 5px 6px;
+
+    font-size: 11px;
+    font-weight: 400;
+    line-height: normal;
+  }
+
+  /* 現在選択されている日時 */
+  body.planetarium-fullscreen #datetime-display {
+    order: 2;
+
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 2px 4px;
+    font-size: 14px;
+  }
+
+  /* 年月日時分の変更ボタン */
+  body.planetarium-fullscreen #datetime-controls {
+    order: 3;
   }
 }
