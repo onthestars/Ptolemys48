@@ -30,7 +30,7 @@ function updateOrientationWarning() {
   // プラネタリウムの疑似全画面表示中は警告を抑制
   const panel = document.getElementById("independent-chart-panel");
 
-  if (panel?.classList.contains("ios-pseudo-fullscreen")) {
+  if (panel?.classList.contains("mobile-pseudo-fullscreen")) {
     warn.style.display = "none";
     copyright.style.display = "none";
     return;

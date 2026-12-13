@@ -20,6 +20,10 @@
     (navigator.platform === "MacIntel" &&
       navigator.maxTouchPoints > 1);
 
+  // スマートフォンでは疑似全画面表示を使用
+  const usePseudoFullscreen =
+    isIOS || /Android.+Mobile/i.test(navigator.userAgent);
+
   const overlay = document.getElementById("independent-chart-overlay");
   const panel = document.getElementById("independent-chart-panel");
   const title = document.getElementById("independent-chart-title");
@@ -125,7 +129,7 @@
         type: "planetarium-fullscreen-changed",
         isFullscreen:
           document.fullscreenElement === panel ||
-          panel.classList.contains("ios-pseudo-fullscreen"),
+          panel.classList.contains("mobile-pseudo-fullscreen"),
       },
       CHART_ORIGIN,
     );
@@ -450,9 +454,9 @@
 
     // 全画面表示を開始
     if (event.data?.type === "request-planetarium-fullscreen") {
-      // iOSでは疑似全画面表示
-      if (isIOS) {
-        panel.classList.add("ios-pseudo-fullscreen");
+      // スマートフォンでは疑似全画面表示
+      if (usePseudoFullscreen) {
+        panel.classList.add("mobile-pseudo-fullscreen");
 
         if (typeof window.updateOrientationWarning === "function") {
           window.updateOrientationWarning();
@@ -462,7 +466,7 @@
         return;
       }
 
-      // Android・PCではブラウザの全画面表示
+      // PCでは従来どおりブラウザの全画面表示
       if (typeof panel.requestFullscreen !== "function") {
         console.warn("このブラウザは全画面表示に対応していません。");
         return;
@@ -479,9 +483,9 @@
 
     // 全画面表示を解除
     if (event.data?.type === "exit-planetarium-fullscreen") {
-      // iOSでは疑似全画面表示を解除
-      if (isIOS) {
-        panel.classList.remove("ios-pseudo-fullscreen");
+      // スマートフォンでは疑似全画面表示を解除
+      if (usePseudoFullscreen) {
+        panel.classList.remove("mobile-pseudo-fullscreen");
 
         if (typeof window.updateOrientationWarning === "function") {
           window.updateOrientationWarning();
@@ -491,7 +495,7 @@
         return;
       }
 
-      // Android・PCではブラウザの全画面表示を解除
+      // PCでは従来どおりブラウザの全画面表示を解除
       if (document.fullscreenElement === panel) {
         document.exitFullscreen().catch((error) => {
           console.warn("全画面表示を解除できませんでした。", error);
@@ -557,13 +561,18 @@
 
   // オーバーレイを閉じる
   function closeIndependentChart() {
-    // 全画面表示中なら先に解除
+
+    // PCのネイティブ全画面表示を解除
     if (document.fullscreenElement === panel) {
       document.exitFullscreen();
     }
 
-    // iOSの疑似全画面表示を解除
-    panel.classList.remove("ios-pseudo-fullscreen");
+    // スマートフォンの疑似全画面表示を解除
+    panel.classList.remove("mobile-pseudo-fullscreen");
+
+    if (typeof window.updateOrientationWarning === "function") {
+      window.updateOrientationWarning();
+    }
 
     isOpen = false;
     frameReady = false;
