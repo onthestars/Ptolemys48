@@ -95,6 +95,11 @@
     #moon-special-img {
         display: block;
 
+        /* ピンチズーム操作 */
+        touch-action: none;
+        transform-origin: center center;
+        will-change: transform;
+
         max-width: 95vw;
         max-height: 100%;
 
