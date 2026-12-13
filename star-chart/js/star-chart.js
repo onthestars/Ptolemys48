@@ -851,6 +851,35 @@
     });
   }
 
+  // 全画面表示切り替えボタン
+  const fullscreenButton = document.getElementById(
+    "toggle-planetarium-fullscreen",
+  );
+
+  if (fullscreenButton) {
+    fullscreenButton.addEventListener("click", () => {
+      // 全画面表示中なら解除を要求
+      if (fullscreenButton.getAttribute("aria-label") === "全画面解除") {
+        window.parent.postMessage(
+          {
+            type: "exit-planetarium-fullscreen",
+          },
+          window.location.origin,
+        );
+
+        return;
+      }
+
+      // 全画面表示を要求
+      window.parent.postMessage(
+        {
+          type: "request-planetarium-fullscreen",
+        },
+        window.location.origin,
+      );
+    });
+  }
+
   // 星座線ボタンのアイコンを更新
   function updateConstellationLinesButton() {
     const button = document.getElementById("toggle-constellation-lines");
@@ -4227,147 +4256,147 @@
         }
 
         // 星座線の非表示中に発見済みのアステリズムを描画
-if (!constellationLinesVisible) {
-  for (const asterism of asterisms) {
-    if (!discoveredAsterismIds.has(asterism.id)) continue;
+        if (!constellationLinesVisible) {
+          for (const asterism of asterisms) {
+            if (!discoveredAsterismIds.has(asterism.id)) continue;
 
-    // 春の大曲線は滑らかな曲線で描画
-    if (asterism.id === "spring-arc") {
-      drawSpringArc(ctx, asterism, 1);
+            // 春の大曲線は滑らかな曲線で描画
+            if (asterism.id === "spring-arc") {
+              drawSpringArc(ctx, asterism, 1);
 
-      continue;
-    }
+              continue;
+            }
 
-    // 秋の大曲線は滑らかな曲線で描画
-    if (asterism.id === "autumn-arc") {
-      drawAutumnArc(ctx, asterism, 1);
+            // 秋の大曲線は滑らかな曲線で描画
+            if (asterism.id === "autumn-arc") {
+              drawAutumnArc(ctx, asterism, 1);
 
-      continue;
-    }
+              continue;
+            }
 
-    // それ以外のアステリズムを表現する線は直線で描画
-    ctx.beginPath();
-    ctx.strokeStyle = asterism.lineColor || "#439F85";
-    ctx.lineWidth = asterism.lineWidth || 1.8;
-    ctx.lineCap = "round";
-    ctx.setLineDash(asterism.lineStyle === "dashed" ? [3, 7] : []);
-    ctx.globalAlpha = 1;
+            // それ以外のアステリズムを表現する線は直線で描画
+            ctx.beginPath();
+            ctx.strokeStyle = asterism.lineColor || "#439F85";
+            ctx.lineWidth = asterism.lineWidth || 1.8;
+            ctx.lineCap = "round";
+            ctx.setLineDash(asterism.lineStyle === "dashed" ? [3, 7] : []);
+            ctx.globalAlpha = 1;
 
-    for (const segment of asterism.segments) {
-      const starA = starById.get(segment[0]);
-      const starB = starById.get(segment[1]);
+            for (const segment of asterism.segments) {
+              const starA = starById.get(segment[0]);
+              const starB = starById.get(segment[1]);
 
-      if (!starA || !starB) continue;
+              if (!starA || !starB) continue;
 
-      const clipped = projectLineSegment(
-        starA,
-        starB,
-        lstDeg,
-        basis,
-        minDot,
-      );
+              const clipped = projectLineSegment(
+                starA,
+                starB,
+                lstDeg,
+                basis,
+                minDot,
+              );
 
-      if (!clipped) continue;
+              if (!clipped) continue;
 
-      const pointA = clipped.pointA;
-      const pointB = clipped.pointB;
+              const pointA = clipped.pointA;
+              const pointB = clipped.pointB;
 
-      ctx.moveTo(
-        centerX + pointA.x * scaleX,
-        centerY + pointA.y * scaleY,
-      );
+              ctx.moveTo(
+                centerX + pointA.x * scaleX,
+                centerY + pointA.y * scaleY,
+              );
 
-      ctx.lineTo(
-        centerX + pointB.x * scaleX,
-        centerY + pointB.y * scaleY,
-      );
-    }
+              ctx.lineTo(
+                centerX + pointB.x * scaleX,
+                centerY + pointB.y * scaleY,
+              );
+            }
 
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-}
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
 
-// 選択したアステリズムの線をアニメーション描画
-if (
-  (starOnlyMode || !constellationLinesVisible || selectedAsterismId !== null) &&
-  selectedAsterismId !== null &&
-  asterismAnimationProgress < 1
-) {
-  const selectedAsterism = asterisms.find(
-    (asterism) => asterism.id === selectedAsterismId,
-  );
+        // 選択したアステリズムの線をアニメーション描画
+        if (
+          (starOnlyMode || !constellationLinesVisible || selectedAsterismId !== null) &&
+          selectedAsterismId !== null &&
+          asterismAnimationProgress < 1
+        ) {
+          const selectedAsterism = asterisms.find(
+            (asterism) => asterism.id === selectedAsterismId,
+          );
 
-  if (selectedAsterism) {
-    // 春の大曲線は滑らかな曲線でアニメーション描画
-    if (selectedAsterism.id === "spring-arc") {
-      drawSpringArc(ctx, selectedAsterism, 1, asterismAnimationProgress);
-    }
+          if (selectedAsterism) {
+            // 春の大曲線は滑らかな曲線でアニメーション描画
+            if (selectedAsterism.id === "spring-arc") {
+              drawSpringArc(ctx, selectedAsterism, 1, asterismAnimationProgress);
+            }
 
-    // 秋の大曲線は滑らかな曲線でアニメーション描画
-    if (selectedAsterism.id === "autumn-arc") {
-      drawAutumnArc(
-        ctx,
-        selectedAsterism,
-        1,
-        asterismAnimationProgress,
-      );
-    }
+            // 秋の大曲線は滑らかな曲線でアニメーション描画
+            if (selectedAsterism.id === "autumn-arc") {
+              drawAutumnArc(
+                ctx,
+                selectedAsterism,
+                1,
+                asterismAnimationProgress,
+              );
+            }
 
-    // 春・秋の大曲線以外は従来どおり直線で描画
-    if (
-      selectedAsterism.id !== "spring-arc" &&
-      selectedAsterism.id !== "autumn-arc"
-    ) {
-      // アステリズムを表現する線を配列順に投影
-      const projectedSegments = [];
+            // 春・秋の大曲線以外は従来どおり直線で描画
+            if (
+              selectedAsterism.id !== "spring-arc" &&
+              selectedAsterism.id !== "autumn-arc"
+            ) {
+              // アステリズムを表現する線を配列順に投影
+              const projectedSegments = [];
 
-      for (const segment of selectedAsterism.segments) {
-        const starA = starById.get(segment[0]);
-        const starB = starById.get(segment[1]);
+              for (const segment of selectedAsterism.segments) {
+                const starA = starById.get(segment[0]);
+                const starB = starById.get(segment[1]);
 
-        if (!starA || !starB) continue;
-        if (starA.id === starB.id) continue;
+                if (!starA || !starB) continue;
+                if (starA.id === starB.id) continue;
 
-        const pointA = getCachedProjectedStar(starA);
-        const pointB = getCachedProjectedStar(starB);
+                const pointA = getCachedProjectedStar(starA);
+                const pointB = getCachedProjectedStar(starB);
 
-        if (!pointA || !pointB) continue;
+                if (!pointA || !pointB) continue;
 
-        const ax = centerX + pointA.x * scaleX;
-        const ay = centerY + pointA.y * scaleY;
-        const bx = centerX + pointB.x * scaleX;
-        const by = centerY + pointB.y * scaleY;
+                const ax = centerX + pointA.x * scaleX;
+                const ay = centerY + pointA.y * scaleY;
+                const bx = centerX + pointB.x * scaleX;
+                const by = centerY + pointB.y * scaleY;
 
-        const length = Math.hypot(bx - ax, by - ay);
+                const length = Math.hypot(bx - ax, by - ay);
 
-        if (length === 0) continue;
+                if (length === 0) continue;
 
-        projectedSegments.push({
-          ax,
-          ay,
-          bx,
-          by,
-          length,
-        });
-      }
+                projectedSegments.push({
+                  ax,
+                  ay,
+                  bx,
+                  by,
+                  length,
+                });
+              }
 
-      const totalLength = projectedSegments.reduce(
-        (sum, segment) => sum + segment.length,
-        0,
-      );
+              const totalLength = projectedSegments.reduce(
+                (sum, segment) => sum + segment.length,
+                0,
+              );
 
-      if (totalLength > 0) {
-        let remainingLength =
-          totalLength * asterismAnimationProgress;
+              if (totalLength > 0) {
+                let remainingLength =
+                  totalLength * asterismAnimationProgress;
 
-        ctx.strokeStyle = selectedAsterism.lineColor || "#439F85";
-        ctx.lineWidth = selectedAsterism.lineWidth || 1.8;
-        ctx.lineCap = "round";
-        ctx.setLineDash(
-          selectedAsterism.lineStyle === "dashed" ? [3, 7] : [],
-        );
-        ctx.globalAlpha = 1;
+                ctx.strokeStyle = selectedAsterism.lineColor || "#439F85";
+                ctx.lineWidth = selectedAsterism.lineWidth || 1.8;
+                ctx.lineCap = "round";
+                ctx.setLineDash(
+                  selectedAsterism.lineStyle === "dashed" ? [3, 7] : [],
+                );
+                ctx.globalAlpha = 1;
 
                 // 配列順に一本ずつ描画
                 for (const segment of projectedSegments) {
@@ -7541,6 +7570,41 @@ if (
     if (data.type === "request-chart-share") {
       // 既存の共有処理を実行
       shareButton?.click();
+
+      return;
+    }
+
+    // 親ページから全画面状態を受信
+    if (data.type === "planetarium-fullscreen-changed") {
+      if (typeof data.isFullscreen !== "boolean") return;
+
+      const fullscreenButton = document.getElementById(
+        "toggle-planetarium-fullscreen",
+      );
+
+      const enterIcon = document.getElementById(
+        "fullscreen-enter-icon",
+      );
+
+      const exitIcon = document.getElementById(
+        "fullscreen-exit-icon",
+      );
+
+      if (!fullscreenButton || !enterIcon || !exitIcon) return;
+
+      // アイコンを切り替え
+      enterIcon.style.display = data.isFullscreen ? "none" : "block";
+      exitIcon.style.display = data.isFullscreen ? "block" : "none";
+
+      // ボタンの説明を切り替え
+      fullscreenButton.setAttribute(
+        "aria-label",
+        data.isFullscreen ? "全画面解除" : "全画面表示",
+      );
+
+      fullscreenButton.title = data.isFullscreen
+        ? "全画面解除"
+        : "全画面表示";
 
       return;
     }
