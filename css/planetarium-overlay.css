@@ -74,10 +74,10 @@
 }
 
 /* =================================
-   iPhone用：疑似全画面表示
+   スマートフォン用：疑似全画面表示
 ================================= */
 
-#independent-chart-panel.ios-pseudo-fullscreen {
+#independent-chart-panel.mobile-pseudo-fullscreen {
   left: 0;
   top: 0;
   transform: none;
@@ -91,4 +91,13 @@
   max-height: none;
 
   border-radius: 0;
+}
+
+/* =================================
+   プラネタリウム：疑似全画面時
+   ヘッダーを非表示
+================================= */
+
+.mobile-pseudo-fullscreen #independent-chart-header {
+  display: none;
 }
