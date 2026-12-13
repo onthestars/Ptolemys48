@@ -72,3 +72,23 @@
   }
 
 }
+
+/* =================================
+   iPhone用：疑似全画面表示
+================================= */
+
+#independent-chart-panel.ios-pseudo-fullscreen {
+  left: 0;
+  top: 0;
+  transform: none;
+
+  width: 100%;
+  max-width: none;
+
+  height: 100vh;
+  height: 100dvh;
+
+  max-height: none;
+
+  border-radius: 0;
+}
