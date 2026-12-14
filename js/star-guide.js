@@ -920,7 +920,10 @@
     return true;
   };
 
-  // ▼ 星空ガイドHTML生成
+
+  // =================================
+  // 星空ガイドHTML生成
+  // =================================
   function buildStarGuideHtml(data) {
     const {
       today,
@@ -962,413 +965,412 @@
       dayDifference >= 0 && dayDifference <= 10;
 
     return `
-  
-<div class="star-guide-header">
+      <div class="star-guide-header">
 
-  <button
-    type="button"
-    id="showSelectedDateBtn"
-    class="datetime-now guide-planetarium-button"
-  >
-    <span class="guide-button-label">
-      <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span>
-    </span>
-
-    <svg
-      class="guide-play-icon"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="10"
-        fill="none"
-        stroke="#FFD700"
-        stroke-width="2"
-      />
-
-      <polygon
-        points="10,8 17,12 10,16"
-        fill="#FFD700"
-      />
-    </svg>
-  </button>
-
-</div>
-
-<!-- 星空ガイド共有ボタン -->
-<div class="star-guide-share-row">
-
-  <button
-    type="button"
-    id="star-guide-share-visible-button"
-    class="app-share-button"
-    aria-label="星空ガイドを共有"
-    title="星空ガイドを共有"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="18" cy="5" r="3" />
-      <circle cx="6" cy="12" r="3" />
-      <circle cx="18" cy="19" r="3" />
-      <path d="M8.6 10.5 15.4 6.5" />
-      <path d="M8.6 13.5 15.4 17.5" />
-    </svg>
-  </button>
-
-  <div
-    class="star-guide-info guide-zoom-target"
-    style="flex:1 1 auto; min-width:0; margin:0; padding:0;"
-  >
-
-    <!-- この夜の星空期待値 表示領域 -->
-    <div style="
-      display: inline-block;
-      background: transparent;
-      margin: 2px 0 2px 0;
-      padding: 2px 6px 4px 6px;
-      border: none;
-      box-sizing: border-box;
-      width: 100%;
-    ">
-
-    <!-- 観測地点選択ボタン -->
-        <div style="
-          text-align: center;
-          margin: 0 0 4px 0;
-          position: relative;
-          top: -5px;
-        ">
-                    <button
-            type="button"
-            id="star-guide-location-button"
-            class="star-guide-action-button"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              style="margin-right: 3px;"
-            >
-              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
-              <circle cx="12" cy="10" r="2.5"/>
-            </svg>
-            観測地点を選ぶ
-          </button>
-        </div>
-
-      <div style="text-align: center;">
-
-        <!-- ・・▼ -->
-        <div style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0px;
-          margin-top: -6px;
-          margin-bottom: 8px;
-          color: rgba(190,210,240,0.8);
-          font-size: 10px;
-          line-height: 0.5;
-        ">
-          <span>・</span>
-          <span>・</span>
-          <span style="margin-top:2px;">▼</span>
-        </div>
-
-        <div style="
-          font-size: 1.0em;
-          margin: 6px 0 0 0;
-        ">
-          星空期待値
-        </div>
-
-        <div style="
-          font-size: 1.5em;
-          color: rgb(255,215,0);
-          text-shadow: 0 0 2px rgba(0,0,0,0.8);
-          line-height: 1;
-        ">
-          ${rating.stars}
-        </div>
-
-        <div style="
-          font-size: 0.6em;
-          margin-top: 1px;
-          line-height: 1.2;
-          opacity: 0.7;
-        ">
-          ※晴れていることが条件
-        </div>
-
-      </div>
-
-      <div style="
-        font-size: 0.8em;
-        margin: 0.5em 0 -6px 0;
-        text-align: center;
-      ">
-        星空おすすめ時間帯
-      </div>
-
-      <div style="
-        font-size: 1.2em;
-        font-weight: 600;
-        text-align: center;
-        margin-bottom: -6px;
-      ">
-        ${observationWindowText}
-      </div>
-    </div>
-
-        <!-- ・・▼ -->
-        <div style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 0px;
-          margin-top: -6px;
-          margin-bottom: 8px;
-          color: rgba(190,210,240,0.8);
-          font-size: 10px;
-          line-height: 0.5;
-        ">
-          <span>・</span>
-          <span>・</span>
-          <span style="margin-top:2px;">▼</span>
-        </div>
-
-                    <!-- 雲の動き予想ボタン -->
-        <div style="
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 5px;
-          margin: 0 0 4px 0;
-        ">
-
-          ${isToday
-            ? `
-            <button
-  type="button"
-  id="star-guide-cloud-recent-button"
-  class="star-guide-action-button"
->
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    style="margin-right: 5px;"
-  >
-    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
-  </svg>
-              直近の雲の状況
-            </button>
-
-            <button
-  type="button"
-  id="star-guide-cloud-future-button"
-  class="star-guide-action-button"
->
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    style="margin-right: 5px;"
-  >
-    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
-  </svg>
-              今後の雲の予想
-            </button>
-            `
-            : `
-            <button
-              type="button"
-              id="star-guide-cloud-future-button"
-              class="star-guide-action-button"
-              ${isFutureCloudAvailable ? "" : "disabled"}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="margin-right: 5px;"
-              >
-                <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
-              </svg>
-              今後の雲の予想
-            </button>
-            `
-          }
-
-        </div>
-
-    ${meteorMessage
-        ? `
-        <!-- 活動中の流星群 表示領域 -->
-        <div
-          id="meteorMessagePanel"
-          style="
-            display:inline-block;
-            background: transparent;
-            margin:2px 0 4px 0;
-            padding: 2px 6px 1px 6px;
-            border: none;
-            box-sizing:border-box;
-            width:100%;
-          "
+        <button
+          type="button"
+          id="showSelectedDateBtn"
+          class="datetime-now guide-planetarium-button"
         >
-          <div style="
-            font-size:0.8em;
-            font-weight:600;
-            text-align:center;
-            color:#ffd700;
-          ">
-            ${meteorMessage}
-          </div>
-        </div>
+          <span class="guide-button-label">
+            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span>
+          </span>
 
-      `
+          <svg
+            class="guide-play-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+              fill="none"
+              stroke="#FFD700"
+              stroke-width="2"
+            />
+
+            <polygon
+              points="10,8 17,12 10,16"
+              fill="#FFD700"
+            />
+          </svg>
+        </button>
+
+      </div>
+
+      <!-- 星空ガイド共有ボタン -->
+      <div class="star-guide-share-row">
+
+        <button
+          type="button"
+          id="star-guide-share-visible-button"
+          class="app-share-button"
+          aria-label="星空ガイドを共有"
+          title="星空ガイドを共有"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8.6 10.5 15.4 6.5" />
+            <path d="M8.6 13.5 15.4 17.5" />
+          </svg>
+        </button>
+
+        <div
+          class="star-guide-info guide-zoom-target"
+          style="flex:1 1 auto; min-width:0; margin:0; padding:0;"
+        >
+
+          <!-- この夜の星空期待値 表示領域 -->
+          <div style="
+            display: inline-block;
+            background: transparent;
+            margin: 2px 0 2px 0;
+            padding: 2px 6px 4px 6px;
+            border: none;
+            box-sizing: border-box;
+            width: 100%;
+          ">
+
+            <!-- 観測地点選択ボタン -->
+            <div style="
+              text-align: center;
+              margin: 2px 0 4px 0;
+              position: relative;
+              top: -5px;
+            ">
+              <button
+                type="button"
+                id="star-guide-location-button"
+                class="star-guide-action-button"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="margin-right: 3px;"
+                >
+                  <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                </svg>
+                観測地点を選ぶ
+              </button>
+            </div>
+
+            <div style="text-align: center;">
+
+              <!-- ・・▼ -->
+              <div style="
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0px;
+                margin-top: -6px;
+                margin-bottom: 8px;
+                color: rgba(190,210,240,0.8);
+                font-size: 10px;
+                line-height: 0.5;
+              ">
+                <span>・</span>
+                <span>・</span>
+                <span style="margin-top:2px;">▼</span>
+              </div>
+
+              <div style="
+                font-size: 1.0em;
+                margin: 6px 0 0 0;
+              ">
+                星空期待値
+              </div>
+
+              <div style="
+                font-size: 1.5em;
+                color: rgb(255,215,0);
+                text-shadow: 0 0 2px rgba(0,0,0,0.8);
+                line-height: 1;
+              ">
+                ${rating.stars}
+              </div>
+
+              <div style="
+                font-size: 0.6em;
+                margin-top: 1px;
+                line-height: 1.2;
+                opacity: 0.7;
+              ">
+                ※晴れていることが条件
+              </div>
+
+            </div>
+
+            <div style="
+              font-size: 0.8em;
+              margin: 0.5em 0 -6px 0;
+              text-align: center;
+            ">
+              星空おすすめ時間帯
+            </div>
+
+            <div style="
+              font-size: 1.2em;
+              font-weight: 600;
+              text-align: center;
+              margin-bottom: -6px;
+            ">
+              ${observationWindowText}
+            </div>
+
+          </div>
+
+          <!-- ・・▼ -->
+          <div style="
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0px;
+            margin-top: -2px;
+            margin-bottom: 8px;
+            color: rgba(190,210,240,0.8);
+            font-size: 10px;
+            line-height: 0.5;
+          ">
+            <span>・</span>
+            <span>・</span>
+            <span style="margin-top:2px;">▼</span>
+          </div>
+
+          <!-- 雲の動き予想ボタン -->
+          <div style="
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            margin: 0 0 4px 0;
+          ">
+
+            ${isToday
+        ? `
+                <button
+                  type="button"
+                  id="star-guide-cloud-recent-button"
+                  class="star-guide-action-button"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="margin-right: 5px;"
+                  >
+                    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
+                  </svg>
+                  直近の雲の状況
+                </button>
+
+                <button
+                  type="button"
+                  id="star-guide-cloud-future-button"
+                  class="star-guide-action-button"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="margin-right: 5px;"
+                  >
+                    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
+                  </svg>
+                  今後の雲の予想
+                </button>
+              `
+        : `
+                <button
+                  type="button"
+                  id="star-guide-cloud-future-button"
+                  class="star-guide-action-button"
+                  ${isFutureCloudAvailable ? "" : "disabled"}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="margin-right: 5px;"
+                  >
+                    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
+                  </svg>
+                  今後の雲の予想
+                </button>
+              `
+      }
+
+          </div>
+
+          ${meteorMessage
+        ? `
+              <!-- 活動中の流星群 表示領域 -->
+              <div
+                id="meteorMessagePanel"
+                style="
+                  display:inline-block;
+                  background: transparent;
+                  margin:2px 0 4px 0;
+                  padding: 2px 6px 1px 6px;
+                  border: none;
+                  box-sizing:border-box;
+                  width:100%;
+                "
+              >
+                <div style="
+                  font-size:0.8em;
+                  font-weight:600;
+                  text-align:center;
+                  color:#ffd700;
+                ">
+                  ${meteorMessage}
+                </div>
+              </div>
+            `
         : ""
       }
 
-    <div class="sun-moon-times">
+          <div class="sun-moon-times">
 
-      <div class="sun-time">
-        ${sunTimeMessage}
+            <div class="sun-time">
+              ${sunTimeMessage}
+            </div>
+
+            <div class="moon-time">
+              ${moonTimeMessage}
+            </div>
+
+          </div>
+
+        </div>
+
+        <button
+          type="button"
+          id="guide-text-size-button"
+          data-text-size="medium"
+          aria-label="文字サイズを変更"
+          title="文字サイズを変更"
+        >中</button>
+
       </div>
 
-      <div class="moon-time">
-        ${moonTimeMessage}
-      </div>
+      <div style="
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0;
+        padding: 0;
+        line-height: 1.3;
+        font-size: 14px;
+      ">
 
-    </div>
+        <div class="moon-control-group">
 
-  </div>
+          <button
+            type="button"
+            id="moon-date-back-7"
+            class="moon-date-button"
+            aria-label="7日前"
+            title="7日前"
+          >
+            <img
+              src="image/common/btn-moon-back-7days.png"
+              alt="7日前"
+            >
+          </button>
 
-  <button
-    type="button"
-    id="guide-text-size-button"
-    data-text-size="medium"
-    aria-label="文字サイズを変更"
-    title="文字サイズを変更"
-  >中</button>
+          <button
+            type="button"
+            id="moon-date-back-1"
+            class="moon-date-button"
+            aria-label="1日前"
+            title="1日前"
+          >
+            <img
+              src="image/common/btn-moon-back-1day.png"
+              alt="1日前"
+            >
+          </button>
 
-</div>
+          <!-- 月相画像（月の画像） -->
+          <img
+            id="starGuideMoonImage"
+            src="${imagePath}"
+            alt="${phaseName}"
+            style="
+              display:block;
+              width:40px;
+              height:40px;
+              object-fit:contain;
+              margin:10px auto;
+              cursor:pointer;
+              filter:drop-shadow(
+                0 0 ${glowBlur}px
+                rgba(255, 255, 240, ${glowOpacity})
+              );
+            "
+          >
 
-<div style="
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 0;
-  padding: 0;
-  line-height: 1.3;
-  font-size: 14px;
-">
-
-  <div class="moon-control-group">
-
-    <button
-      type="button"
-      id="moon-date-back-7"
-      class="moon-date-button"
-      aria-label="7日前"
-      title="7日前"
-    >
-      <img
-        src="image/common/btn-moon-back-7days.png"
-        alt="7日前"
-      >
-    </button>
-
-    <button
-      type="button"
-      id="moon-date-back-1"
-      class="moon-date-button"
-      aria-label="1日前"
-      title="1日前"
-    >
-      <img
-        src="image/common/btn-moon-back-1day.png"
-        alt="1日前"
-      >
-    </button>
-
-    <!-- 月相画像（月の画像） -->
-    <img
-      id="starGuideMoonImage"
-      src="${imagePath}"
-      alt="${phaseName}"
-      style="
-        display:block;
-        width:40px;
-        height:40px;
-        object-fit:contain;
-        margin:10px auto;
-        cursor:pointer;
-        filter:drop-shadow(
-          0 0 ${glowBlur}px
-          rgba(255, 255, 240, ${glowOpacity})
-        );
-      "
-    >
-
-    <div
-      class="guide-zoom-target"
-      style="
-        font-size:0.75em;
-        text-align:center;
-        line-height:1.2;
-        margin:2px 0;
-        text-shadow:
-          -1px -1px 0 rgb(6, 7, 64),
-           1px -1px 0 rgb(6, 7, 64),
-          -1px  1px 0 rgb(6, 7, 64),
-           1px  1px 0 rgb(6, 7, 64);
-      "
-    >
-      月齢${age.toFixed(1)}
-      <br>
-      ${phaseName === "新月"
+          <div
+            class="guide-zoom-target"
+            style="
+              font-size:0.75em;
+              text-align:center;
+              line-height:1.2;
+              margin:2px 0;
+              text-shadow:
+                -1px -1px 0 rgb(6, 7, 64),
+                 1px -1px 0 rgb(6, 7, 64),
+                -1px  1px 0 rgb(6, 7, 64),
+                 1px  1px 0 rgb(6, 7, 64);
+            "
+          >
+            月齢${age.toFixed(1)}
+            <br>
+            ${phaseName === "新月"
         ? "新　月"
         : phaseName === "満月"
           ? "満　月"
@@ -1378,51 +1380,52 @@
               ? "欠ける月"
               : phaseName
       }
-    </div>
+          </div>
 
-    <button
-      type="button"
-      id="moon-date-today"
-      aria-label="今日にもどる"
-      title="今日にもどる"
-    >
-      <span>今日に</span>
-      <span>もどる</span>
-    </button>
+          <button
+            type="button"
+            id="moon-date-today"
+            aria-label="今日にもどる"
+            title="今日にもどる"
+          >
+            <span>今日に</span>
+            <span>もどる</span>
+          </button>
 
-    <button
-      type="button"
-      id="moon-date-next-1"
-      class="moon-date-button"
-      aria-label="1日後"
-      title="1日後"
-    >
-      <img
-        src="image/common/btn-moon-next-1day.png"
-        alt="1日後"
-      >
-    </button>
+          <button
+            type="button"
+            id="moon-date-next-1"
+            class="moon-date-button"
+            aria-label="1日後"
+            title="1日後"
+          >
+            <img
+              src="image/common/btn-moon-next-1day.png"
+              alt="1日後"
+            >
+          </button>
 
-    <button
-      type="button"
-      id="moon-date-next-7"
-      class="moon-date-button"
-      aria-label="7日後"
-      title="7日後"
-    >
-      <img
-        src="image/common/btn-moon-next-7days.png"
-        alt="7日後"
-      >
-    </button>
+          <button
+            type="button"
+            id="moon-date-next-7"
+            class="moon-date-button"
+            aria-label="7日後"
+            title="7日後"
+          >
+            <img
+              src="image/common/btn-moon-next-7days.png"
+              alt="7日後"
+            >
+          </button>
 
-  </div>
+        </div>
 
-</div>
-  `;
+      </div>
+    `;
   }
 
   // ▼ 上部の日付ボタンをフラッシュ
+
   function flashSelectedDateButton() {
     const button = document.querySelector("#showSelectedDateBtn");
 
