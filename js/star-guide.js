@@ -1017,6 +1017,23 @@
                 text-align: center;
               ">
 
+                              <!-- ・・▼ -->
+                <div style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 0px;
+                  margin-top: -6px;
+                  margin-bottom: 8px;
+                  color: rgba(190,210,240,0.8);
+                  font-size: 10px;
+                  line-height: 0.5;
+                ">
+                  <span>・</span>
+                  <span>・</span>
+                  <span style="margin-top:2px;">▼</span>
+                </div>
+                
 <!-- 観測地点選択ボタン -->
 <div style="
   text-align: center;
@@ -1041,24 +1058,26 @@
   </button>
                 </div>
 
-                <!-- 星空期待値上部の「▼」 -->
+                                              <!-- ・・▼ -->
                 <div style="
                   display: flex;
                   flex-direction: column;
                   align-items: center;
                   gap: 0px;
-                  margin-top: 2px;
+                  margin-top: 4px;
                   margin-bottom: 8px;
                   color: rgba(190,210,240,0.8);
                   font-size: 10px;
                   line-height: 0.5;
                 ">
-                  <span>▼</span>
+                  <span>・</span>
+                  <span>・</span>
+                  <span style="margin-top:2px;">▼</span>
                 </div>
 
                 <div style="
                   font-size: 1.0em;
-                  margin-bottom: 0px;
+                  margin: 6px 0 0 0;
                 ">
                   星空期待値
                 </div>
