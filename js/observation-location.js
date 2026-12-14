@@ -512,6 +512,11 @@ window.getObservationLocation = getObservationLocation;
 
 window.setObservationLocation = setObservationLocation;
 
+// 現在有効な観測地点IDを取得
+window.getEffectiveObservationLocationId = function () {
+  return temporaryObservationLocationId || getSavedObservationLocationId();
+};
+
 // =================================
 // 共有機能用・一時的な観測地点変更
 // =================================
@@ -563,6 +568,20 @@ window.setTemporaryObservationLocation = function (locationId) {
   return true;
 };
 
+// 現在の状態に応じて観測地点を変更
+window.setEffectiveObservationLocation = function (locationId) {
+  // 共有URLによる一時適用中は、保存せず一時地点を変更
+  if (
+    window.starGuideSharedState &&
+    window.starGuideSharedState.active
+  ) {
+    return window.setTemporaryObservationLocation(locationId);
+  }
+
+  // 通常時は保存する
+  return setObservationLocation(locationId);
+};
+
 // 一時変更を解除
 window.clearTemporaryObservationLocation = function () {
   temporaryObservationLocationId = null;
@@ -606,8 +625,9 @@ function initObservationLocationSetting() {
     "海外・その他",
   ];
 
-  // 保存済みの観測地点
-  const savedLocationId = getSavedObservationLocationId();
+  // 現在有効な観測地点
+  const savedLocationId =
+    window.getEffectiveObservationLocationId();
 
   // 地方ごとに地点を分類
   const groupedLocations = {};
@@ -683,13 +703,18 @@ function initObservationLocationSetting() {
 
       const locationId = button.dataset.locationId;
 
-      if (!setObservationLocation(locationId)) return;
+      if (!window.setEffectiveObservationLocation(locationId)) return;
+    });
 
-      // 選択状態を更新
+    // 観測地点変更時に選択状態を同期
+    window.addEventListener("observation-location-changed", function () {
+      const currentLocationId =
+        window.getEffectiveObservationLocationId();
+
       container
         .querySelectorAll(".observation-location-item")
         .forEach(function (item) {
-          const selected = item.dataset.locationId === locationId;
+          const selected = item.dataset.locationId === currentLocationId;
 
           item.classList.toggle("is-selected", selected);
 
@@ -700,8 +725,8 @@ function initObservationLocationSetting() {
     container.dataset.initialized = "true";
   }
 
-  // 保存済みの地点を反映
-  setObservationLocation(savedLocationId);
+  // 現在有効な地点を反映
+  window.setEffectiveObservationLocation(savedLocationId);
 }
 
 // =================================

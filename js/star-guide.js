@@ -936,6 +936,25 @@
       meteorMessage,
     } = data;
 
+    // 現在有効な観測地点
+    const effectiveLocationId =
+      window.getEffectiveObservationLocationId();
+
+    // 観測地点プルダウンの選択肢
+    const observationLocationOptions =
+      Object.entries(OBSERVATION_LOCATIONS)
+        .map(function ([id, location]) {
+          return `
+            <option
+              value="${id}"
+              ${id === effectiveLocationId ? "selected" : ""}
+            >
+              ${location.name}
+            </option>
+          `;
+        })
+        .join("");
+
     return `
   
   <div class="star-guide-header">
@@ -1008,7 +1027,7 @@
               display: inline-block;
               background: transparent;
               margin: 2px 0 2px 0;
-              padding: 8px 6px 4px 6px;
+              padding: 2px 6px 4px 6px;
               border: none;
               box-sizing: border-box;
               width: 100%;
@@ -1017,26 +1036,57 @@
                 text-align: center;
               ">
 
-                <!-- 夜空を表す星の点 -->
+                <!-- 観測地点表示・選択 -->
+                <div style="
+                  text-align: center;
+                  margin: 0 0 4px 0;
+                ">
+                  <div style="
+                    font-size: 0.7em;
+                    opacity: 0.75;
+                    margin-bottom: -1px;
+                  ">
+                    観測地点を選ぶ
+                  </div>
+
+                  <select
+                    id="star-guide-location-select"
+                    aria-label="星空ガイドの観測地点"
+                    style="
+                      max-width: 100%;
+                      padding: 4px 0.5em 4px 0.5em;
+                      border-radius: 6px;
+                      border: 1px solid rgba(180,200,230,0.45);
+                      background: rgba(15,25,55,0.95);
+                      color: #fff;
+                      font-family: inherit;
+                      font-size: 0.7em;
+                      line-height: 1.8;
+                    "
+                  >
+                    ${observationLocationOptions}
+                    <option value="" disabled>──────────</option>
+                    
+                  </select>
+                </div>
+
+                <!-- 星空期待値上部の「▼」 -->
                 <div style="
                   display: flex;
                   flex-direction: column;
                   align-items: center;
                   gap: 0px;
-                  margin-top: -12px;
-                  margin-bottom: 2px;
+                  margin-top: 2px;
+                  margin-bottom: 8px;
                   color: rgba(190,210,240,0.8);
-                  font-size: 13.5px;
+                  font-size: 10px;
                   line-height: 0.5;
                 ">
-                  <span>・</span>
-                  <span>・</span>
-                  <span>・</span>
-                  <span style="font-size:0.80em;margin:3px 0 2px 0;">▼</span>
+                  <span>▼</span>
                 </div>
 
                 <div style="
-                  font-size: 0.9em;
+                  font-size: 1.0em;
                   margin-bottom: 0px;
                 ">
                   星空期待値
@@ -1456,6 +1506,21 @@ ${meteorMessage
       });
     }
 
+    // ▼ 観測地点プルダウン
+    const locationSelect = content.querySelector(
+      "#star-guide-location-select",
+    );
+
+    if (locationSelect) {
+      locationSelect.addEventListener("change", function () {
+        const locationId = locationSelect.value;
+
+        if (!window.setEffectiveObservationLocation(locationId)) {
+          return;
+        }
+      });
+    }
+
     // ▼ 星空ガイド共有ボタン
     const guideShareButton = content.querySelector(
       "#star-guide-share-visible-button",
@@ -1473,8 +1538,8 @@ ${meteorMessage
       }
 
       guideShareButton.addEventListener("click", async function () {
-        // 観測地点IDと選択日を取得
-        const locationId = window.getSavedObservationLocationId();
+        // 現在有効な観測地点IDと選択日を取得
+        const locationId = window.getEffectiveObservationLocationId();
 
         const observationDate = window.getStarGuideObservationDate();
 
