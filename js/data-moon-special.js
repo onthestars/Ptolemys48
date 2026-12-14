@@ -307,5 +307,12 @@ const moonData = [
     date: "2026年12月12日",
     location: "",
     photographer: "筏 正明さん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic049.jpg",
+    caption: "「ファーストライト」。初めてのマイ望遠鏡撮影（月齢5.1）",
+    date: "2026年12月14日",
+    location: "",
+    photographer: "ちひろさん",
   }
 ];
