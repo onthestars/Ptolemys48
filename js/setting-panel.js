@@ -180,6 +180,20 @@ function initSettingPanel() {
     showButton.setAttribute("aria-disabled", String(isVisible));
   }
 
+  // 設定パネルを開く（他のJSからも利用可能）
+  window.openSettingPanel = function () {
+    panel.style.display = "flex";
+
+    window.bringPanelToFront(panel);
+
+    // 共通アニメーションを再実行
+    panel.classList.remove("panel-fade-in");
+    void panel.offsetWidth;
+    panel.classList.add("panel-fade-in");
+
+    updateShowButtonState();
+  };
+
   // 閉じるボタン（設定パネル）
   if (closeButton && panel && !closeButton.dataset.initialized) {
     closeButton.addEventListener("click", function () {
@@ -210,16 +224,7 @@ function initSettingPanel() {
   // 設定ボタン
   if (showButton && panel && !showButton.dataset.initialized) {
     showButton.addEventListener("click", function () {
-      panel.style.display = "flex";
-
-      window.bringPanelToFront(panel);
-
-      // 共通アニメーションを再実行
-      panel.classList.remove("panel-fade-in");
-      void panel.offsetWidth;
-      panel.classList.add("panel-fade-in");
-
-      updateShowButtonState();
+      window.openSettingPanel();
     });
 
     showButton.dataset.initialized = "true";

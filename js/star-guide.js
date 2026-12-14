@@ -936,25 +936,6 @@
       meteorMessage,
     } = data;
 
-    // 現在有効な観測地点
-    const effectiveLocationId =
-      window.getEffectiveObservationLocationId();
-
-    // 観測地点プルダウンの選択肢
-    const observationLocationOptions =
-      Object.entries(OBSERVATION_LOCATIONS)
-        .map(function ([id, location]) {
-          return `
-            <option
-              value="${id}"
-              ${id === effectiveLocationId ? "selected" : ""}
-            >
-              ${location.name}
-            </option>
-          `;
-        })
-        .join("");
-
     return `
   
   <div class="star-guide-header">
@@ -1036,38 +1017,28 @@
                 text-align: center;
               ">
 
-                <!-- 観測地点表示・選択 -->
-                <div style="
-                  text-align: center;
-                  margin: 0 0 4px 0;
-                ">
-                  <div style="
-                    font-size: 0.7em;
-                    opacity: 0.75;
-                    margin-bottom: -1px;
-                  ">
-                    観測地点を選ぶ
-                  </div>
-
-                  <select
-                    id="star-guide-location-select"
-                    aria-label="星空ガイドの観測地点"
-                    style="
-                      max-width: 100%;
-                      padding: 4px 0.5em 4px 0.5em;
-                      border-radius: 6px;
-                      border: 1px solid rgba(180,200,230,0.45);
-                      background: rgba(15,25,55,0.95);
-                      color: #fff;
-                      font-family: inherit;
-                      font-size: 0.7em;
-                      line-height: 1.8;
-                    "
-                  >
-                    ${observationLocationOptions}
-                    <option value="" disabled>──────────</option>
-                    
-                  </select>
+<!-- 観測地点選択ボタン -->
+<div style="
+  text-align: center;
+  margin: 0 0 4px 0;
+">
+  <button
+    type="button"
+    id="star-guide-location-button"
+    style="
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(180,200,230,0.45);
+      background: rgba(15,25,55,0.95);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.7em;
+      line-height: 1.8;
+      cursor: pointer;
+    "
+  >
+    観測地点を選ぶ
+  </button>
                 </div>
 
                 <!-- 星空期待値上部の「▼」 -->
@@ -1506,18 +1477,14 @@ ${meteorMessage
       });
     }
 
-    // ▼ 観測地点プルダウン
-    const locationSelect = content.querySelector(
-      "#star-guide-location-select",
+    // ▼ 観測地点設定ボタン
+    const locationButton = content.querySelector(
+      "#star-guide-location-button",
     );
 
-    if (locationSelect) {
-      locationSelect.addEventListener("change", function () {
-        const locationId = locationSelect.value;
-
-        if (!window.setEffectiveObservationLocation(locationId)) {
-          return;
-        }
+    if (locationButton) {
+      locationButton.addEventListener("click", function () {
+        window.openSettingPanel();
       });
     }
 
