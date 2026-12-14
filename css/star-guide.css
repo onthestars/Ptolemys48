@@ -578,7 +578,37 @@
   white-space: nowrap;
 }
 
-/* 星座カード共有URLでは星空ガイドを非表示 */
-.shared-card-page #star-guide-panel {
-  display: none;
+/* =================================
+   星空ガイド：共通アクションボタン
+================================= */
+
+#star-guide-panel .star-guide-action-button {
+  height: 28px;
+  padding: 0 12px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  box-sizing: border-box;
+
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.7em;
+  font-weight: normal;
+  line-height: 1.8;
+
+  background: rgba(15,25,55,0.95);
+  border: 1px solid rgba(180,200,230,0.45);
+  border-radius: 6px;
+
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 無効時 */
+#star-guide-panel .star-guide-action-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
