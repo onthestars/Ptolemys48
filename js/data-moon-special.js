@@ -279,5 +279,33 @@ const moonData = [
     date: "2026年12月2日未明",
     location: "",
     photographer: "筏 正明さん",
+  },
+      {
+    image: "image/moon/Special/Moon-pic045.jpg",
+    caption: "三日月",
+    date: "2026年12月12日",
+    location: "",
+    photographer: "筏 正明さん",
+  },
+      {
+    image: "image/moon/Special/Moon-pic046.jpg",
+    caption: "地球照",
+    date: "2026年12月12日",
+    location: "",
+    photographer: "筏 正明さん",
+  },
+      {
+    image: "image/moon/Special/Moon-pic047.jpg",
+    caption: "危難の海",
+    date: "2026年12月12日",
+    location: "",
+    photographer: "筏 正明さん",
+  },
+      {
+    image: "image/moon/Special/Moon-pic048.jpg",
+    caption: "「月の涙、月の雫（しずく）」。月の下の先、クレーターの山だけが光る現象。",
+    date: "2026年12月12日",
+    location: "",
+    photographer: "筏 正明さん",
   }
 ];
