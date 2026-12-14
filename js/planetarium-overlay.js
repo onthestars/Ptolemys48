@@ -183,7 +183,7 @@
     if (!label) return;
 
     label.textContent = location?.prefecture
-      ? `（${location.prefecture}）`
+      ? `- ${location.prefecture}`
       : "（共有地点）";
   }
 

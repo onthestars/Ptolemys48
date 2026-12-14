@@ -736,7 +736,7 @@ function initObservationLocationSetting() {
 function updateObservationLocationLabel(location) {
   if (!location) return;
 
-  const displayName = location.prefecture ? `（${location.prefecture}）` : "";
+  const displayName = location.prefecture ? `- ${location.prefecture}` : "";
 
   // 星空ガイド
   const starGuideLabel = document.getElementById("star-guide-location");
