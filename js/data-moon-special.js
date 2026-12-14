@@ -312,7 +312,7 @@ const moonData = [
     image: "image/moon/Special/Moon-pic049.jpg",
     caption: "「ファーストライト」。初めてのマイ望遠鏡撮影（月齢5.1）",
     date: "2026年12月14日",
-    location: "",
+    location: "摂津市",
     photographer: "ちひろさん",
   }
 ];
