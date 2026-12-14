@@ -99,7 +99,7 @@ function getMeteorMessage(date) {
 
     margin:8px 0;
   ">
-    <div style="font-size:0.8em;margin-bottom:4px;">《本日極大》</div>
+    <div style="font-size:0.8em;margin-bottom:2px;">《本日極大》</div>
     <div>
   <a
     href="#"
