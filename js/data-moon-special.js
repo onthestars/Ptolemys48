@@ -315,25 +315,25 @@ const moonData = [
     location: "摂津市",
     photographer: "ちひろさん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic050.jpg",
     caption: "月齢6.1",
     date: "2026年12月15日",
     location: "",
     photographer: "筏 正明さん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic051.jpg",
-    caption: "アレキサンダーの王冠もバッチリ（月齢6.1）",
-    date: "2026年12月152日",
-    location: "",
-    photographer: "筏 正明さん",
-  },
-    {
-    image: "image/moon/Special/Moon-pic052.jpg",
     caption: "ファーストライトの雪辱（月齢6.1）",
     date: "2026年12月15日",
     location: "摂津市",
     photographer: "ちひろさん",
+  },
+  {
+    image: "image/moon/Special/Moon-pic052.jpg",
+    caption: "アレキサンダーの王冠もバッチリ（月齢6.1）",
+    date: "2026年12月152日",
+    location: "",
+    photographer: "筏 正明さん",
   }
 ];
