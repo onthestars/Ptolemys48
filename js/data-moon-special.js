@@ -332,7 +332,7 @@ const moonData = [
   {
     image: "image/moon/Special/Moon-pic052.jpg",
     caption: "アレキサンダーの王冠もバッチリ（月齢6.1）",
-    date: "2026年12月152日",
+    date: "2026年12月15日",
     location: "",
     photographer: "筏 正明さん",
   }
