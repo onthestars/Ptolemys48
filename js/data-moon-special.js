@@ -266,52 +266,73 @@ const moonData = [
     location: "摂津市市場池公園じゃぶじゃぶ池",
     photographer: "筏 正明さん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic043.jpg",
     caption: "下弦の月の、前の月",
     date: "2026年12月1日未明",
     location: "",
     photographer: "筏 正明さん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic044.jpg",
     caption: "下弦の月",
     date: "2026年12月2日未明",
     location: "",
     photographer: "筏 正明さん",
   },
-      {
+  {
     image: "image/moon/Special/Moon-pic045.jpg",
     caption: "三日月",
     date: "2026年12月12日",
     location: "",
     photographer: "筏 正明さん",
   },
-      {
+  {
     image: "image/moon/Special/Moon-pic046.jpg",
     caption: "地球照",
     date: "2026年12月12日",
     location: "",
     photographer: "筏 正明さん",
   },
-      {
+  {
     image: "image/moon/Special/Moon-pic047.jpg",
     caption: "危難の海",
     date: "2026年12月12日",
     location: "",
     photographer: "筏 正明さん",
   },
-      {
+  {
     image: "image/moon/Special/Moon-pic048.jpg",
     caption: "「月の涙、月の雫（しずく）」。月の下の先、クレーターの山だけが光る現象。",
     date: "2026年12月12日",
     location: "",
     photographer: "筏 正明さん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic049.jpg",
     caption: "「ファーストライト」。初めてのマイ望遠鏡撮影（月齢5.1）",
     date: "2026年12月14日",
+    location: "摂津市",
+    photographer: "ちひろさん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic050.jpg",
+    caption: "月齢6.1",
+    date: "2026年12月15日",
+    location: "",
+    photographer: "筏 正明さん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic051.jpg",
+    caption: "アレキサンダーの王冠もバッチリ（月齢6.1）",
+    date: "2026年12月152日",
+    location: "",
+    photographer: "筏 正明さん",
+  },
+    {
+    image: "image/moon/Special/Moon-pic052.jpg",
+    caption: "ファーストライトの雪辱（月齢6.1）",
+    date: "2026年12月15日",
     location: "摂津市",
     photographer: "ちひろさん",
   }
