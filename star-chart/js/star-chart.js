@@ -3051,7 +3051,7 @@
     ${Math.round(160 - 125 * dayMix)},
     ${Math.round(180 - 125 * dayMix)},
     ${Math.round(200 - 120 * dayMix)},
-    ${0.25 + 0.17 * dayMix}
+    ${0.25 + 0.17 * dayMix + 0.15 * (1 - dayMix)}
 )`;
 
     // 地平線を描画
