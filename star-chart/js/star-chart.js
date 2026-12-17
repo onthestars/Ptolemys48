@@ -3047,12 +3047,19 @@
     }
 
     // 地平線・目盛り線の共通色
+    const gridLineAlpha = {
+      off: 0,
+      dim: 0.2,
+      normal: 0.4,
+      bright: 0.8,
+    }[gridLineBrightness];
+
     const gridLineColor = `rgba(
-    ${Math.round(160 - 125 * dayMix)},
-    ${Math.round(180 - 125 * dayMix)},
-    ${Math.round(200 - 120 * dayMix)},
-    ${0.25 + 0.17 * dayMix + 0.15 * (1 - dayMix)}
-)`;
+      ${Math.round(160 - 125 * dayMix)},
+      ${Math.round(180 - 125 * dayMix)},
+      ${Math.round(200 - 120 * dayMix)},
+      ${gridLineAlpha}
+    )`;
 
     // 地平線を描画
     if (!starOnlyMode) {
@@ -6970,6 +6977,9 @@
   // 地面表示設定（初期状態はON）
   let groundRenderingEnabled = true;
 
+  // 高度線・方位角線の明るさ（初期値は普通）
+  let gridLineBrightness = "normal";
+
   // 地面描画専用Canvas（低解像度）
   let groundCanvas = null;
   let groundCtx = null;
@@ -7633,6 +7643,25 @@
       // 観測地点を更新
       latitudeDeg = data.latitude;
       longitudeDeg = data.longitude;
+
+      // 星図を再描画
+      drawChart();
+
+      return;
+    }
+
+    // 親ページから高度線の明るさ設定を受信
+    if (data.type === "set-grid-line-brightness") {
+      const validBrightness = [
+        "off",
+        "dim",
+        "normal",
+        "bright",
+      ];
+
+      if (!validBrightness.includes(data.brightness)) return;
+
+      gridLineBrightness = data.brightness;
 
       // 星図を再描画
       drawChart();
