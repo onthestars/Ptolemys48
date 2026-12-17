@@ -335,5 +335,12 @@ const moonData = [
     date: "2026年12月15日",
     location: "",
     photographer: "筏 正明さん",
+  },
+  {
+    image: "image/moon/Special/Moon-pic053.jpg",
+    caption: "上弦の月（月齢8.1）",
+    date: "2026年12月17日",
+    location: "",
+    photographer: "ちひろさん",
   }
 ];
