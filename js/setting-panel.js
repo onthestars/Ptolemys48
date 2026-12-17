@@ -11,6 +11,8 @@
 
 const GROUND_RENDERING_KEY = "planetariumGroundRendering";
 
+const GRID_LINE_BRIGHTNESS_KEY = "planetariumGridLineBrightness";
+
 const MOON_CONTROL_POSITION_KEY = "starGuideMoonControlPosition";
 
 const MOON_CONTROL_DRAG_POSITION_KEY = "starGuideMoonControlDragPosition";
@@ -58,6 +60,89 @@ function initGroundRenderingSetting() {
 
 // 初期化
 initGroundRenderingSetting();
+
+
+// =================================
+// プラネタリウムの高度線の明るさ設定
+// =================================
+
+// 明るさを取得（初期値は普通）
+function getGridLineBrightness() {
+  const savedBrightness = localStorage.getItem(
+    GRID_LINE_BRIGHTNESS_KEY
+  );
+
+  if (
+    savedBrightness === "off" ||
+    savedBrightness === "dim" ||
+    savedBrightness === "normal" ||
+    savedBrightness === "bright"
+  ) {
+    return savedBrightness;
+  }
+
+  return "normal";
+}
+
+// 他のJSファイルから設定を取得できるようにする
+window.getGridLineBrightness = getGridLineBrightness;
+
+// 設定欄を初期化
+function initGridLineBrightnessSetting() {
+  const container = document.getElementById(
+    "grid-line-brightness-setting"
+  );
+
+  if (!container) return;
+
+  const radios = container.querySelectorAll(
+    'input[name="grid-line-brightness"]'
+  );
+
+  if (!radios.length) return;
+
+  // 保存済みの設定を復元
+  const brightness = getGridLineBrightness();
+
+  radios.forEach(function (radio) {
+    radio.checked = radio.value === brightness;
+  });
+
+  // イベントの重複登録を防止
+  if (container.dataset.initialized) return;
+
+  container.addEventListener("change", function (event) {
+    const radio = event.target;
+
+    if (
+      !radio.matches('input[name="grid-line-brightness"]') ||
+      !radio.checked
+    ) {
+      return;
+    }
+
+    // 設定を保存
+    localStorage.setItem(
+      GRID_LINE_BRIGHTNESS_KEY,
+      radio.value
+    );
+
+    // プラネタリウムへ変更を通知
+    window.dispatchEvent(
+      new CustomEvent("grid-line-brightness-changed", {
+        detail: {
+          brightness: radio.value,
+        },
+      })
+    );
+  });
+
+  container.dataset.initialized = "true";
+}
+
+// 初期化
+initGridLineBrightnessSetting();
+
 
 // =================================
 // 星空ガイドの月相・日付操作位置設定

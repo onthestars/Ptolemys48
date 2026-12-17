@@ -116,6 +116,26 @@
     );
   }
 
+  // 高度線の明るさ設定を星図へ送信
+  function sendGridLineBrightnessSetting() {
+    if (
+      !isOpen ||
+      !frameReady ||
+      !frame.contentWindow ||
+      typeof window.getGridLineBrightness !== "function"
+    ) {
+      return;
+    }
+
+    frame.contentWindow.postMessage(
+      {
+        type: "set-grid-line-brightness",
+        brightness: window.getGridLineBrightness(),
+      },
+      CHART_ORIGIN,
+    );
+  }
+
   let frameReady = false;
 
   // 全画面状態を星図へ通知
@@ -523,6 +543,7 @@
     frameReady = true;
 
     sendGroundRenderingSetting();
+    sendGridLineBrightnessSetting();
 
     // 共有URLに観測地点が含まれている場合は、
     // 星図側で復元した観測地点を優先する
@@ -545,6 +566,11 @@
   // 地面表示設定の変更を受信
   window.addEventListener("ground-rendering-changed", function () {
     sendGroundRenderingSetting();
+  });
+
+  // 高度線の明るさ設定の変更を受信
+  window.addEventListener("grid-line-brightness-changed", function () {
+    sendGridLineBrightnessSetting();
   });
 
   // 星座評価リセットの通知を受信
