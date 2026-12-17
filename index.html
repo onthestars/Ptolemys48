@@ -9,7 +9,8 @@
   <title>トレミーズ48 | 星空ガイド・プラネタリウム・星座カード</title>
 
   <meta property="og:title" content="トレミーズ48">
-  <meta name="description" content="『トレミーズ48（フォーティエイト）』は、プトレマイオスの48星座を中心に、「星空ガイド」「プラネタリウム」「星座カード」で星空観察や星座学習を楽しめる無料の天文アプリです。">
+  <meta name="description"
+    content="『トレミーズ48（フォーティエイト）』は、プトレマイオスの48星座を中心に、「星空ガイド」「プラネタリウム」「星座カード」で星空観察や星座学習を楽しめる無料の天文アプリです。">
   <meta property="og:description"
     content="『トレミーズ48（フォーティエイト）』は、プトレマイオスの48星座を中心に、「星空ガイド」「プラネタリウム」「星座カード」で星空観察や星座学習を楽しめる無料の天文アプリです。">
   <meta property="og:type" content="website">
@@ -140,7 +141,7 @@
       <div id="moonAnime" onclick="openMoonSpecialViewer()"></div>
 
       <div id="copyright">
-        ©2026 K-A-Z/トレミーズ48 ver.5.50 All rights reserved.
+        ©2026 K-A-Z/トレミーズ48 ver.5.51 All rights reserved.
       </div>
 
       <!-- メインパネル -->
@@ -260,6 +261,36 @@
                   <input type="checkbox" id="ground-rendering-toggle" checked />
                   地面を表示する
                 </label>
+
+                <!-- 高度線の明るさ設定 -->
+                <div id="grid-line-brightness-setting">
+                  <div class="setting-item-title">
+                    高度線の明るさ
+                  </div>
+
+                  <div class="grid-line-brightness-options">
+                    <label>
+                      <input type="radio" name="grid-line-brightness" value="off" />
+                      消
+                    </label>
+
+                    <label>
+                      <input type="radio" name="grid-line-brightness" value="dim" />
+                      暗い
+                    </label>
+
+                    <label>
+                      <input type="radio" name="grid-line-brightness" value="normal" />
+                      普通
+                    </label>
+
+                    <label>
+                      <input type="radio" name="grid-line-brightness" value="bright" />
+                      明るい
+                    </label>
+                  </div>
+                </div>
+
                 <button type="button" id="reset-constellation-ratings">
                   星座評価リセット <span style="font-size:1.1em;color:gold;">★</span>→<span
                     style="font-size:1.1em;color:gold;">☆</span>
