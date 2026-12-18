@@ -7659,6 +7659,18 @@
       return;
     }
 
+        // 親ページから地面表示設定を受信
+    if (data.type === "set-ground-rendering") {
+      if (typeof data.enabled !== "boolean") return;
+
+      groundRenderingEnabled = data.enabled;
+
+      // 星図を再描画
+      drawChart();
+
+      return;
+    }
+
     // 親ページから高度線の明るさ設定を受信
     if (data.type === "set-grid-line-brightness") {
       const validBrightness = [
