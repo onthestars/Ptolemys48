@@ -141,7 +141,7 @@
       <div id="moonAnime" onclick="openMoonSpecialViewer()"></div>
 
       <div id="copyright">
-        ©2026 K-A-Z/トレミーズ48 ver.5.52 All rights reserved.
+        ©2026 K-A-Z/トレミーズ48 ver.5.53 All rights reserved.
       </div>
 
       <!-- メインパネル -->
@@ -262,21 +262,26 @@
                   地面を表示する
                 </label>
 
-                <!-- 高度線の明るさ設定 -->
+                <label for="ecliptic-line-toggle">
+                  <input type="checkbox" id="ecliptic-line-toggle" checked />
+                  黄道線を表示する
+                </label>
+
+                <!-- 高度線・方位角線の見え方設定 -->
                 <div id="grid-line-brightness-setting">
                   <div class="setting-item-title">
-                    高度線の明るさ
+                    高度線・方位角線の表示
                   </div>
 
                   <div class="grid-line-brightness-options">
                     <label>
                       <input type="radio" name="grid-line-brightness" value="off" />
-                      消
+                      非表示
                     </label>
 
                     <label>
                       <input type="radio" name="grid-line-brightness" value="dim" />
-                      暗い
+                      薄い
                     </label>
 
                     <label>
@@ -286,7 +291,7 @@
 
                     <label>
                       <input type="radio" name="grid-line-brightness" value="bright" />
-                      明るい
+                      はっきり
                     </label>
                   </div>
                 </div>
