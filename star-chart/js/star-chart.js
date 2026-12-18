@@ -3002,8 +3002,8 @@
             lstDeg,
           );
 
-          // 地平線より下は通常モードでは描かない
-          if (v.z < 0 && !starOnlyMode) {
+          // 地面表示中の通常モードでは、地平線より下を描かない
+          if (v.z < 0 && !starOnlyMode && groundRenderingEnabled) {
             drawing = false;
             continue;
           }
