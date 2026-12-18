@@ -152,8 +152,9 @@
   color: #ffffff;
 }
 
-/* 地面表示チェックボックス */
-#ground-rendering-toggle {
+/* 地面・黄道線のチェックボックス */
+#ground-rendering-toggle,
+#ecliptic-line-toggle {
   margin: 0;
 }
 
