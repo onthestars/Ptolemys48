@@ -568,6 +568,24 @@
     sendGroundRenderingSetting();
   });
 
+  // 黄道線表示設定の変更を受信
+window.addEventListener(
+  "ecliptic-line-visibility-changed",
+  function (event) {
+    if (!isOpen || !frameReady || !frame.contentWindow) {
+      return;
+    }
+
+    frame.contentWindow.postMessage(
+      {
+        type: "set-ecliptic-line-visibility",
+        enabled: event.detail.enabled,
+      },
+      CHART_ORIGIN,
+    );
+  },
+);
+
   // 高度線の明るさ設定の変更を受信
   window.addEventListener("grid-line-brightness-changed", function () {
     sendGridLineBrightnessSetting();
