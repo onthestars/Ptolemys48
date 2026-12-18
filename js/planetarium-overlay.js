@@ -136,6 +136,26 @@
     );
   }
 
+  // 黄道線の表示設定を星図へ送信
+  function sendEclipticLineVisibilitySetting() {
+    if (
+      !isOpen ||
+      !frameReady ||
+      !frame.contentWindow ||
+      typeof window.getEclipticLineVisibility !== "function"
+    ) {
+      return;
+    }
+
+    frame.contentWindow.postMessage(
+      {
+        type: "set-ecliptic-line-visibility",
+        enabled: window.getEclipticLineVisibility(),
+      },
+      CHART_ORIGIN,
+    );
+  }
+
   let frameReady = false;
 
   // 全画面状態を星図へ通知
@@ -544,6 +564,7 @@
 
     sendGroundRenderingSetting();
     sendGridLineBrightnessSetting();
+    sendEclipticLineVisibilitySetting();
 
     // 共有URLに観測地点が含まれている場合は、
     // 星図側で復元した観測地点を優先する
@@ -567,6 +588,14 @@
   window.addEventListener("ground-rendering-changed", function () {
     sendGroundRenderingSetting();
   });
+
+  // 黄道線表示設定の変更を受信
+  window.addEventListener(
+    "ecliptic-line-visibility-changed",
+    function () {
+      sendEclipticLineVisibilitySetting();
+    },
+  );
 
   // 高度線の明るさ設定の変更を受信
   window.addEventListener("grid-line-brightness-changed", function () {
