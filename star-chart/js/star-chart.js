@@ -3187,7 +3187,7 @@
 
     // 黄道を描画
     // 黄道傾斜角：約23.4393°
-    if (!starOnlyMode) {
+    if (!starOnlyMode && eclipticLineVisible) {
       ctx.save();
 
       ctx.strokeStyle = "rgba(210, 185, 100, 0.55)";
@@ -6980,6 +6980,10 @@
   // 高度線・方位角線の明るさ（初期値は普通）
   let gridLineBrightness = "normal";
 
+  // 黄道線の表示設定（初期状態はON）
+  let eclipticLineVisible =
+    localStorage.getItem("planetariumEclipticLineVisibility") !== "false";
+
   // 地面描画専用Canvas（低解像度）
   let groundCanvas = null;
   let groundCtx = null;
@@ -7674,6 +7678,18 @@
       if (typeof data.enabled !== "boolean") return;
 
       groundRenderingEnabled = data.enabled;
+
+      // 星図を再描画
+      drawChart();
+
+      return;
+    }
+
+    // 親ページから黄道線の表示設定を受信
+    if (data.type === "set-ecliptic-line-visibility") {
+      if (typeof data.enabled !== "boolean") return;
+
+      eclipticLineVisible = data.enabled;
 
       // 星図を再描画
       drawChart();
