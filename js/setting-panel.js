@@ -61,61 +61,6 @@ function initGroundRenderingSetting() {
 // 初期化
 initGroundRenderingSetting();
 
-// =================================
-// プラネタリウムの黄道線表示設定
-// =================================
-
-const ECLIPTIC_LINE_VISIBILITY_KEY =
-  "planetariumEclipticLineVisibility";
-
-// 黄道線の表示設定を取得（初期値はON）
-function getEclipticLineVisibility() {
-  return (
-    localStorage.getItem(ECLIPTIC_LINE_VISIBILITY_KEY) !==
-    "false"
-  );
-}
-
-// 他のJSファイルから設定を取得できるようにする
-window.getEclipticLineVisibility =
-  getEclipticLineVisibility;
-
-// 設定欄を初期化
-function initEclipticLineVisibilitySetting() {
-  const toggle = document.getElementById(
-    "ecliptic-line-toggle"
-  );
-
-  if (!toggle) return;
-
-  // 保存済みの設定をチェックボックスに反映
-  toggle.checked = getEclipticLineVisibility();
-
-  // イベントの重複登録を防止
-  if (toggle.dataset.initialized) return;
-
-  toggle.addEventListener("change", function () {
-    const enabled = toggle.checked;
-
-    // 設定を保存
-    localStorage.setItem(
-      ECLIPTIC_LINE_VISIBILITY_KEY,
-      String(enabled)
-    );
-
-    // プラネタリウムへ変更を通知
-    window.dispatchEvent(
-      new CustomEvent("ecliptic-line-visibility-changed", {
-        detail: { enabled: enabled },
-      })
-    );
-  });
-
-  toggle.dataset.initialized = "true";
-}
-
-// 初期化
-initEclipticLineVisibilitySetting();
 
 // =================================
 // プラネタリウムの高度線の明るさ設定
