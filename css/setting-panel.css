@@ -348,18 +348,3 @@
   font-size: 13px;
   line-height: 1.8;
 }
-
-/* プラネタリウムの表示設定チェックボックスを左揃え */
-#planetarium-display-setting > label {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  text-align: left;
-  gap: 6px;
-}
-
-#planetarium-display-setting > label input[type="checkbox"] {
-  flex-shrink: 0;
-  margin: 0;
-}
