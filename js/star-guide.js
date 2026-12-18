@@ -973,29 +973,8 @@
           class="datetime-now guide-planetarium-button"
         >
           <span class="guide-button-label">
-            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span>
+            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:1.0em;">(${["日", "月", "火", "水", "木", "金", "土"][today.getDay()]})</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span>
           </span>
-
-          <svg
-            class="guide-play-icon"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle
-              cx="12"
-              cy="12"
-              r="10"
-              fill="none"
-              stroke="#FFD700"
-              stroke-width="2"
-            />
-
-            <polygon
-              points="10,8 17,12 10,16"
-              fill="#FFD700"
-            />
-          </svg>
         </button>
 
       </div>
@@ -1656,7 +1635,7 @@
       });
     }
 
-    // ▼ 今後の雲予想ボタン
+    // ▼ 今後の雲の予想ボタン
     const futureCloudButton = content.querySelector(
       "#star-guide-cloud-future-button",
     );
@@ -1700,16 +1679,24 @@
         let model;
         let zoom;
 
-        if (dayDifference <= 1) {
+        if (dayDifference <= 0) {
+          // 今日：詳細
           model = "msm";
           zoom = "8";
+        } else if (dayDifference === 1) {
+          // 翌日：詳細78（20:00の予報を表示するため）
+          model = "msm78";
+          zoom = "8";
         } else if (dayDifference === 2) {
+          // 2日後：詳細78
           model = "msm78";
           zoom = "8";
         } else if (dayDifference <= 4) {
+          // 3～4日後：広域予報
           model = "gsm";
           zoom = "7";
         } else {
+          // 5日後以降：広域264
           model = "gsm2";
           zoom = "7";
         }
