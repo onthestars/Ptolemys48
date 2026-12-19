@@ -1153,22 +1153,28 @@
                   type="button"
                   id="star-guide-cloud-recent-button"
                   class="star-guide-action-button"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    style="margin-right: 5px;"
-                  >
-                    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
-                  </svg>
-                  直近の雲の状況
+                >           
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  style="margin-right: 5px;"
+>
+  <path d="
+    M5.2 19
+    C2.9 19 1.5 17.3 1.5 15.2
+    C1.5 13.1 3.1 11.5 5.2 11.3
+    C5.4 7.8 8.1 5.2 11.5 5.2
+    C14.1 5.2 16.3 6.8 17.2 9.2
+    C20.2 9 22.5 11.2 22.5 14.1
+    C22.5 16.8 20.5 19 17.8 19
+    Z
+  "/>
+</svg>
+
+                  状況：直近の雲
                 </button>
 
                 <button
@@ -1176,21 +1182,26 @@
                   id="star-guide-cloud-future-button"
                   class="star-guide-action-button"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    style="margin-right: 5px;"
-                  >
-                    <path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.2A6 6 0 0 0 5.1 9.3 4 4 0 0 0 6 17h13a3 3 0 0 0 1-0.8Z"/>
-                  </svg>
-                  今後の雲の予想
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  style="margin-right: 5px;"
+>
+  <path d="
+    M5.2 19
+    C2.9 19 1.5 17.3 1.5 15.2
+    C1.5 13.1 3.1 11.5 5.2 11.3
+    C5.4 7.8 8.1 5.2 11.5 5.2
+    C14.1 5.2 16.3 6.8 17.2 9.2
+    C20.2 9 22.5 11.2 22.5 14.1
+    C22.5 16.8 20.5 19 17.8 19
+    Z
+  "/>
+</svg>
+                  予想：今後の雲
                 </button>
               `
         : `
