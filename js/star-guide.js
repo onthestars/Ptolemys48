@@ -1144,7 +1144,7 @@
             flex-direction: column;
             align-items: center;
             gap: 5px;
-            margin: 0 0 4px 0;
+            margin: 0 0 12px 0;
           ">
 
             ${isToday
