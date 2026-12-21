@@ -409,19 +409,3 @@ body {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-
-/* PWA画面高さの診断用 */
-/* 画面の表示領域を確認する診断用 */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  border: 3px solid red;
-  z-index: 99999;
-  pointer-events: none;
-}
-
-#game-controls {
-  outline: 2px solid lime;
-}
