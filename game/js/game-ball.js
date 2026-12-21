@@ -14,7 +14,7 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 6.0,
+    MAX_SPEED_RATE: 4.0,
     MIN_SPEED_RATE: 0.5,
 
     // 通常の加速・減速

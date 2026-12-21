@@ -25,6 +25,8 @@
   const rotateRightButton =
     document.getElementById("rotate-right-button");
 
+  // 星座バーの回転角度
+  let paddleRotation = 0;
 
   if (!ctx) {
     console.error("Canvasの描画コンテキストを取得できません。");
@@ -37,6 +39,27 @@
 
   // ボール管理
   let ball = null;
+
+  // H20中央からランダムな角度で発射するボールを生成
+  function createLaunchBall() {
+
+    // H20のマスを取得（行番号は0始まりなので19）
+    const launchCell = GameMap.getCellRect(
+      GameMap.COL.H,
+      19
+    );
+
+    // 真上から左右30度の範囲でランダムに発射
+    const angle =
+      -Math.PI / 2 +
+      (Math.random() * 60 - 30) * Math.PI / 180;
+
+    return GameBall.createBall(
+      launchCell.x + launchCell.width / 2,
+      launchCell.y + launchCell.height / 2,
+      angle
+    );
+  }
 
   // 仮の自機バー
   const paddle = {
@@ -256,7 +279,64 @@
       drawX,
       drawY,
       paddle.width,
-      drawHeight
+      drawHeight,
+      paddleRotation
+    );
+  }
+
+  // 回転後の星座線が左右の壁に収まるか確認
+  function canRotatePaddle(rotationDegrees) {
+
+    if (!selectedConstellation) return true;
+
+    const points = selectedConstellation.points;
+
+    const xs = points.map(point => point.x);
+    const ys = points.map(point => point.y);
+
+    const sourceWidth = Math.max(...xs) - Math.min(...xs);
+    const sourceHeight = Math.max(...ys) - Math.min(...ys);
+
+    if (sourceWidth <= 0 || sourceHeight <= 0) {
+      return true;
+    }
+
+    const drawHeight =
+      paddle.width * sourceHeight / sourceWidth;
+
+    const drawX = paddle.x - paddle.width / 2;
+
+    const drawY =
+      paddle.y + paddle.height / 2 - drawHeight / 2;
+
+    const segments = GameConstellationBar.getTransformedSegments(
+      selectedConstellation,
+      drawX,
+      drawY,
+      paddle.width,
+      drawHeight,
+      rotationDegrees
+    );
+
+    if (!segments || segments.length === 0) return true;
+
+    // 星座線の左右端を取得
+    const allX = segments.flatMap(segment => [
+      segment.ax,
+      segment.bx
+    ]);
+
+    const minX = Math.min(...allX);
+    const maxX = Math.max(...allX);
+
+    // 左右の壁の内側
+    const leftLimit = GameMap.SIDE_WALL_WIDTH;
+    const rightLimit =
+      GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH;
+
+    return (
+      minX >= leftLimit &&
+      maxX <= rightLimit
     );
   }
 
@@ -728,6 +808,22 @@
       // ボールを移動
       GameBall.moveBall(ball, stepDeltaTime);
 
+      // ボールが画面下に落ちた場合
+      if (ball.y - ball.radius > GameMap.MAP_HEIGHT) {
+
+        // ボールを停止
+        ball.active = false;
+
+        // 星座バーをリセット
+        selectedConstellation = null;
+        paddleRotation = 0;
+
+        // ROUND開始待ちに戻す
+        gameState.phase = "ready";
+
+        return;
+      }
+
       // 外壁との衝突を判定
       GameBall.checkWallCollision(ball);
 
@@ -790,7 +886,8 @@
           drawHeight,
           {
             strokeStyle: "rgb(255, 60, 200)",
-            lineWidth: 2
+            lineWidth: 2,
+            rotationDegrees: paddleRotation
           }
         );
       }
@@ -1099,12 +1196,8 @@
     // ブロックを初期配置
     GameBlock.initializeBlocks();
 
-    // ボールを仮配置
-    ball = GameBall.createBall(
-      GameMap.MAP_WIDTH / 2,
-      GameMap.MAP_HEIGHT - 120,
-      -Math.PI / 8
-    );
+    // ボールをH20中央に仮配置
+    ball = createLaunchBall();
 
     renderGame();
 
@@ -1245,6 +1338,12 @@
       // 星座バー登場後、ボールを発射
       if (gameState.phase === "constellation-bar-ready") {
 
+        // ボールが存在しない、またはミスで停止している場合
+        if (!ball || !ball.active) {
+
+          ball = createLaunchBall();
+        }
+
         // バーの移動速度を初期化
         paddleVelocityX = 0;
 
@@ -1253,6 +1352,48 @@
 
         return;
       }
+    });
+  }
+
+  // 左回転ボタン：1クリックにつき45度
+  if (rotateLeftButton) {
+    rotateLeftButton.addEventListener("click", () => {
+
+      const nextRotation = paddleRotation - 45;
+
+      // 壁を越える場合は回転しない
+      if (!canRotatePaddle(nextRotation)) {
+        return;
+      }
+
+      paddleRotation = nextRotation;
+
+      // 回転角度を -180～180度の範囲に整理
+      paddleRotation =
+        ((paddleRotation + 180) % 360 + 360) % 360 - 180;
+
+      renderGame();
+    });
+  }
+
+  // 右回転ボタン：1クリックにつき45度
+  if (rotateRightButton) {
+    rotateRightButton.addEventListener("click", () => {
+
+      const nextRotation = paddleRotation + 45;
+
+      // 壁を越える場合は回転しない
+      if (!canRotatePaddle(nextRotation)) {
+        return;
+      }
+
+      paddleRotation = nextRotation;
+
+      // 回転角度を -180～180度の範囲に整理
+      paddleRotation =
+        ((paddleRotation + 180) % 360 + 360) % 360 - 180;
+
+      renderGame();
     });
   }
 

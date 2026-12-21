@@ -22,7 +22,7 @@
 
   // 夜景の壁画像を読み込む
   const wallImage = new Image();
-  wallImage.src = "image/city-night-wall.png";
+  wallImage.src = "image/city-night-wall.jpg";
 
   // マップ全体の寸法
   const MAP_WIDTH =

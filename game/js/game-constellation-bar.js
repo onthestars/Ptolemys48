@@ -156,13 +156,15 @@
     return constellationData !== null;
   }
 
+
   // 星座の各線分をCanvas上の座標に変換
   function getTransformedSegments(
     constellation,
     x,
     y,
     width,
-    height
+    height,
+    rotationDegrees = 0
   ) {
 
     if (
@@ -205,20 +207,53 @@
     const offsetX = x + (width - drawWidth) / 2;
     const offsetY = y + (height - drawHeight) / 2;
 
+    // 回転の中心
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+
+    // 度数法からラジアンへ変換
+    const angle = rotationDegrees * Math.PI / 180;
+
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+
+    // Canvas座標を回転させる
+    function rotatePoint(px, py) {
+
+      const dx = px - centerX;
+      const dy = py - centerY;
+
+      return {
+        x: centerX + dx * cos - dy * sin,
+        y: centerY + dx * sin + dy * cos
+      };
+    }
+
     // 各線分をCanvas座標に変換
     return constellation.segments.map(segment => {
 
       const pointA = constellation.points[segment[0]];
       const pointB = constellation.points[segment[1]];
 
+      const a = rotatePoint(
+        offsetX + (pointA.x - minX) * scale,
+        offsetY + (pointA.y - minY) * scale
+      );
+
+      const b = rotatePoint(
+        offsetX + (pointB.x - minX) * scale,
+        offsetY + (pointB.y - minY) * scale
+      );
+
       return {
-        ax: offsetX + (pointA.x - minX) * scale,
-        ay: offsetY + (pointA.y - minY) * scale,
-        bx: offsetX + (pointB.x - minX) * scale,
-        by: offsetY + (pointB.y - minY) * scale
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y
       };
     });
   }
+
 
   // 星座の形状をCanvasに描画
   function draw(ctx, constellation, x, y, width, height, options = {}) {
@@ -233,7 +268,8 @@
       x,
       y,
       width,
-      height
+      height,
+      options.rotationDegrees ?? 0
     );
 
     if (!segments || segments.length === 0) {
