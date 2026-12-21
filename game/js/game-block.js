@@ -73,6 +73,130 @@
   // ブロック一覧
   let blocks = [];
 
+  // ランダム配置用のブロック抽選リスト
+  // 通常8色・ハード2枠・不死身1枠
+  const RANDOM_BLOCK_TYPES = [
+    "normalWhite",
+    "normalOrange",
+    "normalCyan",
+    "normalGreen",
+    "normalRed",
+    "normalBlue",
+    "normalMagenta",
+    "normalYellow",
+    "hard",
+    "hard",
+    "unbreakable"
+  ];
+
+  // ブロック種類をランダムに抽選
+  function getRandomBlockType() {
+
+    const index = Math.floor(
+      Math.random() * RANDOM_BLOCK_TYPES.length
+    );
+
+    return RANDOM_BLOCK_TYPES[index];
+  }
+
+  // 不死身ブロックによって破壊可能なブロックが
+  // 閉じ込められていないか検査する
+  function hasNoTrappedBreakableBlocks(layout) {
+
+    const rows = layout.length;
+    const cols = layout[0].length;
+
+    // 到達済みマス
+    const visited = Array.from(
+      { length: rows },
+      () => Array(cols).fill(false)
+    );
+
+    const queue = [];
+
+    // 最下段の破壊可能なブロックを出発点にする
+    for (let col = 0; col < cols; col++) {
+
+      if (layout[rows - 1][col] !== "unbreakable") {
+
+        visited[rows - 1][col] = true;
+
+        queue.push({
+          row: rows - 1,
+          col
+        });
+      }
+    }
+
+    // 上下左右の移動方向
+    const directions = [
+      { row: -1, col: 0 },
+      { row: 1, col: 0 },
+      { row: 0, col: -1 },
+      { row: 0, col: 1 }
+    ];
+
+    // 幅優先探索
+    let index = 0;
+
+    while (index < queue.length) {
+
+      const current = queue[index++];
+
+      for (const direction of directions) {
+
+        const nextRow =
+          current.row + direction.row;
+
+        const nextCol =
+          current.col + direction.col;
+
+        // 配置範囲外は無視
+        if (
+          nextRow < 0 ||
+          nextRow >= rows ||
+          nextCol < 0 ||
+          nextCol >= cols
+        ) {
+          continue;
+        }
+
+        // すでに到達したマスは無視
+        if (visited[nextRow][nextCol]) {
+          continue;
+        }
+
+        // 不死身ブロックは通過できない
+        if (layout[nextRow][nextCol] === "unbreakable") {
+          continue;
+        }
+
+        visited[nextRow][nextCol] = true;
+
+        queue.push({
+          row: nextRow,
+          col: nextCol
+        });
+      }
+    }
+
+    // すべての破壊可能なブロックに到達できるか確認
+    for (let row = 0; row < rows; row++) {
+
+      for (let col = 0; col < cols; col++) {
+
+        if (
+          layout[row][col] !== "unbreakable" &&
+          !visited[row][col]
+        ) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
   // ブロックを生成する
   function createBlock(col, row, type) {
 
@@ -103,36 +227,69 @@
     };
   }
 
-  // ブロックを初期配置する
+  // ブロックをランダムに初期配置する
   function initializeBlocks() {
 
     blocks = [];
 
-    const initialBlocks = [
-      { col: 1, row: 5, type: "normalWhite" },
-      { col: 3, row: 5, type: "normalOrange" },
-      { col: 5, row: 5, type: "normalCyan" },
-      { col: 7, row: 5, type: "normalGreen" },
-      { col: 9, row: 5, type: "normalRed" },
-      { col: 11, row: 5, type: "normalBlue" },
-      { col: 13, row: 5, type: "normalMagenta" },
+    const ROWS = 15;
+    const COLS = 13;
+    const MAX_ATTEMPTS = 1000;
 
-      { col: 2, row: 7, type: "normalYellow" },
-      { col: 5, row: 7, type: "hard" },
-      { col: 8, row: 7, type: "unbreakable" }
-    ];
+    let layout = null;
 
-    initialBlocks.forEach(data => {
-      const block = createBlock(
-        data.col,
-        data.row,
-        data.type
+    // 閉じ込めが発生しない配置を抽選
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+
+      const candidate = Array.from(
+        { length: ROWS },
+        () => Array.from(
+          { length: COLS },
+          () => getRandomBlockType()
+        )
       );
 
-      if (block) {
-        blocks.push(block);
+      if (hasNoTrappedBreakableBlocks(candidate)) {
+        layout = candidate;
+        break;
       }
-    });
+    }
+
+    // 1000回で条件を満たさなければ安全な配置にする
+    if (!layout) {
+
+      console.warn(
+        "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
+      );
+
+      layout = Array.from(
+        { length: ROWS },
+        () => Array(COLS).fill("normalWhite")
+      );
+    }
+
+    // 抽選した配置を実際のブロックに変換
+    for (let row = 0; row < ROWS; row++) {
+
+      for (let col = 0; col < COLS; col++) {
+
+        const block = createBlock(
+          col + 1,
+          row + 4,
+          layout[row][col]
+        );
+
+        if (block) {
+          blocks.push(block);
+        }
+      }
+    }
+
+    console.log(
+      "ランダムブロック配置完了:",
+      blocks.length,
+      "個"
+    );
   }
 
   // 角をわずかに丸めたブロックの輪郭を描く

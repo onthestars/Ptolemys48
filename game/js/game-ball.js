@@ -135,9 +135,21 @@
 
     if (!ball || !ball.active) return;
 
+    // 法線ベクトルを正規化
+    const normalLength = Math.hypot(normalX, normalY);
+
+    if (normalLength === 0) return;
+
+    normalX /= normalLength;
+    normalY /= normalLength;
+
+    // ボールの進行方向と法線の内積
     const dot =
       ball.vx * normalX +
       ball.vy * normalY;
+
+    // すでに離れている場合は反射させない
+    if (dot >= 0) return;
 
     // 入射角と反射角が等しくなるように反射
     let vx = ball.vx - 2 * dot * normalX;
@@ -158,49 +170,67 @@
     ball.vy = vx * sin + vy * cos;
   }
 
-  // ボールの位置を更新する
-  function updateBall(ball, deltaTime) {
+
+  // ボールを指定時間だけ移動する
+  function moveBall(ball, deltaTime) {
 
     if (!ball || !ball.active) return;
 
-    // ボールを移動
     ball.x += ball.vx * deltaTime;
     ball.y += ball.vy * deltaTime;
+  }
+
+  // 外壁との衝突を判定して反射する
+  function checkWallCollision(ball) {
+
+    if (!ball || !ball.active) return;
 
     // 左右の外壁の制限位置
-    const leftLimit = GameMap.SIDE_WALL_WIDTH + ball.radius;
-    const rightLimit = GameMap.MAP_WIDTH
-      - GameMap.SIDE_WALL_WIDTH
-      - ball.radius;
+    const leftLimit =
+      GameMap.SIDE_WALL_WIDTH + ball.radius;
 
-    // 上部外壁で反射
-    const topLimit = GameMap.TOP_WALL_HEIGHT + ball.radius;
+    const rightLimit =
+      GameMap.MAP_WIDTH -
+      GameMap.SIDE_WALL_WIDTH -
+      ball.radius;
 
+    // 上部外壁の制限位置
+    const topLimit =
+      GameMap.TOP_WALL_HEIGHT + ball.radius;
+
+    // 上部外壁
     if (ball.y < topLimit) {
+
       ball.y = topLimit;
+
       reflectBall(ball, 0, 1);
       increaseSpeed(ball);
     }
 
     // 左壁
     if (ball.x < leftLimit) {
+
       ball.x = leftLimit;
+
       reflectBall(ball, 1, 0);
       increaseSpeed(ball);
     }
 
     // 右壁
     if (ball.x > rightLimit) {
+
       ball.x = rightLimit;
+
       reflectBall(ball, -1, 0);
       increaseSpeed(ball);
     }
   }
 
+
   // ボールの影を描画する
   function drawBallShadow(ctx, ball, paddle) {
 
-    if (!ball || !ball.active || !paddle) return;
+    if (!ball || !ball.active) return;
 
     ctx.save();
 
@@ -211,16 +241,6 @@
       GameMap.TOP_WALL_HEIGHT,
       GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH * 2,
       GameMap.MAP_HEIGHT - GameMap.TOP_WALL_HEIGHT
-    );
-    ctx.clip();
-
-    // 自機バーの領域を影の描画対象から除外
-    ctx.beginPath();
-    ctx.rect(
-      paddle.x - paddle.width / 2,
-      paddle.y,
-      paddle.width,
-      paddle.height
     );
     ctx.clip();
 
@@ -266,7 +286,8 @@
   window.GameBall = {
     BALL_CONFIG,
     createBall,
-    updateBall,
+    moveBall,
+    checkWallCollision,
     drawBall,
     drawBallShadow,
     increaseSpeed,

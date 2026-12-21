@@ -53,28 +53,82 @@
 
   // ROUND開始演出の表示時間（秒）
   const ROUND_INTRO_DISPLAY_TIME = 1.5;
-  // リール扉の開く時間（秒）
-  const ROULETTE_DOOR_OPEN_TIME = 0.5;
   // リールの星座切り替え間隔（秒）
   const ROULETTE_SPIN_INTERVAL = 0.12;
   const ROULETTE_STOP_INTERVAL_INCREMENT = 0.03;
   const ROULETTE_MAX_STOP_INTERVAL = 0.6;
   // リール停止後、選択された星座を表示する時間（秒）
   const ROULETTE_STOP_DISPLAY_TIME = 1.0;
+  // リールのフェードアウト・星座バーの登場時間（秒）
+  const CONSTELLATION_BAR_ENTER_TIME = 0.5;
 
-  // リール動作試験用の星座データ（仮の10星座）
-  const TEST_CONSTELLATIONS = [
-    { id: "And", name: "アンドロメダ座" },
-    { id: "Aql", name: "わし座" },
-    { id: "Aqr", name: "みずがめ座" },
-    { id: "Ara", name: "さいだん座" },
-    { id: "Ari", name: "おひつじ座" },
-    { id: "Aur", name: "ぎょしゃ座" },
-    { id: "Boo", name: "うしかい座" },
-    { id: "CMa", name: "おおいぬ座" },
-    { id: "CMi", name: "こいぬ座" },
-    { id: "Cap", name: "やぎ座" }
-  ];
+  // 抽選対象となる48星座データ
+  let CONSTELLATIONS = [];
+
+  // 星座データの読み込み状態
+  let constellationDataReady = false;
+
+  // 星座バーの最小・最大サイズ（マス単位）
+  const MIN_CONSTELLATION_BAR_SIZE = 1;
+  const MAX_CONSTELLATION_BAR_SIZE = 7;
+
+  // 48星座の角距離の最小値・最大値
+  let minConstellationAngularSize = 0;
+  let maxConstellationAngularSize = 0;
+
+  // 星座ごとのバー幅を計算
+  function calculateConstellationBarSize(constellation) {
+
+    if (
+      !constellation ||
+      !Number.isFinite(constellation.angularSize) ||
+      maxConstellationAngularSize <= minConstellationAngularSize
+    ) {
+      return MIN_CONSTELLATION_BAR_SIZE;
+    }
+
+    const ratio =
+      (constellation.angularSize - minConstellationAngularSize) /
+      (maxConstellationAngularSize - minConstellationAngularSize);
+
+    return (
+      MIN_CONSTELLATION_BAR_SIZE +
+      ratio * (
+        MAX_CONSTELLATION_BAR_SIZE -
+        MIN_CONSTELLATION_BAR_SIZE
+      )
+    );
+  }
+
+  // 48星座の読み込み
+  GameConstellationBar.load().then(data => {
+
+    if (!data || data.length !== 48) {
+      console.error("48星座の読み込みに失敗しました。");
+      return;
+    }
+
+    CONSTELLATIONS = data;
+
+    // 48星座の角距離の最小値・最大値を取得
+    const angularSizes = CONSTELLATIONS.map(
+      constellation => constellation.angularSize
+    );
+
+    minConstellationAngularSize = Math.min(...angularSizes);
+    maxConstellationAngularSize = Math.max(...angularSizes);
+
+    console.log(
+      "星座バーのサイズ範囲:",
+      minConstellationAngularSize,
+      "～",
+      maxConstellationAngularSize
+    );
+
+    constellationDataReady = true;
+
+    console.log("抽選用48星座データの準備が完了しました。");
+  });
 
   // リールの現在の選択位置（試験用：先頭のアンドロメダ座）
   let rouletteIndex = 0;
@@ -84,6 +138,8 @@
   let rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
   // リールの上下移動量（ピクセル）
   let rouletteOffsetY = 0;
+  // 抽選で選ばれた星座
+  let selectedConstellation = null;
 
   // ゲームの基本状態
   const gameState = {
@@ -95,8 +151,11 @@
     // ROUND開始演出の経過時間
     roundIntroTime: 0,
 
-    // リール扉の開閉経過時間
-    rouletteDoorTime: 0,
+    // 星座バー登場アニメーションの経過時間
+    constellationBarEnterTime: 0,
+
+    // リール停止後の星座名表示時間
+    rouletteStopDisplayTime: 0,
 
     // 時間管理
     elapsedTime: 0,
@@ -158,49 +217,356 @@
     return sameDirection ? 1 : -1;
   }
 
-  // 仮の自機バーとの衝突判定
-  function checkPaddleCollision(ball) {
+  // 自機バーを構成する星座線の座標を取得
+  function getPaddleSegments() {
 
-    if (!ball || !ball.active) return;
-
-    const paddleLeft = paddle.x - paddle.width / 2;
-    const paddleRight = paddle.x + paddle.width / 2;
-    const paddleTop = paddle.y;
-
-    // ボールがバーの上面に接触したか判定
     if (
-      ball.vy > 0 &&
-      ball.y + ball.radius >= paddleTop &&
-      ball.y - ball.radius < paddleTop &&
-      ball.x >= paddleLeft - ball.radius &&
-      ball.x <= paddleRight + ball.radius
+      !selectedConstellation ||
+      !selectedConstellation.points ||
+      selectedConstellation.points.length === 0
     ) {
+      return null;
+    }
 
-      // ボールをバーの上に戻す
-      ball.y = paddleTop - ball.radius;
+    const points = selectedConstellation.points;
 
-      // 衝突直前のボールの横方向を記録
-      const incomingVx = ball.vx;
+    const xs = points.map(point => point.x);
+    const ys = points.map(point => point.y);
 
-      // 古いバー移動速度を無効化
-      if (performance.now() - lastPaddleMoveTime > 100) {
-        paddleVelocityX = 0;
-      }
+    const sourceWidth = Math.max(...xs) - Math.min(...xs);
+    const sourceHeight = Math.max(...ys) - Math.min(...ys);
 
-      // 通常の物理法則に従って反射
-      // 最大±1度のランダム要素を加える
-      GameBall.reflectBall(ball, 0, -1);
+    if (sourceWidth <= 0 || sourceHeight <= 0) {
+      return null;
+    }
 
-      const spinDirection = applyPaddleSpin(ball, incomingVx);
+    // 描画時と同じ星座の表示サイズ
+    const drawHeight =
+      paddle.width * sourceHeight / sourceWidth;
 
-      if (spinDirection > 0) {
-        // 順スピン：15%加速
-        GameBall.increaseSpinSpeed(ball);
-      } else if (spinDirection < 0) {
-        // 逆スピン：15%減速
-        GameBall.decreaseSpinSpeed(ball);
+    // 描画時と同じ配置
+    const drawX = paddle.x - paddle.width / 2;
+
+    const drawY =
+      paddle.y + paddle.height / 2 - drawHeight / 2;
+
+    // 描画と共通の座標変換を使用
+    return GameConstellationBar.getTransformedSegments(
+      selectedConstellation,
+      drawX,
+      drawY,
+      paddle.width,
+      drawHeight
+    );
+  }
+
+  // 点から線分上の最も近い点を取得
+  function getClosestPointOnSegment(px, py, segment) {
+
+    const dx = segment.bx - segment.ax;
+    const dy = segment.by - segment.ay;
+
+    const lengthSquared = dx * dx + dy * dy;
+
+    if (lengthSquared === 0) {
+      return {
+        x: segment.ax,
+        y: segment.ay
+      };
+    }
+
+    // 線分上の位置を0～1の範囲で計算
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        (
+          (px - segment.ax) * dx +
+          (py - segment.ay) * dy
+        ) / lengthSquared
+      )
+    );
+
+    return {
+      x: segment.ax + dx * t,
+      y: segment.ay + dy * t
+    };
+  }
+
+  // 移動するボールと星座線分の衝突を検出
+  function getSweptCircleSegmentCollision(
+    previousX,
+    previousY,
+    ball,
+    segment
+  ) {
+
+    const dx = ball.x - previousX;
+    const dy = ball.y - previousY;
+
+    // ボールの半径に星座線の太さを加える
+    const radius = ball.radius + 1;
+
+    const candidates = [];
+
+    // 衝突候補を登録
+    function addCandidate(t, normalX, normalY) {
+
+      if (t < 0 || t > 1) return;
+
+      // ボールが線から離れていく場合は除外
+      const approachSpeed =
+        dx * normalX + dy * normalY;
+
+      if (approachSpeed >= -0.000001) return;
+
+      candidates.push({
+        t,
+        normalX,
+        normalY
+      });
+    }
+
+    const segmentX = segment.bx - segment.ax;
+    const segmentY = segment.by - segment.ay;
+
+    const segmentLength = Math.hypot(
+      segmentX,
+      segmentY
+    );
+
+    if (segmentLength === 0) return null;
+
+    // 線分の接線方向と法線方向
+    const tangentX = segmentX / segmentLength;
+    const tangentY = segmentY / segmentLength;
+
+    const normalX = -tangentY;
+    const normalY = tangentX;
+
+    // ボールの移動前後の線分からの距離
+    const startDistance =
+      (previousX - segment.ax) * normalX +
+      (previousY - segment.ay) * normalY;
+
+    const endDistance =
+      (ball.x - segment.ax) * normalX +
+      (ball.y - segment.ay) * normalY;
+
+    const distanceChange =
+      endDistance - startDistance;
+
+    // 線分の中央部分との衝突判定
+    if (Math.abs(distanceChange) > 0.000001) {
+
+      for (const side of [-1, 1]) {
+
+        const targetDistance = side * radius;
+
+        const t =
+          (targetDistance - startDistance) /
+          distanceChange;
+
+        if (t < 0 || t > 1) continue;
+
+        const collisionX = previousX + dx * t;
+        const collisionY = previousY + dy * t;
+
+        // 衝突位置が線分の範囲内か確認
+        const projection =
+          (collisionX - segment.ax) * tangentX +
+          (collisionY - segment.ay) * tangentY;
+
+        if (
+          projection >= 0 &&
+          projection <= segmentLength
+        ) {
+          addCandidate(
+            t,
+            normalX * side,
+            normalY * side
+          );
+        }
       }
     }
+
+    // 移動開始時点ですでに線分に接触している場合
+    const startProjection =
+      (previousX - segment.ax) * tangentX +
+      (previousY - segment.ay) * tangentY;
+
+    if (
+      Math.abs(startDistance) <= radius &&
+      startProjection >= 0 &&
+      startProjection <= segmentLength
+    ) {
+
+      const side =
+        startDistance >= 0 ? 1 : -1;
+
+      addCandidate(
+        0,
+        normalX * side,
+        normalY * side
+      );
+    }
+
+    // 線分の両端との衝突判定
+    const endpoints = [
+      { x: segment.ax, y: segment.ay },
+      { x: segment.bx, y: segment.by }
+    ];
+
+    const movementLengthSquared = dx * dx + dy * dy;
+
+    if (movementLengthSquared > 0) {
+
+      for (const endpoint of endpoints) {
+
+        const mx = previousX - endpoint.x;
+        const my = previousY - endpoint.y;
+
+        const a = movementLengthSquared;
+        const b = 2 * (mx * dx + my * dy);
+        const c = mx * mx + my * my - radius * radius;
+
+        // 移動開始時点ですでに端点と重なっている場合
+        if (c <= 0) {
+
+          const distance = Math.hypot(mx, my);
+
+          let nx;
+          let ny;
+
+          if (distance > 0.000001) {
+            nx = mx / distance;
+            ny = my / distance;
+          } else {
+            // 中心が端点と完全に一致する場合
+            const movementLength = Math.sqrt(a);
+
+            nx = -dx / movementLength;
+            ny = -dy / movementLength;
+          }
+
+          addCandidate(0, nx, ny);
+          continue;
+        }
+
+        // 移動中に端点へ接触する場合
+        const discriminant = b * b - 4 * a * c;
+
+        if (discriminant < 0) continue;
+
+        const t =
+          (-b - Math.sqrt(discriminant)) / (2 * a);
+
+        if (t < 0 || t > 1) continue;
+
+        const collisionX = previousX + dx * t;
+        const collisionY = previousY + dy * t;
+
+        const nx = collisionX - endpoint.x;
+        const ny = collisionY - endpoint.y;
+
+        const length = Math.hypot(nx, ny);
+
+        if (length === 0) continue;
+
+        addCandidate(
+          t,
+          nx / length,
+          ny / length
+        );
+      }
+    }
+
+    // 衝突候補がなければnullを返す
+    if (candidates.length === 0) {
+      return null;
+    }
+
+    // 最も早く発生した衝突を返す
+    candidates.sort((a, b) => a.t - b.t);
+
+    return candidates[0];
+  }
+
+  // 星座線との衝突判定
+  function checkPaddleCollision(
+    ball,
+    previousX,
+    previousY
+  ) {
+
+    if (
+      !ball ||
+      !ball.active ||
+      !selectedConstellation
+    ) {
+      return;
+    }
+
+    // 星座を構成する線分を取得
+    const segments = getPaddleSegments();
+
+    if (!segments || segments.length === 0) {
+      return;
+    }
+
+    let earliestCollision = null;
+
+    // すべての星座線分について衝突を調べる
+    for (const segment of segments) {
+
+      const collision =
+        getSweptCircleSegmentCollision(
+          previousX,
+          previousY,
+          ball,
+          segment
+        );
+
+      if (!collision) continue;
+
+      // 最も早い衝突を記録
+      if (
+        !earliestCollision ||
+        collision.t < earliestCollision.t
+      ) {
+        earliestCollision = collision;
+      }
+    }
+
+    if (!earliestCollision) {
+      return;
+    }
+
+    // 衝突が発生した位置までボールを戻す
+    const dx = ball.x - previousX;
+    const dy = ball.y - previousY;
+
+    ball.x =
+      previousX + dx * earliestCollision.t;
+
+    ball.y =
+      previousY + dy * earliestCollision.t;
+
+    // 星座線からボールを少し離す
+    const separation = ball.radius + 1.1;
+
+    ball.x +=
+      earliestCollision.normalX * separation;
+
+    ball.y +=
+      earliestCollision.normalY * separation;
+
+    // 星座線の法線方向に反射
+    GameBall.reflectBall(
+      ball,
+      earliestCollision.normalX,
+      earliestCollision.normalY
+    );
   }
 
   // ブロックとの衝突判定
@@ -326,19 +692,55 @@
   function updateGame(deltaTime) {
 
     // ゲーム中だけボールを更新
-    if (gameState.phase !== "playing") {
+    if (
+      gameState.phase !== "playing" ||
+      !ball ||
+      !ball.active
+    ) {
       return;
     }
 
-    // ボールの移動
-    GameBall.updateBall(ball, deltaTime);
+    // 1ステップあたりの最大移動距離
+    const MAX_STEP_DISTANCE = 4;
 
-    // ブロックとの衝突判定
-    checkBlockCollision(ball);
+    // このフレームで必要な分割数
+    const movementDistance =
+      ball.speed * deltaTime;
 
-    // 仮の自機バーとの衝突判定
-    checkPaddleCollision(ball);
+    const stepCount = Math.max(
+      1,
+      Math.ceil(movementDistance / MAX_STEP_DISTANCE)
+    );
 
+    // 1ステップあたりの時間
+    const stepDeltaTime =
+      deltaTime / stepCount;
+
+    // 小さなステップに分けて更新
+    for (let i = 0; i < stepCount; i++) {
+
+      if (!ball.active) break;
+
+      // 移動前の座標を保存
+      const previousBallX = ball.x;
+      const previousBallY = ball.y;
+
+      // ボールを移動
+      GameBall.moveBall(ball, stepDeltaTime);
+
+      // 外壁との衝突を判定
+      GameBall.checkWallCollision(ball);
+
+      // ブロックとの衝突判定
+      checkBlockCollision(ball);
+
+      // 自機バーとの衝突判定
+      checkPaddleCollision(
+        ball,
+        previousBallX,
+        previousBallY
+      );
+    }
   }
 
   // ゲームの描画処理
@@ -353,76 +755,49 @@
     // ボールの影を描画（外壁・自機バーを除外）
     GameBall.drawBallShadow(ctx, ball, paddle);
 
-    // 仮の自機バーを描画
-    ctx.fillStyle = "#D4AF37";
-    ctx.fillRect(
-      paddle.x - paddle.width / 2,
-      paddle.y,
-      paddle.width,
-      paddle.height
-    );
+    // 星座線そのものを自機バーとして描画
+    if (
+      selectedConstellation &&
+      selectedConstellation.points.length > 0
+    ) {
 
-    ctx.strokeStyle = "#F5D98B";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(
-      paddle.x - paddle.width / 2,
-      paddle.y,
-      paddle.width,
-      paddle.height
-    );
+      const points = selectedConstellation.points;
+
+      const xs = points.map(point => point.x);
+      const ys = points.map(point => point.y);
+
+      const sourceWidth = Math.max(...xs) - Math.min(...xs);
+      const sourceHeight = Math.max(...ys) - Math.min(...ys);
+
+      if (sourceWidth > 0 && sourceHeight > 0) {
+
+        // 星座の縦横比を維持して高さを計算
+        const drawHeight =
+          paddle.width * sourceHeight / sourceWidth;
+
+        // バーの中心を従来の位置に合わせる
+        const drawX = paddle.x - paddle.width / 2;
+        const drawY =
+          paddle.y + paddle.height / 2 - drawHeight / 2;
+
+        // 星座線を赤紫で描画
+        GameConstellationBar.draw(
+          ctx,
+          selectedConstellation,
+          drawX,
+          drawY,
+          paddle.width,
+          drawHeight,
+          {
+            strokeStyle: "rgb(255, 60, 200)",
+            lineWidth: 2
+          }
+        );
+      }
+    }
 
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
-
-    // リール扉の描画
-    if (gameState.phase === "roulette-door-opening") {
-
-      // リール表示範囲 D20:L25
-      const doorAreaLeft = GameMap.getCellRect(3, 20);
-      const doorAreaRight = GameMap.getCellRect(11, 25);
-
-      const areaX = doorAreaLeft.x;
-      const areaY = doorAreaLeft.y;
-      const areaWidth =
-        doorAreaRight.x + doorAreaRight.width - areaX;
-      const areaHeight =
-        doorAreaRight.y + doorAreaRight.height - areaY;
-
-      const centerX = areaX + areaWidth / 2;
-      const halfWidth = areaWidth / 2;
-
-      // 開く進行度（0～1）
-      const progress = Math.min(
-        gameState.rouletteDoorTime / ROULETTE_DOOR_OPEN_TIME,
-        1
-      );
-
-      // 扉の描画範囲をリール窓内に制限
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(areaX, areaY, areaWidth, areaHeight);
-      ctx.clip();
-
-      ctx.fillStyle = "#050914";
-
-      // 左の扉
-      ctx.fillRect(
-        areaX - halfWidth * progress,
-        areaY,
-        halfWidth,
-        areaHeight
-      );
-
-      // 右の扉
-      ctx.fillRect(
-        centerX + halfWidth * progress,
-        areaY,
-        halfWidth,
-        areaHeight
-      );
-
-      ctx.restore();
-    }
 
     // リールの3段表示（上から下へ移動）
     if (
@@ -446,33 +821,33 @@
 
       // 前後2つずつの星座を循環して取得
       const upper2Index =
-        (rouletteIndex + 2) % TEST_CONSTELLATIONS.length;
+        (rouletteIndex + 2) % CONSTELLATIONS.length;
 
       const upper1Index =
-        (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+        (rouletteIndex + 1) % CONSTELLATIONS.length;
 
       const lower1Index =
-        (rouletteIndex - 1 + TEST_CONSTELLATIONS.length) %
-        TEST_CONSTELLATIONS.length;
+        (rouletteIndex - 1 + CONSTELLATIONS.length) %
+        CONSTELLATIONS.length;
 
       const lower2Index =
-        (rouletteIndex - 2 + TEST_CONSTELLATIONS.length) %
-        TEST_CONSTELLATIONS.length;
+        (rouletteIndex - 2 + CONSTELLATIONS.length) %
+        CONSTELLATIONS.length;
 
       const upper2Constellation =
-        TEST_CONSTELLATIONS[upper2Index];
+        CONSTELLATIONS[upper2Index];
 
       const upper1Constellation =
-        TEST_CONSTELLATIONS[upper1Index];
+        CONSTELLATIONS[upper1Index];
 
       const currentConstellation =
-        TEST_CONSTELLATIONS[rouletteIndex];
+        CONSTELLATIONS[rouletteIndex];
 
       const lower1Constellation =
-        TEST_CONSTELLATIONS[lower1Index];
+        CONSTELLATIONS[lower1Index];
 
       const lower2Constellation =
-        TEST_CONSTELLATIONS[lower2Index];
+        CONSTELLATIONS[lower2Index];
 
       ctx.save();
 
@@ -555,10 +930,7 @@
     }
 
     // ROUND開始表示
-    if (
-      gameState.phase === "round-intro" ||
-      gameState.phase === "roulette-door-opening"
-    ) {
+    if (gameState.phase === "round-intro") {
 
       const areaLeft = GameMap.getCellRect(1, 19);
       const areaRight = GameMap.getCellRect(13, 27);
@@ -626,17 +998,6 @@
       }
     }
 
-    // リール扉の開閉時間を管理
-    if (gameState.phase === "roulette-door-opening") {
-
-      gameState.rouletteDoorTime += deltaTime;
-
-      // 扉が開き終わったらリール操作待ちへ
-      if (gameState.rouletteDoorTime >= ROULETTE_DOOR_OPEN_TIME) {
-        gameState.phase = "roulette-ready";
-      }
-    }
-
     // リール回転中の星座切り替え・減速
     if (gameState.phase === "roulette-spinning") {
 
@@ -650,7 +1011,7 @@
         rouletteOffsetY -= 48;
 
         rouletteIndex =
-          (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+          (rouletteIndex + 1) % CONSTELLATIONS.length;
 
         // 停止指示が出ていたら徐々に減速
         if (rouletteStopping) {
@@ -667,9 +1028,55 @@
             rouletteStopping = false;
             gameState.phase = "roulette-stopped";
             rouletteOffsetY = 0;
+
+            // 抽選で選ばれた星座を保存
+            selectedConstellation = CONSTELLATIONS[rouletteIndex];
+
+            // 星座の角距離からバー幅を計算
+            const barSize =
+              calculateConstellationBarSize(selectedConstellation);
+
+            // バー幅をマス単位からピクセル単位に変換
+            paddle.width = GameMap.CELL_WIDTH * barSize;
+
+            // 停止後の表示時間を初期化
+            gameState.rouletteStopDisplayTime = 0;
+
             break;
           }
         }
+      }
+    }
+
+    // リール停止後の星座名表示時間を管理
+    if (gameState.phase === "roulette-stopped") {
+
+      gameState.rouletteStopDisplayTime += deltaTime;
+
+      // 1秒経過したら星座バー登場演出へ
+      if (
+        gameState.rouletteStopDisplayTime >=
+        ROULETTE_STOP_DISPLAY_TIME
+      ) {
+        gameState.constellationBarEnterTime = 0;
+        gameState.phase = "constellation-bar-entering";
+      }
+    }
+
+    // リールのフェードアウトと星座バーの登場時間を管理
+    if (gameState.phase === "constellation-bar-entering") {
+
+      gameState.constellationBarEnterTime += deltaTime;
+
+      // 登場演出の完了
+      if (
+        gameState.constellationBarEnterTime >=
+        CONSTELLATION_BAR_ENTER_TIME
+      ) {
+        gameState.constellationBarEnterTime =
+          CONSTELLATION_BAR_ENTER_TIME;
+
+        gameState.phase = "constellation-bar-ready";
       }
     }
 
@@ -814,6 +1221,10 @@
   if (shotButton) {
     shotButton.addEventListener("click", () => {
       if (gameState.phase === "ready") {
+        // 48星座の読み込みが完了するまで開始しない
+        if (!constellationDataReady) {
+          return;
+        }
         gameState.roundIntroTime = 0;
         gameState.phase = "round-intro";
         return;
@@ -829,6 +1240,18 @@
 
       if (gameState.phase === "roulette-spinning") {
         rouletteStopping = true;
+      }
+
+      // 星座バー登場後、ボールを発射
+      if (gameState.phase === "constellation-bar-ready") {
+
+        // バーの移動速度を初期化
+        paddleVelocityX = 0;
+
+        // ゲーム開始
+        gameState.phase = "playing";
+
+        return;
       }
     });
   }
