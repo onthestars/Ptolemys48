@@ -1,0 +1,556 @@
+<!-- game/tools/generate-constellation-bars.html -->
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星座バー生成ツール</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 30px 20px;
+      background: #080D1A;
+      color: #eee;
+      font-family: Meiryo, sans-serif;
+      line-height: 1.7;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px;
+      background: rgba(6, 7, 64, .9);
+      border: 1px solid #30365a;
+      border-radius: 10px;
+    }
+
+    h1 {
+      margin-top: 0;
+      color: #e8d28b;
+      font-size: 21px;
+    }
+
+    button {
+      margin-top: 18px;
+      padding: 12px 22px;
+      color: #fff;
+      background: #35436b;
+      border: 1px solid #7888b5;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+
+    #log {
+      margin-top: 22px;
+      padding: 14px;
+      min-height: 100px;
+      background: #050914;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>星座バー生成ツール</h1>
+
+    <p>
+      星座線データと恒星座標データから、
+      プトレマイオス48星座のバー形状を生成します。
+    </p>
+
+    <p>
+      生成が完了すると、
+      constellation-bars.json がダウンロードされます。
+    </p>
+
+    <button id="generate-button">
+      星座バーを生成する
+    </button>
+
+    <div id="log">待機中です。</div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STAR_DATA_URL =
+      "../../star-chart/data/stars-hyg-v42.json";
+
+    const LINE_DATA_URL =
+      "../../star-chart/data/constellation-lines.json";
+
+    // プトレマイオス48星座
+    const CONSTELLATIONS = [
+      ["And", "アンドロメダ座"],
+      ["Aqr", "みずがめ座"],
+      ["Aql", "わし座"],
+      ["Ara", "さいだん座"],
+      ["Ari", "おひつじ座"],
+      ["Aur", "ぎょしゃ座"],
+      ["Boo", "うしかい座"],
+      ["Cnc", "かに座"],
+      ["CMa", "おおいぬ座"],
+      ["CMi", "こいぬ座"],
+      ["Cap", "やぎ座"],
+      ["Cas", "カシオペヤ座"],
+      ["Cen", "ケンタウルス座"],
+      ["Cep", "ケフェウス座"],
+      ["Cet", "くじら座"],
+      ["CrA", "みなみのかんむり座"],
+      ["CrB", "かんむり座"],
+      ["Crv", "からす座"],
+      ["Crt", "コップ座"],
+      ["Cyg", "はくちょう座"],
+      ["Del", "いるか座"],
+      ["Dra", "りゅう座"],
+      ["Equ", "こうま座"],
+      ["Eri", "エリダヌス座"],
+      ["Gem", "ふたご座"],
+      ["Her", "ヘルクレス座"],
+      ["Hya", "うみへび座"],
+      ["Leo", "しし座"],
+      ["Lep", "うさぎ座"],
+      ["Lib", "てんびん座"],
+      ["Lup", "おおかみ座"],
+      ["Lyr", "こと座"],
+      ["Oph", "へびつかい座"],
+      ["Ori", "オリオン座"],
+      ["Peg", "ペガスス座"],
+      ["Per", "ペルセウス座"],
+      ["Psc", "うお座"],
+      ["PsA", "みなみのうお座"],
+      ["Sge", "や座"],
+      ["Sgr", "いて座"],
+      ["Sco", "さそり座"],
+      ["Ser", "へび座"],
+      ["Tau", "おうし座"],
+      ["Tri", "さんかく座"],
+      ["UMa", "おおぐま座"],
+      ["UMi", "こぐま座"],
+      ["Vir", "おとめ座"],
+      ["Arg", "アルゴ座"]
+    ];
+
+    // アルゴ座は3星座を統合する
+    const SOURCE_IDS = {
+      Arg: ["Car", "Pup", "Vel"]
+    };
+
+    const logElement = document.getElementById("log");
+    const button = document.getElementById("generate-button");
+
+    function log(message) {
+      logElement.textContent += "\n" + message;
+    }
+
+    function normalize(vector) {
+      const length = Math.hypot(
+        vector.x,
+        vector.y,
+        vector.z
+      );
+
+      if (length === 0) {
+        throw new Error("方向ベクトルを正規化できません。");
+      }
+
+      return {
+        x: vector.x / length,
+        y: vector.y / length,
+        z: vector.z / length
+      };
+    }
+
+    function dot(a, b) {
+      return (
+        a.x * b.x +
+        a.y * b.y +
+        a.z * b.z
+      );
+    }
+
+    // 赤経・赤緯を三次元方向ベクトルに変換
+    function starToVector(star) {
+      const ra = star.ra * Math.PI / 180;
+      const dec = star.dec * Math.PI / 180;
+
+      return {
+        x: Math.cos(dec) * Math.cos(ra),
+        y: Math.cos(dec) * Math.sin(ra),
+        z: Math.sin(dec)
+      };
+    }
+
+    // 星座中心を求める
+    function calculateCenter(stars) {
+      let sum = { x: 0, y: 0, z: 0 };
+
+      for (const star of stars) {
+        const v = starToVector(star);
+
+        sum.x += v.x;
+        sum.y += v.y;
+        sum.z += v.z;
+      }
+
+      return normalize(sum);
+    }
+
+    // 星座を構成する恒星の最大角距離を計算（度）
+    function calculateAngularSize(stars) {
+
+      const vectors = stars.map(starToVector);
+
+      let maxAngle = 0;
+
+      for (let i = 0; i < vectors.length; i++) {
+        for (let j = i + 1; j < vectors.length; j++) {
+
+          const cosine = Math.max(
+            -1,
+            Math.min(1, dot(vectors[i], vectors[j]))
+          );
+
+          const angle = Math.acos(cosine);
+
+          maxAngle = Math.max(maxAngle, angle);
+        }
+      }
+
+      return Number(
+        (maxAngle * 180 / Math.PI).toFixed(4)
+      );
+    }
+
+    // 星座中心を基準としたステレオ投影
+    function projectStars(stars) {
+      const vectors = stars.map(star => ({
+        id: star.id,
+        vector: starToVector(star)
+      }));
+
+      const center = calculateCenter(stars);
+
+      // 中心方向から東・北の基底を作る
+      const centerRA = Math.atan2(center.y, center.x);
+      const centerDec = Math.asin(center.z);
+
+      const east = {
+        x: -Math.sin(centerRA),
+        y: Math.cos(centerRA),
+        z: 0
+      };
+
+      const north = {
+        x: -Math.sin(centerDec) * Math.cos(centerRA),
+        y: -Math.sin(centerDec) * Math.sin(centerRA),
+        z: Math.cos(centerDec)
+      };
+
+      const projected = vectors.map(item => {
+        const denominator =
+          1 + dot(item.vector, center);
+
+        if (denominator <= 0.000001) {
+          throw new Error(
+            "投影範囲外の恒星があります: " + item.id
+          );
+        }
+
+        return {
+          id: item.id,
+          x: dot(item.vector, east) / denominator,
+          y: dot(item.vector, north) / denominator
+        };
+      });
+
+      // 縦横比を維持して0～1の範囲に収める
+      const minX = Math.min(...projected.map(p => p.x));
+      const maxX = Math.max(...projected.map(p => p.x));
+      const minY = Math.min(...projected.map(p => p.y));
+      const maxY = Math.max(...projected.map(p => p.y));
+
+      const width = maxX - minX;
+      const height = maxY - minY;
+
+      const scale = Math.max(width, height, 0.000001);
+
+      const offsetX = (1 - width / scale) / 2;
+      const offsetY = (1 - height / scale) / 2;
+
+      return projected.map(p => ({
+        id: p.id,
+        x: Number(
+          (offsetX + (p.x - minX) / scale).toFixed(6)
+        ),
+        y: Number(
+          (offsetY + (p.y - minY) / scale).toFixed(6)
+        )
+      }));
+    }
+
+    // 星座の線分を取得
+    function collectSegments(constellation, lineData) {
+      const sourceIds =
+        SOURCE_IDS[constellation.id] || [constellation.id];
+
+      const segments = [];
+
+      for (const sourceId of sourceIds) {
+        const source = lineData.find(
+          item => item.id === sourceId
+        );
+
+        if (!source) {
+          log("警告: 星座線データがありません: " + sourceId);
+          continue;
+        }
+
+        if (!Array.isArray(source.segments)) {
+          log("警告: 線分データが不正です: " + sourceId);
+          continue;
+        }
+
+        for (const segment of source.segments) {
+          if (
+            !Array.isArray(segment) ||
+            segment.length !== 2
+          ) {
+            log("警告: 不正な線分を除外: " + sourceId);
+            continue;
+          }
+
+          segments.push(segment);
+        }
+      }
+
+      return segments;
+    }
+
+    // 星座1つ分のデータを生成
+    function buildConstellation(
+      constellation,
+      starById,
+      lineData
+    ) {
+      const rawSegments =
+        collectSegments(constellation, lineData);
+
+      const points = [];
+      const segments = [];
+      const pointIndexById = new Map();
+
+      let missingStars = 0;
+
+      for (const rawSegment of rawSegments) {
+        const [idA, idB] = rawSegment;
+
+        const starA = starById.get(idA);
+        const starB = starById.get(idB);
+
+        if (!starA || !starB) {
+          missingStars++;
+
+          log(
+            "警告: " + constellation.name +
+            " の線分を除外しました (" +
+            (!starA ? idA : "") +
+            (!starB ? " " + idB : "") +
+            ")"
+          );
+
+          continue;
+        }
+
+        function getPointIndex(star) {
+          if (pointIndexById.has(star.id)) {
+            return pointIndexById.get(star.id);
+          }
+
+          const index = points.length;
+
+          points.push(star);
+          pointIndexById.set(star.id, index);
+
+          return index;
+        }
+
+        const indexA = getPointIndex(starA);
+        const indexB = getPointIndex(starB);
+
+        segments.push([indexA, indexB]);
+      }
+
+      if (segments.length === 0) {
+        throw new Error(
+          constellation.name + " の有効な線分がありません。"
+        );
+      }
+
+      const projected = projectStars(points);
+
+      // 星座を構成する恒星の最大角距離
+      const angularSize = calculateAngularSize(points);
+
+      return {
+        id: constellation.id,
+        name: constellation.name,
+        angularSize,
+
+        points: projected.map(p => ({
+          x: p.x,
+          y: p.y
+        })),
+
+        segments,
+
+        sourceStarIds: projected.map(p => p.id),
+
+        missingSegmentCount: missingStars
+      };
+    }
+
+    // JSONをダウンロード
+    function downloadJSON(data) {
+      const json = JSON.stringify(data, null, 2);
+
+      const blob = new Blob(
+        [json],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "constellation-bars.json";
+
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+
+      URL.revokeObjectURL(url);
+    }
+
+    async function generate() {
+      button.disabled = true;
+      logElement.textContent = "データを読み込んでいます。";
+
+      try {
+        if (CONSTELLATIONS.length !== 48) {
+          throw new Error(
+            "星座リストが48個ではありません: " +
+            CONSTELLATIONS.length
+          );
+        }
+
+        const [starResponse, lineResponse] =
+          await Promise.all([
+            fetch(STAR_DATA_URL),
+            fetch(LINE_DATA_URL)
+          ]);
+
+        if (!starResponse.ok) {
+          throw new Error(
+            "恒星データを読み込めません: " +
+            starResponse.status
+          );
+        }
+
+        if (!lineResponse.ok) {
+          throw new Error(
+            "星座線データを読み込めません: " +
+            lineResponse.status
+          );
+        }
+
+        const [stars, lineData] = await Promise.all([
+          starResponse.json(),
+          lineResponse.json()
+        ]);
+
+        if (!Array.isArray(stars)) {
+          throw new Error("恒星データの形式が不正です。");
+        }
+
+        if (!Array.isArray(lineData.constellations)) {
+          throw new Error("星座線データの形式が不正です。");
+        }
+
+        log("恒星データ: " + stars.length + " 個");
+        log("星座線データ: " +
+          lineData.constellations.length + " 星座");
+
+        const starById = new Map(
+          stars.map(star => [star.id, star])
+        );
+
+        const result = [];
+
+        for (const [id, name] of CONSTELLATIONS) {
+          log("生成中: " + name);
+
+          const constellation = {
+            id,
+            name
+          };
+
+          const generated = buildConstellation(
+            constellation,
+            starById,
+            lineData.constellations
+          );
+
+          result.push(generated);
+
+          log(
+            "  星: " + generated.points.length +
+            " 個 / 線分: " + generated.segments.length +
+            " 本"
+          );
+        }
+
+        const output = {
+          version: 1,
+          projection: "stereographic",
+          coordinateRange: [0, 1],
+          constellationCount: result.length,
+          constellations: result
+        };
+
+        downloadJSON(output);
+
+        log("");
+        log("生成完了！");
+        log("星座数: " + result.length);
+        log("constellation-bars.json をダウンロードしました。");
+        log("内容を確認してから game/data/ に配置してください。");
+
+      } catch (error) {
+        log("");
+        log("エラーが発生しました。");
+        log(error.message);
+        console.error(error);
+
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    button.addEventListener("click", generate);
+  </script>
+</body>
+
+</html>
