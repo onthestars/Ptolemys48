@@ -5285,7 +5285,6 @@
 
             const textWidth = ctx.measureText(asterism.name).width;
 
-
             // 重なり回避をせず、本来の位置に表示
             let selectedLabelX = labelX;
             let selectedLabelY = labelY;
