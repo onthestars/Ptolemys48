@@ -1,0 +1,93 @@
+<!-- game/index.html -->
+
+<!doctype html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+  <title>ブロック崩しゲーム | トレミーズ48</title>
+
+  <!-- ゲーム専用CSS -->
+  <link rel="stylesheet" href="css/game.css">
+</head>
+
+<body>
+
+  <!-- ゲーム画面全体 -->
+  <main id="game-container">
+
+    <!-- 上部操作エリア -->
+    <header id="game-header">
+      <div id="game-header-info">
+        <img src="../image/common/btn-breakout-game.png" id="game-header-icon" alt="ゲームコーナー" />
+        <span id="game-header-title">ブロック崩しゲーム - 開発中</span>
+      </div>
+
+      <button id="game-close-button" type="button" aria-label="閉じる">
+        ✕
+      </button>
+    </header>
+
+    <!-- ハイスコア表示エリア -->
+    <div id="game-high-score">
+      <span id="high-score-label">HIGH SCORE</span>
+      <span id="high-score-value">000000</span>
+    </div>
+
+    <!-- ゲーム表示エリア -->
+    <section id="game-stage">
+      <canvas id="game-canvas" width="600" height="1200">
+        お使いのブラウザはCanvasに対応していません。
+      </canvas>
+    </section>
+
+    <!-- 下部操作パネル -->
+    <section id="game-controls">
+
+      <!-- 星座バー移動スライダー -->
+      <div id="paddle-control">
+        <div id="paddle-control-track">
+          <div id="paddle-control-thumb"></div>
+        </div>
+      </div>
+
+      <!-- 回転・ショット操作 -->
+      <div id="game-action-buttons">
+        <button id="rotate-left-button" type="button" aria-label="左回転"></button>
+
+        <button id="shot-button" type="button" aria-label="ショット"></button>
+
+        <button id="rotate-right-button" type="button" aria-label="右回転"></button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ゲームマップ -->
+  <script src="js/game-map.js"></script>
+
+  <!-- ブロックの配置・耐久力・破壊状態・描画 -->
+  <script src="js/game-block.js"></script>
+
+  <!-- ゲーム設定 -->
+  <script src="js/game-config.js"></script>
+
+  <!-- ボール管理 -->
+  <script src="js/game-ball.js"></script>
+
+  <!-- ゲーム初期化 -->
+  <script src="js/game-main.js"></script>
+
+  <!-- ゲームパネルを閉じる処理 -->
+  <script>
+    document.getElementById("game-close-button").addEventListener("click", () => {
+      window.location.href = "../index.html";
+    });
+  </script>
+
+</body>
+
+</html>
