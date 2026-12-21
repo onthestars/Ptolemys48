@@ -1318,8 +1318,15 @@
         if (!constellationDataReady) {
           return;
         }
+
+        // ミス後はボールをH20中央に再配置
+        if (!ball || !ball.active) {
+          ball = createLaunchBall();
+        }
+
         gameState.roundIntroTime = 0;
         gameState.phase = "round-intro";
+        renderGame();
         return;
       }
 
