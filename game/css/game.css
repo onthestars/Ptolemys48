@@ -410,3 +410,12 @@ body {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* PWA画面高さの診断用 */
+#game-container {
+  outline: 2px solid red;
+}
+
+#game-controls {
+  outline: 2px solid lime;
+}
