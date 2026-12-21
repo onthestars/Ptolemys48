@@ -484,6 +484,29 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
+      // 星座名の間の区切り線
+      ctx.save();
+
+      const lineWidths = [1, 2, 2, 1];
+      const lineOpacities = [0.15, 0.30, 0.30, 0.15];
+
+      for (let i = 0; i < 4; i++) {
+        const lineY =
+          centerY - 72 + i * 48 + rouletteOffsetY;
+
+        ctx.strokeStyle =
+          `rgba(255, 255, 255, ${lineOpacities[i]})`;
+
+        ctx.lineWidth = lineWidths[i];
+
+        ctx.beginPath();
+        ctx.moveTo(centerX - 300, lineY);
+        ctx.lineTo(centerX + 300, lineY);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
       // 最上段：2つ前の星座
       ctx.font = '22px "DotGothic16"';
       ctx.fillStyle = "rgba(255, 255, 255, 0.30)";
