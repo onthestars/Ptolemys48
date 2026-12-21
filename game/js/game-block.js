@@ -360,16 +360,6 @@
         drawBlockFlash(ctx, block);
       }
 
-      // ブロック名
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "10px Meiryo";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        block.label,
-        block.x + block.width / 2,
-        block.y + block.height / 2
-      );
     });
   }
 
