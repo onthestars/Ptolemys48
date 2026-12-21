@@ -88,6 +88,20 @@
     });
   </script>
 
+  <script>
+    window.addEventListener("load", () => {
+      const container = document.getElementById("game-container");
+      const controls = document.getElementById("game-controls");
+
+      alert(
+        "画面高さ: " + window.innerHeight + "px\n" +
+        "ゲーム全体: " + container.getBoundingClientRect().height + "px\n" +
+        "操作パネル上端: " + controls.getBoundingClientRect().top + "px\n" +
+        "操作パネル下端: " + controls.getBoundingClientRect().bottom + "px"
+      );
+    });
+  </script>
+
 </body>
 
 </html>
