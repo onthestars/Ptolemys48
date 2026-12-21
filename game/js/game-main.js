@@ -59,6 +59,8 @@
   const ROULETTE_SPIN_INTERVAL = 0.12;
   const ROULETTE_STOP_INTERVAL_INCREMENT = 0.03;
   const ROULETTE_MAX_STOP_INTERVAL = 0.6;
+  // リール停止後、選択された星座を表示する時間（秒）
+  const ROULETTE_STOP_DISPLAY_TIME = 1.0;
 
   // リール動作試験用の星座データ（仮の10星座）
   const TEST_CONSTELLATIONS = [
@@ -80,6 +82,8 @@
   let rouletteSpinTime = 0;
   let rouletteStopping = false;
   let rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
+  // リールの上下移動量（ピクセル）
+  let rouletteOffsetY = 0;
 
   // ゲームの基本状態
   const gameState = {
@@ -373,9 +377,9 @@
     // リール扉の描画
     if (gameState.phase === "roulette-door-opening") {
 
-      // リール表示範囲 E20:K22
-      const doorAreaLeft = GameMap.getCellRect(4, 20);
-      const doorAreaRight = GameMap.getCellRect(10, 22);
+      // リール表示範囲 D20:L25
+      const doorAreaLeft = GameMap.getCellRect(3, 20);
+      const doorAreaRight = GameMap.getCellRect(11, 25);
 
       const areaX = doorAreaLeft.x;
       const areaY = doorAreaLeft.y;
@@ -420,17 +424,16 @@
       ctx.restore();
     }
 
-    // リールの3段表示（静止状態）
+    // リールの3段表示（上から下へ移動）
     if (
       gameState.phase === "roulette-ready" ||
       gameState.phase === "roulette-spinning" ||
       gameState.phase === "roulette-stopped"
     ) {
 
-      // リール表示範囲 E20:K22
-      const reelAreaLeft = GameMap.getCellRect(4, 20);
-      const reelAreaRight = GameMap.getCellRect(10, 22);
-
+      // リール表示範囲 D20:L25
+      const reelAreaLeft = GameMap.getCellRect(3, 20);
+      const reelAreaRight = GameMap.getCellRect(11, 25);
       const areaX = reelAreaLeft.x;
       const areaY = reelAreaLeft.y;
       const areaWidth =
@@ -438,55 +441,91 @@
       const areaHeight =
         reelAreaRight.y + reelAreaRight.height - areaY;
 
-      // 前後の星座を循環して取得
-      const previousIndex =
+      const centerX = areaX + areaWidth / 2;
+      const centerY = areaY + areaHeight / 2;
+
+      // 前後2つずつの星座を循環して取得
+      const upper2Index =
+        (rouletteIndex + 2) % TEST_CONSTELLATIONS.length;
+
+      const upper1Index =
+        (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+
+      const lower1Index =
         (rouletteIndex - 1 + TEST_CONSTELLATIONS.length) %
         TEST_CONSTELLATIONS.length;
 
-      const nextIndex =
-        (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+      const lower2Index =
+        (rouletteIndex - 2 + TEST_CONSTELLATIONS.length) %
+        TEST_CONSTELLATIONS.length;
 
-      const previousConstellation =
-        TEST_CONSTELLATIONS[previousIndex];
+      const upper2Constellation =
+        TEST_CONSTELLATIONS[upper2Index];
+
+      const upper1Constellation =
+        TEST_CONSTELLATIONS[upper1Index];
 
       const currentConstellation =
         TEST_CONSTELLATIONS[rouletteIndex];
 
-      const nextConstellation =
-        TEST_CONSTELLATIONS[nextIndex];
+      const lower1Constellation =
+        TEST_CONSTELLATIONS[lower1Index];
 
-      const centerX = areaX + areaWidth / 2;
+      const lower2Constellation =
+        TEST_CONSTELLATIONS[lower2Index];
 
       ctx.save();
+
+      // リール窓から文字がはみ出さないようにする
+      ctx.beginPath();
+      ctx.rect(areaX, areaY, areaWidth, areaHeight);
+      ctx.clip();
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      // 上段：前の星座
+      // 最上段：2つ前の星座
       ctx.font = '22px "DotGothic16"';
-      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.30)";
       ctx.fillText(
-        previousConstellation.name,
+        upper2Constellation.name,
         centerX,
-        areaY + areaHeight / 6
+        centerY - 96 + rouletteOffsetY
+      );
+
+      // 上段：1つ前の星座
+      ctx.font = '28px "DotGothic16"';
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.fillText(
+        upper1Constellation.name,
+        centerX,
+        centerY - 48 + rouletteOffsetY
       );
 
       // 中央：選択対象の星座
-      ctx.font = '26px "DotGothic16"';
-      ctx.fillStyle = "#F5D98B";
-      ctx.fillText(
-        currentConstellation.name,
-        centerX,
-        areaY + areaHeight / 2
-      );
+      ctx.font = '36px "DotGothic16"';
+      ctx.fillStyle =
+        gameState.phase === "roulette-stopped"
+          ? "#F5D98B"
+          : "rgba(255, 255, 255, 0.55)";
+      ctx.fillText(currentConstellation.name, centerX, centerY + rouletteOffsetY);
 
       // 下段：次の星座
-      ctx.font = '22px "DotGothic16"';
-      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.font = '28px "DotGothic16"';
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
       ctx.fillText(
-        nextConstellation.name,
+        lower1Constellation.name,
         centerX,
-        areaY + areaHeight * 5 / 6
+        centerY + 48 + rouletteOffsetY
+      );
+
+      // 最下段：2つ先の星座
+      ctx.font = '22px "DotGothic16"';
+      ctx.fillStyle = "rgba(255, 255, 255, 0.30)";
+      ctx.fillText(
+        lower2Constellation.name,
+        centerX,
+        centerY + 96 + rouletteOffsetY
       );
 
       ctx.restore();
@@ -556,12 +595,11 @@
 
       gameState.roundIntroTime += deltaTime;
 
-      // ROUND表示時間が終了したら扉を開く段階へ
+      // ROUND表示時間が終了したらリール操作待ちへ
       if (
         gameState.roundIntroTime >= ROUND_INTRO_DISPLAY_TIME
       ) {
-        gameState.rouletteDoorTime = 0;
-        gameState.phase = "roulette-door-opening";
+        gameState.phase = "roulette-ready";
       }
     }
 
@@ -579,16 +617,19 @@
     // リール回転中の星座切り替え・減速
     if (gameState.phase === "roulette-spinning") {
 
-      rouletteSpinTime += deltaTime;
+      // 経過時間に応じて上から下へ滑らかに移動
+      rouletteOffsetY +=
+        48 * deltaTime / rouletteCurrentInterval;
 
-      while (rouletteSpinTime >= rouletteCurrentInterval) {
+      // 1段分（48px）移動するごとに星座を切り替える
+      while (rouletteOffsetY >= 48) {
 
-        rouletteSpinTime -= rouletteCurrentInterval;
+        rouletteOffsetY -= 48;
 
         rouletteIndex =
           (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
 
-        // 停止指示が出ていたら、徐々に減速
+        // 停止指示が出ていたら徐々に減速
         if (rouletteStopping) {
 
           rouletteCurrentInterval = Math.min(
@@ -602,6 +643,7 @@
           ) {
             rouletteStopping = false;
             gameState.phase = "roulette-stopped";
+            rouletteOffsetY = 0;
             break;
           }
         }
