@@ -40,7 +40,7 @@
   // ボール管理
   let ball = null;
 
-  // H20中央からランダムな角度で発射するボールを生成
+  // H20中央から自機側へランダムな角度で発射するボールを生成
   function createLaunchBall() {
 
     // H20のマスを取得（行番号は0始まりなので19）
@@ -49,9 +49,9 @@
       19
     );
 
-    // 真上から左右30度の範囲でランダムに発射
+    // 真下から左右30度の範囲でランダムに発射
     const angle =
-      -Math.PI / 2 +
+      Math.PI / 2 +
       (Math.random() * 60 - 30) * Math.PI / 180;
 
     return GameBall.createBall(
@@ -73,6 +73,10 @@
   let paddleVelocityX = 0;
   let lastPaddleMoveTime = 0;
   let previousPaddleMoveTime = 0;
+  // 自機の前回位置を記録
+  let previousPaddleX = paddle.x;
+  // 自機の前回回転角度を記録
+  let previousPaddleRotation = paddleRotation;
 
   // ROUND開始演出の表示時間（秒）
   const ROUND_INTRO_DISPLAY_TIME = 1.5;
@@ -241,7 +245,10 @@
   }
 
   // 自機バーを構成する星座線の座標を取得
-  function getPaddleSegments() {
+  function getPaddleSegments(
+    paddleX = paddle.x,
+    rotationDegrees = paddleRotation
+  ) {
 
     if (
       !selectedConstellation ||
@@ -268,8 +275,7 @@
       paddle.width * sourceHeight / sourceWidth;
 
     // 描画時と同じ配置
-    const drawX = paddle.x - paddle.width / 2;
-
+    const drawX = paddleX - paddle.width / 2;
     const drawY =
       paddle.y + paddle.height / 2 - drawHeight / 2;
 
@@ -280,7 +286,7 @@
       drawY,
       paddle.width,
       drawHeight,
-      paddleRotation
+      rotationDegrees
     );
   }
 
@@ -371,6 +377,186 @@
       x: segment.ax + dx * t,
       y: segment.ay + dy * t
     };
+  }
+
+  // 移動前後の星座線分から中間位置の線分を取得
+  function getInterpolatedSegment(
+    segment0,
+    segment1,
+    t
+  ) {
+
+    return {
+      ax: segment0.ax +
+        (segment1.ax - segment0.ax) * t,
+
+      ay: segment0.ay +
+        (segment1.ay - segment0.ay) * t,
+
+      bx: segment0.bx +
+        (segment1.bx - segment0.bx) * t,
+
+      by: segment0.by +
+        (segment1.by - segment0.by) * t
+    };
+  }
+
+  // ボールの中心と星座線分の最短距離を取得
+  function getBallSegmentDistance(
+    ballX,
+    ballY,
+    segment
+  ) {
+
+    // 星座線分上で最も近い点を取得
+    const closestPoint = getClosestPointOnSegment(
+      ballX,
+      ballY,
+      segment
+    );
+
+    // ボール中心から最も近い点までの距離
+    const dx = ballX - closestPoint.x;
+    const dy = ballY - closestPoint.y;
+
+    return {
+      distance: Math.hypot(dx, dy),
+      normalX: dx === 0 && dy === 0
+        ? 0
+        : dx / Math.hypot(dx, dy),
+      normalY: dx === 0 && dy === 0
+        ? 0
+        : dy / Math.hypot(dx, dy),
+      closestPoint
+    };
+  }
+
+  // 指定した時刻におけるボールと移動中の星座線分の接触状態を取得
+  function getMovingSegmentContact(
+    previousX,
+    previousY,
+    ballX,
+    ballY,
+    segment0,
+    segment1,
+    t
+  ) {
+
+    // 指定時刻におけるボールの位置
+    const currentBallX =
+      previousX + (ballX - previousX) * t;
+
+    const currentBallY =
+      previousY + (ballY - previousY) * t;
+
+    // 指定時刻における星座線分の位置
+    const currentSegment = getInterpolatedSegment(
+      segment0,
+      segment1,
+      t
+    );
+
+    // ボールと星座線分の距離を取得
+    const contact = getBallSegmentDistance(
+      currentBallX,
+      currentBallY,
+      currentSegment
+    );
+
+    return {
+      t,
+      ballX: currentBallX,
+      ballY: currentBallY,
+      segment: currentSegment,
+      distance: contact.distance,
+      normalX: contact.normalX,
+      normalY: contact.normalY,
+      closestPoint: contact.closestPoint,
+      isContact: contact.distance <= ball.radius + 1
+    };
+  }
+
+  // 移動中の星座線分との最初の接触時刻を探す
+  function findMovingSegmentCollision(
+    previousX,
+    previousY,
+    ballX,
+    ballY,
+    segment0,
+    segment1
+  ) {
+
+    const radius = ball.radius + 1;
+
+    // ボールの移動量
+    const ballDX = ballX - previousX;
+    const ballDY = ballY - previousY;
+
+    // 星座線の両端点の移動量
+    const moveAX = segment1.ax - segment0.ax;
+    const moveAY = segment1.ay - segment0.ay;
+    const moveBX = segment1.bx - segment0.bx;
+    const moveBY = segment1.by - segment0.by;
+
+    // 接近速度の最大値を求めるための上限
+    const maxRelativeMovement =
+      Math.hypot(ballDX, ballDY) +
+      Math.max(
+        Math.hypot(moveAX, moveAY),
+        Math.hypot(moveBX, moveBY)
+      );
+
+    // 全く動いていない場合
+    if (maxRelativeMovement <= 0.000001) {
+      return null;
+    }
+
+    let t = 0;
+
+    // 安全性を優先して探索する
+    const MAX_ITERATIONS = 256;
+    const SAFETY_FACTOR = 0.8;
+    const MIN_TIME_STEP = 0.000001;
+
+    for (let i = 0; i < MAX_ITERATIONS; i++) {
+
+      const contact = getMovingSegmentContact(
+        previousX,
+        previousY,
+        ballX,
+        ballY,
+        segment0,
+        segment1,
+        t
+      );
+
+      // 接触している場合
+      if (contact.distance <= radius + 0.0001) {
+        return contact;
+      }
+
+      // 接触までの距離
+      const remainingDistance =
+        contact.distance - radius;
+
+      // 接触を飛び越えない安全な時間幅
+      const timeStep =
+        Math.max(
+          remainingDistance / maxRelativeMovement *
+          SAFETY_FACTOR,
+          MIN_TIME_STEP
+        );
+
+      t += timeStep;
+
+      // このステップ内に接触しなかった
+      if (t > 1) {
+        return null;
+      }
+    }
+
+    // 探索回数の上限に達した場合
+    return null;
   }
 
   // 移動するボールと星座線分の衝突を検出
@@ -576,7 +762,9 @@
   function checkPaddleCollision(
     ball,
     previousX,
-    previousY
+    previousY,
+    paddleSegments0,
+    paddleSegments1
   ) {
 
     if (
@@ -587,24 +775,39 @@
       return;
     }
 
-    // 星座を構成する線分を取得
-    const segments = getPaddleSegments();
-
-    if (!segments || segments.length === 0) {
+    // 移動開始・終了時点の星座線分を確認
+    if (
+      !paddleSegments0 ||
+      !paddleSegments1 ||
+      paddleSegments0.length === 0 ||
+      paddleSegments1.length === 0
+    ) {
       return;
     }
 
     let earliestCollision = null;
 
-    // すべての星座線分について衝突を調べる
-    for (const segment of segments) {
+    // 開始時と終了時の線分数が一致するか確認
+    if (paddleSegments0.length !== paddleSegments1.length) {
+      return;
+    }
 
+    // すべての星座線分について衝突を調べる
+    for (let i = 0; i < paddleSegments0.length; i++) {
+
+      // この線分の開始時・終了時の形状
+      const segment0 = paddleSegments0[i];
+      const segment1 = paddleSegments1[i];
+
+      // 移動・回転する星座線分との衝突を判定
       const collision =
-        getSweptCircleSegmentCollision(
+        findMovingSegmentCollision(
           previousX,
           previousY,
-          ball,
-          segment
+          ball.x,
+          ball.y,
+          segment0,
+          segment1
         );
 
       if (!collision) continue;
@@ -622,15 +825,9 @@
       return;
     }
 
-    // 衝突が発生した位置までボールを戻す
-    const dx = ball.x - previousX;
-    const dy = ball.y - previousY;
-
-    ball.x =
-      previousX + dx * earliestCollision.t;
-
-    ball.y =
-      previousY + dy * earliestCollision.t;
+    // 衝突が発生した位置にボールを移動
+    ball.x = earliestCollision.ballX;
+    ball.y = earliestCollision.ballY;
 
     // 星座線からボールを少し離す
     const separation = ball.radius + 1.1;
@@ -771,25 +968,50 @@
   // ゲームの更新処理
   function updateGame(deltaTime) {
 
-    // ゲーム中だけボールを更新
+    // ゲーム中でない場合は自機の前回位置を同期
     if (
       gameState.phase !== "playing" ||
       !ball ||
       !ball.active
     ) {
+      previousPaddleX = paddle.x;
+      previousPaddleRotation = paddleRotation;
       return;
     }
 
     // 1ステップあたりの最大移動距離
     const MAX_STEP_DISTANCE = 4;
 
-    // このフレームで必要な分割数
-    const movementDistance =
+    // ボールの移動距離
+    const ballMovementDistance =
       ball.speed * deltaTime;
 
+    // 自機の左右移動距離
+    const paddleMovementDistance =
+      Math.abs(paddle.x - previousPaddleX);
+
+    // 自機の回転角度の変化量（最短方向）
+    const rotationDelta =
+      (
+        (paddleRotation - previousPaddleRotation + 180) %
+        360 + 360
+      ) % 360 - 180;
+
+    // 回転によって星座線の端が移動する距離
+    const paddleRotationDistance =
+      (paddle.width / 2) *
+      Math.abs(rotationDelta * Math.PI / 180);
+
+    // ボールと自機の移動距離から分割数を決定
     const stepCount = Math.max(
       1,
-      Math.ceil(movementDistance / MAX_STEP_DISTANCE)
+      Math.ceil(
+        Math.max(
+          ballMovementDistance,
+          paddleMovementDistance,
+          paddleRotationDistance
+        ) / MAX_STEP_DISTANCE
+      )
     );
 
     // 1ステップあたりの時間
@@ -801,7 +1023,39 @@
 
       if (!ball.active) break;
 
-      // 移動前の座標を保存
+      // このステップの開始・終了時刻（0～1）
+      const t0 = i / stepCount;
+      const t1 = (i + 1) / stepCount;
+
+      // 自機の左右位置を補間
+      const paddleX0 =
+        previousPaddleX +
+        (paddle.x - previousPaddleX) * t0;
+
+      const paddleX1 =
+        previousPaddleX +
+        (paddle.x - previousPaddleX) * t1;
+
+      // 自機の回転角度を補間
+      const paddleRotation0 =
+        previousPaddleRotation + rotationDelta * t0;
+
+      const paddleRotation1 =
+        previousPaddleRotation + rotationDelta * t1;
+
+      // このステップの開始時点の星座線分を取得
+      const paddleSegments0 = getPaddleSegments(
+        paddleX0,
+        paddleRotation0
+      );
+
+      // このステップの終了時点の星座線分を取得
+      const paddleSegments1 = getPaddleSegments(
+        paddleX1,
+        paddleRotation1
+      );
+
+      // 移動前のボール座標を保存
       const previousBallX = ball.x;
       const previousBallY = ball.y;
 
@@ -821,22 +1075,32 @@
         // ROUND開始待ちに戻す
         gameState.phase = "ready";
 
+        // 自機の前回位置を同期
+        previousPaddleX = paddle.x;
+        previousPaddleRotation = paddleRotation;
+
         return;
       }
+
+      // 自機バーとの衝突判定
+      checkPaddleCollision(
+        ball,
+        previousBallX,
+        previousBallY,
+        paddleSegments0,
+        paddleSegments1
+      );
 
       // 外壁との衝突を判定
       GameBall.checkWallCollision(ball);
 
       // ブロックとの衝突判定
       checkBlockCollision(ball);
-
-      // 自機バーとの衝突判定
-      checkPaddleCollision(
-        ball,
-        previousBallX,
-        previousBallY
-      );
     }
+
+    // 次のフレームに向けて自機の前回位置を保存
+    previousPaddleX = paddle.x;
+    previousPaddleRotation = paddleRotation;
   }
 
   // ゲームの描画処理
