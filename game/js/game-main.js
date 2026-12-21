@@ -15,6 +15,17 @@
 
   const ctx = canvas.getContext("2d");
 
+  // 操作ボタン
+  const rotateLeftButton =
+    document.getElementById("rotate-left-button");
+
+  const shotButton =
+    document.getElementById("shot-button");
+
+  const rotateRightButton =
+    document.getElementById("rotate-right-button");
+
+
   if (!ctx) {
     console.error("Canvasの描画コンテキストを取得できません。");
     return;
@@ -40,12 +51,48 @@
   let lastPaddleMoveTime = 0;
   let previousPaddleMoveTime = 0;
 
+  // ROUND開始演出の表示時間（秒）
+  const ROUND_INTRO_DISPLAY_TIME = 1.5;
+  // リール扉の開く時間（秒）
+  const ROULETTE_DOOR_OPEN_TIME = 0.5;
+  // リールの星座切り替え間隔（秒）
+  const ROULETTE_SPIN_INTERVAL = 0.12;
+  const ROULETTE_STOP_INTERVAL_INCREMENT = 0.03;
+  const ROULETTE_MAX_STOP_INTERVAL = 0.6;
+
+  // リール動作試験用の星座データ（仮の10星座）
+  const TEST_CONSTELLATIONS = [
+    { id: "And", name: "アンドロメダ座" },
+    { id: "Aql", name: "わし座" },
+    { id: "Aqr", name: "みずがめ座" },
+    { id: "Ara", name: "さいだん座" },
+    { id: "Ari", name: "おひつじ座" },
+    { id: "Aur", name: "ぎょしゃ座" },
+    { id: "Boo", name: "うしかい座" },
+    { id: "CMa", name: "おおいぬ座" },
+    { id: "CMi", name: "こいぬ座" },
+    { id: "Cap", name: "やぎ座" }
+  ];
+
+  // リールの現在の選択位置（試験用：先頭のアンドロメダ座）
+  let rouletteIndex = 0;
+  // リール回転中の経過時間
+  let rouletteSpinTime = 0;
+  let rouletteStopping = false;
+  let rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
+
   // ゲームの基本状態
   const gameState = {
     running: false,
 
     // ゲーム進行状態
     phase: "ready",
+
+    // ROUND開始演出の経過時間
+    roundIntroTime: 0,
+
+    // リール扉の開閉経過時間
+    rouletteDoorTime: 0,
 
     // 時間管理
     elapsedTime: 0,
@@ -274,6 +321,11 @@
   // ゲームの更新処理
   function updateGame(deltaTime) {
 
+    // ゲーム中だけボールを更新
+    if (gameState.phase !== "playing") {
+      return;
+    }
+
     // ボールの移動
     GameBall.updateBall(ball, deltaTime);
 
@@ -317,6 +369,168 @@
 
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
+
+    // リール扉の描画
+    if (gameState.phase === "roulette-door-opening") {
+
+      // リール表示範囲 E20:K22
+      const doorAreaLeft = GameMap.getCellRect(4, 20);
+      const doorAreaRight = GameMap.getCellRect(10, 22);
+
+      const areaX = doorAreaLeft.x;
+      const areaY = doorAreaLeft.y;
+      const areaWidth =
+        doorAreaRight.x + doorAreaRight.width - areaX;
+      const areaHeight =
+        doorAreaRight.y + doorAreaRight.height - areaY;
+
+      const centerX = areaX + areaWidth / 2;
+      const halfWidth = areaWidth / 2;
+
+      // 開く進行度（0～1）
+      const progress = Math.min(
+        gameState.rouletteDoorTime / ROULETTE_DOOR_OPEN_TIME,
+        1
+      );
+
+      // 扉の描画範囲をリール窓内に制限
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(areaX, areaY, areaWidth, areaHeight);
+      ctx.clip();
+
+      ctx.fillStyle = "#050914";
+
+      // 左の扉
+      ctx.fillRect(
+        areaX - halfWidth * progress,
+        areaY,
+        halfWidth,
+        areaHeight
+      );
+
+      // 右の扉
+      ctx.fillRect(
+        centerX + halfWidth * progress,
+        areaY,
+        halfWidth,
+        areaHeight
+      );
+
+      ctx.restore();
+    }
+
+    // リールの3段表示（静止状態）
+    if (
+      gameState.phase === "roulette-ready" ||
+      gameState.phase === "roulette-spinning" ||
+      gameState.phase === "roulette-stopped"
+    ) {
+
+      // リール表示範囲 E20:K22
+      const reelAreaLeft = GameMap.getCellRect(4, 20);
+      const reelAreaRight = GameMap.getCellRect(10, 22);
+
+      const areaX = reelAreaLeft.x;
+      const areaY = reelAreaLeft.y;
+      const areaWidth =
+        reelAreaRight.x + reelAreaRight.width - areaX;
+      const areaHeight =
+        reelAreaRight.y + reelAreaRight.height - areaY;
+
+      // 前後の星座を循環して取得
+      const previousIndex =
+        (rouletteIndex - 1 + TEST_CONSTELLATIONS.length) %
+        TEST_CONSTELLATIONS.length;
+
+      const nextIndex =
+        (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+
+      const previousConstellation =
+        TEST_CONSTELLATIONS[previousIndex];
+
+      const currentConstellation =
+        TEST_CONSTELLATIONS[rouletteIndex];
+
+      const nextConstellation =
+        TEST_CONSTELLATIONS[nextIndex];
+
+      const centerX = areaX + areaWidth / 2;
+
+      ctx.save();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // 上段：前の星座
+      ctx.font = '22px "DotGothic16"';
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.fillText(
+        previousConstellation.name,
+        centerX,
+        areaY + areaHeight / 6
+      );
+
+      // 中央：選択対象の星座
+      ctx.font = '26px "DotGothic16"';
+      ctx.fillStyle = "#F5D98B";
+      ctx.fillText(
+        currentConstellation.name,
+        centerX,
+        areaY + areaHeight / 2
+      );
+
+      // 下段：次の星座
+      ctx.font = '22px "DotGothic16"';
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.fillText(
+        nextConstellation.name,
+        centerX,
+        areaY + areaHeight * 5 / 6
+      );
+
+      ctx.restore();
+    }
+
+    // ROUND開始表示
+    if (
+      gameState.phase === "round-intro" ||
+      gameState.phase === "roulette-door-opening"
+    ) {
+
+      const areaLeft = GameMap.getCellRect(1, 19);
+      const areaRight = GameMap.getCellRect(13, 27);
+
+      const centerX =
+        (areaLeft.x + areaRight.x + areaRight.width) / 2;
+
+      const centerY =
+        (areaLeft.y + areaRight.y + areaRight.height) / 2;
+
+      ctx.save();
+
+      ctx.font = '24px "PressStart2P"';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+
+      // ROUND番号
+      ctx.fillText(
+        `ROUND ${gameState.round}`,
+        centerX,
+        centerY - 20
+      );
+
+      // READY
+      ctx.fillText(
+        "READY",
+        centerX,
+        centerY + 24
+      );
+
+      ctx.restore();
+    }
+
   }
 
   // ゲームループ
@@ -336,6 +550,63 @@
 
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
+
+    // ROUND開始演出の時間管理
+    if (gameState.phase === "round-intro") {
+
+      gameState.roundIntroTime += deltaTime;
+
+      // ROUND表示時間が終了したら扉を開く段階へ
+      if (
+        gameState.roundIntroTime >= ROUND_INTRO_DISPLAY_TIME
+      ) {
+        gameState.rouletteDoorTime = 0;
+        gameState.phase = "roulette-door-opening";
+      }
+    }
+
+    // リール扉の開閉時間を管理
+    if (gameState.phase === "roulette-door-opening") {
+
+      gameState.rouletteDoorTime += deltaTime;
+
+      // 扉が開き終わったらリール操作待ちへ
+      if (gameState.rouletteDoorTime >= ROULETTE_DOOR_OPEN_TIME) {
+        gameState.phase = "roulette-ready";
+      }
+    }
+
+    // リール回転中の星座切り替え・減速
+    if (gameState.phase === "roulette-spinning") {
+
+      rouletteSpinTime += deltaTime;
+
+      while (rouletteSpinTime >= rouletteCurrentInterval) {
+
+        rouletteSpinTime -= rouletteCurrentInterval;
+
+        rouletteIndex =
+          (rouletteIndex + 1) % TEST_CONSTELLATIONS.length;
+
+        // 停止指示が出ていたら、徐々に減速
+        if (rouletteStopping) {
+
+          rouletteCurrentInterval = Math.min(
+            rouletteCurrentInterval + ROULETTE_STOP_INTERVAL_INCREMENT,
+            ROULETTE_MAX_STOP_INTERVAL
+          );
+
+          // 最大間隔に達したら停止
+          if (
+            rouletteCurrentInterval >= ROULETTE_MAX_STOP_INTERVAL
+          ) {
+            rouletteStopping = false;
+            gameState.phase = "roulette-stopped";
+            break;
+          }
+        }
+      }
+    }
 
     // ゲーム状態を更新
     updateGame(deltaTime);
@@ -471,6 +742,29 @@
     paddleTrack.addEventListener("pointercancel", () => {
       dragging = false;
       paddleVelocityX = 0;
+    });
+  }
+
+  // ショットボタン：ROUND開始・リール回転・停止
+  if (shotButton) {
+    shotButton.addEventListener("click", () => {
+      if (gameState.phase === "ready") {
+        gameState.roundIntroTime = 0;
+        gameState.phase = "round-intro";
+        return;
+      }
+
+      if (gameState.phase === "roulette-ready") {
+        rouletteSpinTime = 0;
+        rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
+        rouletteStopping = false;
+        gameState.phase = "roulette-spinning";
+        return;
+      }
+
+      if (gameState.phase === "roulette-spinning") {
+        rouletteStopping = true;
+      }
     });
   }
 
