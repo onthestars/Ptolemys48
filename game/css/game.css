@@ -412,8 +412,15 @@ body {
 }
 
 /* PWA画面高さの診断用 */
-#game-container {
-  outline: 2px solid red;
+/* 画面の表示領域を確認する診断用 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  border: 3px solid red;
+  z-index: 99999;
+  pointer-events: none;
 }
 
 #game-controls {
