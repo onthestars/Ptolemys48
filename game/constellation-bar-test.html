@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>48星座バー描画テスト</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 12px;
+      background: #080D1A;
+      color: #FFFFFF;
+      font-family: "Meiryo", sans-serif;
+      text-align: center;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: normal;
+      margin-bottom: 20px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 900px;
+      height: auto;
+      margin: 0 auto;
+      background: rgba(6, 7, 64, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    #test-status {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #D4AF37;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>プトレマイオス48星座・星座バー描画テスト</h2>
+
+  <canvas id="test-canvas" width="900" height="1200"></canvas>
+
+  <div id="test-status">星座データを読み込み中...</div>
+
+  <script src="js/game-constellation-bar.js"></script>
+
+  <script>
+    const canvas = document.getElementById("test-canvas");
+    const ctx = canvas.getContext("2d");
+    const status = document.getElementById("test-status");
+
+    const COLUMN_COUNT = 6;
+    const ROW_COUNT = 8;
+
+    const CELL_WIDTH = canvas.width / COLUMN_COUNT;
+    const CELL_HEIGHT = canvas.height / ROW_COUNT;
+
+    // 星座データの読み込み完了を待つ
+    GameConstellationBar.load().then(() => {
+
+      if (!GameConstellationBar.isLoaded()) {
+        status.textContent = "星座データの読み込みに失敗しました。";
+        return;
+      }
+
+      const constellations = GameConstellationBar.getAll();
+
+      if (constellations.length !== 48) {
+        status.textContent =
+          `星座数が不正です：${constellations.length}星座`;
+        return;
+      }
+
+      let successCount = 0;
+      const failedNames = [];
+
+      // 48星座を順番に描画
+      constellations.forEach((constellation, index) => {
+
+        const column = index % COLUMN_COUNT;
+        const row = Math.floor(index / COLUMN_COUNT);
+
+        const x = column * CELL_WIDTH;
+        const y = row * CELL_HEIGHT;
+
+        // 各星座の枠線
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, CELL_WIDTH, CELL_HEIGHT);
+
+        // 星座名
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = '16px "Meiryo"';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillText(
+          constellation.name,
+          x + CELL_WIDTH / 2,
+          y + 19
+        );
+
+        // 星座ID
+        ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.font = '11px "Meiryo"';
+
+        ctx.fillText(
+          constellation.id,
+          x + CELL_WIDTH / 2,
+          y + 37
+        );
+
+        // 星座の形状を描画
+        const result = GameConstellationBar.draw(
+          ctx,
+          constellation,
+          x + 10,
+          y + 45,
+          CELL_WIDTH - 20,
+          CELL_HEIGHT - 55,
+          {
+            strokeStyle: "#F5D98B",
+            lineWidth: 2,
+            opacity: 1
+          }
+        );
+
+        if (result) {
+          successCount++;
+        } else {
+          failedNames.push(constellation.name);
+        }
+      });
+
+      // 結果表示
+      if (successCount === 48) {
+        status.textContent = "描画成功：48 / 48 星座";
+      } else {
+        status.textContent =
+          `描画成功：${successCount} / 48 星座　失敗：${failedNames.join("、")}`;
+      }
+
+    });
+  </script>
+
+</body>
+
+</html>
