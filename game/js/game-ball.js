@@ -1,0 +1,279 @@
+
+/* ============================
+   game/js/game-ball.js
+   ボールの基本データと生成を管理する。
+   ============================ */
+
+(() => {
+  "use strict";
+
+  // ボールの基本設定
+  const BALL_CONFIG = {
+    // ボールの大きさ
+    RADIUS: 8,
+
+    // 基本速度
+    INITIAL_SPEED: 300,
+    MAX_SPEED_RATE: 6.0,
+    MIN_SPEED_RATE: 0.5,
+
+    // 通常の加速・減速
+    SPEED_UP_RATE: 1.05,
+    SPEED_DOWN_RATE: 0.95,
+
+    // スピンによる加速・減速
+    SPIN_SPEED_UP_RATE: 1.15,
+    SPIN_SPEED_DOWN_RATE: 0.85,
+
+    // 反射時のランダム角度（度）
+    REFLECTION_RANDOM_ANGLE: 1
+  };
+
+  // ボールを生成する
+  function createBall(x, y, angle = -Math.PI / 2) {
+
+    return {
+      x,
+      y,
+
+      // 移動方向と速度
+      vx: Math.cos(angle) * BALL_CONFIG.INITIAL_SPEED,
+      vy: Math.sin(angle) * BALL_CONFIG.INITIAL_SPEED,
+
+      // 現在の速度
+      speed: BALL_CONFIG.INITIAL_SPEED,
+
+      // 大きさ
+      radius: BALL_CONFIG.RADIUS,
+
+      // ボールの状態
+      active: true
+    };
+  }
+
+  // ボールを加速する
+  function increaseSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    const maxSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MAX_SPEED_RATE;
+
+    ball.speed = Math.min(
+      ball.speed * BALL_CONFIG.SPEED_UP_RATE,
+      maxSpeed
+    );
+
+    updateVelocity(ball);
+  }
+
+  // ボールの速度を減速する
+  function decreaseSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    const minSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MIN_SPEED_RATE;
+
+    ball.speed = Math.max(
+      ball.speed * BALL_CONFIG.SPEED_DOWN_RATE,
+      minSpeed
+    );
+
+    updateVelocity(ball);
+  }
+
+  // 順スピンによる15%加速
+  function increaseSpinSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    const maxSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MAX_SPEED_RATE;
+
+    ball.speed = Math.min(
+      ball.speed * BALL_CONFIG.SPIN_SPEED_UP_RATE,
+      maxSpeed
+    );
+
+    updateVelocity(ball);
+  }
+
+  // 逆スピンによる15%減速
+  function decreaseSpinSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    const minSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MIN_SPEED_RATE;
+
+    ball.speed = Math.max(
+      ball.speed * BALL_CONFIG.SPIN_SPEED_DOWN_RATE,
+      minSpeed
+    );
+
+    updateVelocity(ball);
+  }
+
+  // 速度と進行方向から移動量を更新する
+  function updateVelocity(ball) {
+
+    const currentSpeed = Math.hypot(ball.vx, ball.vy);
+
+    if (currentSpeed === 0) return;
+
+    ball.vx = ball.vx / currentSpeed * ball.speed;
+    ball.vy = ball.vy / currentSpeed * ball.speed;
+  }
+
+  // 物理法則に基づく反射と微小なランダム変化
+  function reflectBall(ball, normalX, normalY) {
+
+    if (!ball || !ball.active) return;
+
+    const dot =
+      ball.vx * normalX +
+      ball.vy * normalY;
+
+    // 入射角と反射角が等しくなるように反射
+    let vx = ball.vx - 2 * dot * normalX;
+    let vy = ball.vy - 2 * dot * normalY;
+
+    // ごくわずかなランダム角度を加える
+    const maxAngle =
+      BALL_CONFIG.REFLECTION_RANDOM_ANGLE *
+      Math.PI / 180;
+
+    const randomAngle =
+      (Math.random() * 2 - 1) * maxAngle;
+
+    const cos = Math.cos(randomAngle);
+    const sin = Math.sin(randomAngle);
+
+    ball.vx = vx * cos - vy * sin;
+    ball.vy = vx * sin + vy * cos;
+  }
+
+  // ボールの位置を更新する
+  function updateBall(ball, deltaTime) {
+
+    if (!ball || !ball.active) return;
+
+    // ボールを移動
+    ball.x += ball.vx * deltaTime;
+    ball.y += ball.vy * deltaTime;
+
+    // 左右の外壁の制限位置
+    const leftLimit = GameMap.SIDE_WALL_WIDTH + ball.radius;
+    const rightLimit = GameMap.MAP_WIDTH
+      - GameMap.SIDE_WALL_WIDTH
+      - ball.radius;
+
+    // 上部外壁で反射
+    const topLimit = GameMap.TOP_WALL_HEIGHT + ball.radius;
+
+    if (ball.y < topLimit) {
+      ball.y = topLimit;
+      reflectBall(ball, 0, 1);
+      increaseSpeed(ball);
+    }
+
+    // 左壁
+    if (ball.x < leftLimit) {
+      ball.x = leftLimit;
+      reflectBall(ball, 1, 0);
+      increaseSpeed(ball);
+    }
+
+    // 右壁
+    if (ball.x > rightLimit) {
+      ball.x = rightLimit;
+      reflectBall(ball, -1, 0);
+      increaseSpeed(ball);
+    }
+  }
+
+  // ボールの影を描画する
+  function drawBallShadow(ctx, ball, paddle) {
+
+    if (!ball || !ball.active || !paddle) return;
+
+    ctx.save();
+
+    // 外壁の内側だけを描画範囲にする
+    ctx.beginPath();
+    ctx.rect(
+      GameMap.SIDE_WALL_WIDTH,
+      GameMap.TOP_WALL_HEIGHT,
+      GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH * 2,
+      GameMap.MAP_HEIGHT - GameMap.TOP_WALL_HEIGHT
+    );
+    ctx.clip();
+
+    // 自機バーの領域を影の描画対象から除外
+    ctx.beginPath();
+    ctx.rect(
+      paddle.x - paddle.width / 2,
+      paddle.y,
+      paddle.width,
+      paddle.height
+    );
+    ctx.clip();
+
+    // ボールの影
+    ctx.beginPath();
+    ctx.arc(
+      ball.x + 15,
+      ball.y + 20,
+      ball.radius,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ボール本体を描画する
+  function drawBall(ctx, ball) {
+
+    if (!ball || !ball.active) return;
+
+    ctx.beginPath();
+    ctx.arc(
+      ball.x,
+      ball.y,
+      ball.radius,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = "#F5E6B8";
+    ctx.fill();
+
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 他のゲーム処理から参照できるように公開
+  window.GameBall = {
+    BALL_CONFIG,
+    createBall,
+    updateBall,
+    drawBall,
+    drawBallShadow,
+    increaseSpeed,
+    reflectBall,
+    decreaseSpeed,
+    increaseSpinSpeed,
+    decreaseSpinSpeed
+  };
+
+})();
