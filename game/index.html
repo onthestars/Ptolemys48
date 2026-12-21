@@ -93,12 +93,16 @@
       const container = document.getElementById("game-container");
       const controls = document.getElementById("game-controls");
 
-      alert(
-        "画面高さ: " + window.innerHeight + "px\n" +
-        "ゲーム全体: " + container.getBoundingClientRect().height + "px\n" +
-        "操作パネル上端: " + controls.getBoundingClientRect().top + "px\n" +
-        "操作パネル下端: " + controls.getBoundingClientRect().bottom + "px"
-      );
+alert(
+  "画面高さ: " + window.innerHeight + "px\n" +
+  "ゲーム全体: " + container.getBoundingClientRect().height + "px\n" +
+  "操作パネル上端: " + controls.getBoundingClientRect().top + "px\n" +
+  "操作パネル下端: " + controls.getBoundingClientRect().bottom + "px\n" +
+  "ヘッダー高さ: " +
+  document.getElementById("game-header").getBoundingClientRect().height + "px\n" +
+  "ハイスコア高さ: " +
+  document.getElementById("game-high-score").getBoundingClientRect().height + "px"
+);
     });
   </script>
 
