@@ -28,6 +28,15 @@
   // 星座バーの回転角度
   let paddleRotation = 0;
 
+  // 回転アニメーションの設定
+  const PADDLE_ROTATION_DURATION = 0.3;
+
+  // 回転アニメーションの状態
+  let paddleRotationStart = 0;
+  let paddleRotationTarget = 0;
+  let paddleRotationElapsed = 0;
+  let paddleRotationAnimating = false;
+
   if (!ctx) {
     console.error("Canvasの描画コンテキストを取得できません。");
     return;
@@ -84,10 +93,20 @@
   const ROULETTE_SPIN_INTERVAL = 0.12;
   const ROULETTE_STOP_INTERVAL_INCREMENT = 0.03;
   const ROULETTE_MAX_STOP_INTERVAL = 0.6;
-  // リール停止後、選択された星座を表示する時間（秒）
-  const ROULETTE_STOP_DISPLAY_TIME = 1.0;
-  // リールのフェードアウト・星座バーの登場時間（秒）
-  const CONSTELLATION_BAR_ENTER_TIME = 0.5;
+  // 星座バーがフレームインする時間（秒）
+  const CONSTELLATION_BAR_ENTER_TIME = 1.0;
+
+  // 星座バー停止後、リールが消え始めるまでの待機時間（秒）
+  const CONSTELLATION_BAR_HOLD_TIME = 0.3;
+
+  // リールのフェードアウト時間（秒）
+  const ROULETTE_FADE_TIME = 0.5;
+
+  // ミス時に星座バーがしおれる時間（秒）
+  const CONSTELLATION_BAR_WILT_TIME = 1.8;
+
+  // しおれた星座バーのフェードアウト時間（秒）
+  const CONSTELLATION_BAR_WILT_FADE_TIME = 0.6;
 
   // 抽選対象となる48星座データ
   let CONSTELLATIONS = [];
@@ -135,7 +154,18 @@
       return;
     }
 
-    CONSTELLATIONS = data;
+    // 星座名の五十音順に並べ替え
+    const collator = new Intl.Collator("ja", {
+      usage: "sort",
+      sensitivity: "base"
+    });
+
+    CONSTELLATIONS = [...data].sort(
+      (a, b) => collator.compare(a.name, b.name)
+    );
+
+    // リールの初期位置をランダムに設定
+    rouletteIndex = Math.floor(Math.random() * CONSTELLATIONS.length);
 
     // 48星座の角距離の最小値・最大値を取得
     const angularSizes = CONSTELLATIONS.map(
@@ -157,7 +187,7 @@
     console.log("抽選用48星座データの準備が完了しました。");
   });
 
-  // リールの現在の選択位置（試験用：先頭のアンドロメダ座）
+  // リールの現在の選択位置
   let rouletteIndex = 0;
   // リール回転中の経過時間
   let rouletteSpinTime = 0;
@@ -181,8 +211,14 @@
     // 星座バー登場アニメーションの経過時間
     constellationBarEnterTime: 0,
 
-    // リール停止後の星座名表示時間
-    rouletteStopDisplayTime: 0,
+    // 星座バー停止後の待機時間
+    constellationBarHoldTime: 0,
+
+    // リールのフェードアウト経過時間
+    rouletteFadeTime: 0,
+
+    // ミス時の星座バーしおれ演出の経過時間
+    constellationBarWiltTime: 0,
 
     // 時間管理
     elapsedTime: 0,
@@ -960,6 +996,43 @@
     }
   }
 
+  // 自機の回転アニメーションを更新
+  function updatePaddleRotationAnimation(deltaTime) {
+
+    if (!paddleRotationAnimating) {
+      return;
+    }
+
+    // 経過時間を加算
+    paddleRotationElapsed += deltaTime;
+
+    // 回転の進行度（0～1）
+    const progress = Math.min(
+      paddleRotationElapsed / PADDLE_ROTATION_DURATION,
+      1
+    );
+
+    // 回転開始と終了を滑らかにつなぐ
+    const easedProgress =
+      progress * progress * (3 - 2 * progress);
+
+    // 回転角度を更新
+    const rotationDelta =
+      paddleRotationTarget - paddleRotationStart;
+
+    paddleRotation =
+      paddleRotationStart +
+      rotationDelta * easedProgress;
+
+    // 回転完了
+    if (progress >= 1) {
+
+      paddleRotation = paddleRotationTarget;
+
+      paddleRotationAnimating = false;
+    }
+  }
+
   // ゲームの更新処理
   function updateGame(deltaTime) {
 
@@ -1057,20 +1130,15 @@
       // ボールを移動
       GameBall.moveBall(ball, stepDeltaTime);
 
-      // ボールが画面下に落ちた場合
       if (ball.y - ball.radius > GameMap.MAP_HEIGHT) {
-
-        // ボールを停止
+        // ボールを停止する
         ball.active = false;
 
-        // 星座バーをリセット
-        selectedConstellation = null;
-        paddleRotation = 0;
+        // 星座バーのしおれ演出を開始する
+        gameState.constellationBarWiltTime = 0;
+        gameState.phase = "constellation-bar-wilting";
 
-        // ROUND開始待ちに戻す
-        gameState.phase = "ready";
-
-        // 自機の前回位置を同期
+        // 自機の位置を同期する
         previousPaddleX = paddle.x;
         previousPaddleRotation = paddleRotation;
 
@@ -1132,8 +1200,60 @@
 
         // バーの中心を従来の位置に合わせる
         const drawX = paddle.x - paddle.width / 2;
-        const drawY =
+        const targetY =
           paddle.y + paddle.height / 2 - drawHeight / 2;
+
+        // 星座バーの登場位置を計算
+        let drawY = targetY;
+
+        if (gameState.phase === "constellation-bar-entering") {
+
+          // 登場アニメーションの進行度（0～1）
+          const progress =
+            gameState.phase === "constellation-bar-entering"
+              ? Math.min(
+                gameState.constellationBarEnterTime /
+                CONSTELLATION_BAR_ENTER_TIME,
+                1
+              )
+              : 0;
+
+          // 終点に近づくほど減速する
+          const easedProgress =
+            1 - Math.pow(1 - progress, 3);
+
+          // Canvas下端から定位置まで移動
+          const startY = canvas.height;
+
+          drawY =
+            startY +
+            (targetY - startY) * easedProgress;
+        }
+
+        // 星座バーのしおれ演出の進行度
+        let wiltProgress = 0;
+        let opacity = 1;
+
+        if (gameState.phase === "constellation-bar-wilting") {
+
+          const wiltTime = gameState.constellationBarWiltTime;
+
+          // 上から下へしおれる進行度
+          wiltProgress = Math.min(
+            wiltTime / CONSTELLATION_BAR_WILT_TIME,
+            1
+          );
+
+          // しおれ完了後にフェードアウト
+          if (wiltTime > CONSTELLATION_BAR_WILT_TIME) {
+            opacity = 1 - Math.min(
+              (
+                wiltTime - CONSTELLATION_BAR_WILT_TIME
+              ) / CONSTELLATION_BAR_WILT_FADE_TIME,
+              1
+            );
+          }
+        }
 
         // 星座線を赤紫で描画
         GameConstellationBar.draw(
@@ -1146,7 +1266,9 @@
           {
             strokeStyle: "rgb(255, 60, 200)",
             lineWidth: 2,
-            rotationDegrees: paddleRotation
+            rotationDegrees: paddleRotation,
+            wiltProgress,
+            opacity
           }
         );
       }
@@ -1155,11 +1277,13 @@
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
 
-    // リールの3段表示（上から下へ移動）
+    // リールの3段表示（上から下へ移動・フェードアウト）
     if (
       gameState.phase === "roulette-ready" ||
       gameState.phase === "roulette-spinning" ||
-      gameState.phase === "roulette-stopped"
+      gameState.phase === "constellation-bar-entering" ||
+      gameState.phase === "constellation-bar-holding" ||
+      gameState.phase === "roulette-fading"
     ) {
 
       // リール表示範囲 D20:L25
@@ -1206,6 +1330,17 @@
         CONSTELLATIONS[lower2Index];
 
       ctx.save();
+
+      // リールのフェードアウト
+      if (gameState.phase === "roulette-fading") {
+        const fadeProgress = Math.min(
+          gameState.rouletteFadeTime /
+          ROULETTE_FADE_TIME,
+          1
+        );
+
+        ctx.globalAlpha = 1 - fadeProgress;
+      }
 
       // リール窓から文字がはみ出さないようにする
       ctx.beginPath();
@@ -1258,8 +1393,14 @@
 
       // 中央：選択対象の星座
       ctx.font = '36px "DotGothic16"';
+      const isSelectedPhase =
+        gameState.phase === "roulette-stopped" ||
+        gameState.phase === "constellation-bar-entering" ||
+        gameState.phase === "constellation-bar-holding" ||
+        gameState.phase === "roulette-fading";
+
       ctx.fillStyle =
-        gameState.phase === "roulette-stopped"
+        isSelectedPhase
           ? "#F5D98B"
           : "rgba(255, 255, 255, 0.55)";
       ctx.fillText(currentConstellation.name, centerX, centerY + rouletteOffsetY);
@@ -1404,27 +1545,18 @@
       }
     }
 
-    // リール停止後の星座名表示時間を管理
+    // 抽選停止後、星座バーの登場演出へ移行
     if (gameState.phase === "roulette-stopped") {
-
-      gameState.rouletteStopDisplayTime += deltaTime;
-
-      // 1秒経過したら星座バー登場演出へ
-      if (
-        gameState.rouletteStopDisplayTime >=
-        ROULETTE_STOP_DISPLAY_TIME
-      ) {
-        gameState.constellationBarEnterTime = 0;
-        gameState.phase = "constellation-bar-entering";
-      }
+      gameState.constellationBarEnterTime = 0;
+      gameState.constellationBarHoldTime = 0;
+      gameState.rouletteFadeTime = 0;
+      gameState.phase = "constellation-bar-entering";
     }
 
-    // リールのフェードアウトと星座バーの登場時間を管理
+    // 星座バーのフレームイン時間を管理
     if (gameState.phase === "constellation-bar-entering") {
-
       gameState.constellationBarEnterTime += deltaTime;
 
-      // 登場演出の完了
       if (
         gameState.constellationBarEnterTime >=
         CONSTELLATION_BAR_ENTER_TIME
@@ -1432,9 +1564,68 @@
         gameState.constellationBarEnterTime =
           CONSTELLATION_BAR_ENTER_TIME;
 
+        gameState.constellationBarHoldTime = 0;
+        gameState.phase = "constellation-bar-holding";
+      }
+    }
+
+    // 星座バー停止後の待機時間を管理
+    else if (gameState.phase === "constellation-bar-holding") {
+      gameState.constellationBarHoldTime += deltaTime;
+
+      if (
+        gameState.constellationBarHoldTime >=
+        CONSTELLATION_BAR_HOLD_TIME
+      ) {
+        gameState.constellationBarHoldTime =
+          CONSTELLATION_BAR_HOLD_TIME;
+
+        gameState.rouletteFadeTime = 0;
+        gameState.phase = "roulette-fading";
+      }
+    }
+
+    // リールのフェードアウト時間を管理
+    else if (gameState.phase === "roulette-fading") {
+      gameState.rouletteFadeTime += deltaTime;
+
+      if (
+        gameState.rouletteFadeTime >=
+        ROULETTE_FADE_TIME
+      ) {
+        gameState.rouletteFadeTime =
+          ROULETTE_FADE_TIME;
+
         gameState.phase = "constellation-bar-ready";
       }
     }
+
+    // ミス時の星座バーしおれ演出を管理
+    if (gameState.phase === "constellation-bar-wilting") {
+
+      gameState.constellationBarWiltTime += deltaTime;
+
+      // しおれとフェードアウトが完了したら次のROUND待ちへ
+      if (
+        gameState.constellationBarWiltTime >=
+        CONSTELLATION_BAR_WILT_TIME +
+        CONSTELLATION_BAR_WILT_FADE_TIME
+      ) {
+        gameState.constellationBarWiltTime =
+          CONSTELLATION_BAR_WILT_TIME +
+          CONSTELLATION_BAR_WILT_FADE_TIME;
+
+        selectedConstellation = null;
+
+        paddleRotation = 0;
+        previousPaddleRotation = 0;
+
+        gameState.phase = "ready";
+      }
+    }
+
+    // 自機の回転アニメーションを更新
+    updatePaddleRotationAnimation(deltaTime);
 
     // ゲーム状態を更新
     updateGame(deltaTime);
@@ -1621,45 +1812,51 @@
     });
   }
 
-  // 左回転ボタン：1クリックにつき45度
+  // 左回転ボタン：1クリックにつき90度
   if (rotateLeftButton) {
     rotateLeftButton.addEventListener("click", () => {
 
-      const nextRotation = paddleRotation - 45;
+      // 回転中は新しい操作を受け付けない
+      if (paddleRotationAnimating) {
+        return;
+      }
+
+      const nextRotation = paddleRotation - 90;
 
       // 壁を越える場合は回転しない
       if (!canRotatePaddle(nextRotation)) {
         return;
       }
 
-      paddleRotation = nextRotation;
-
-      // 回転角度を -180～180度の範囲に整理
-      paddleRotation =
-        ((paddleRotation + 180) % 360 + 360) % 360 - 180;
-
-      renderGame();
+      // 回転アニメーションを開始
+      paddleRotationStart = paddleRotation;
+      paddleRotationTarget = nextRotation;
+      paddleRotationElapsed = 0;
+      paddleRotationAnimating = true;
     });
   }
 
-  // 右回転ボタン：1クリックにつき45度
+  // 右回転ボタン：1クリックにつき90度
   if (rotateRightButton) {
     rotateRightButton.addEventListener("click", () => {
 
-      const nextRotation = paddleRotation + 45;
+      // 回転中は新しい操作を受け付けない
+      if (paddleRotationAnimating) {
+        return;
+      }
+
+      const nextRotation = paddleRotation + 90;
 
       // 壁を越える場合は回転しない
       if (!canRotatePaddle(nextRotation)) {
         return;
       }
 
-      paddleRotation = nextRotation;
-
-      // 回転角度を -180～180度の範囲に整理
-      paddleRotation =
-        ((paddleRotation + 180) % 360 + 360) % 360 - 180;
-
-      renderGame();
+      // 回転アニメーションを開始
+      paddleRotationStart = paddleRotation;
+      paddleRotationTarget = nextRotation;
+      paddleRotationElapsed = 0;
+      paddleRotationAnimating = true;
     });
   }
 

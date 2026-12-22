@@ -254,7 +254,6 @@
     });
   }
 
-
   // 星座の形状をCanvasに描画
   function draw(ctx, constellation, x, y, width, height, options = {}) {
 
@@ -276,6 +275,63 @@
       return false;
     }
 
+    // しおれ具合（0～1）
+    const wiltProgress = Math.max(
+      0,
+      Math.min(1, options.wiltProgress ?? 0)
+    );
+
+    // 星座線のY座標範囲
+    const allY = segments.flatMap(segment => [
+      segment.ay,
+      segment.by
+    ]);
+
+    const minY = Math.min(...allY);
+    const maxY = Math.max(...allY);
+    const rangeY = Math.max(1, maxY - minY);
+
+    // しおれによる変形量を計算
+    function wiltPoint(px, py) {
+
+      if (wiltProgress <= 0) {
+        return { x: px, y: py };
+      }
+
+      // 上から下へ順番にしおれが進む
+      const position = (py - minY) / rangeY;
+
+      const localProgress = Math.max(
+        0,
+        Math.min(
+          1,
+          (wiltProgress - position * 0.72) / 0.28
+        )
+      );
+
+      // なめらかな変化
+      const eased =
+        localProgress *
+        localProgress *
+        (3 - 2 * localProgress);
+
+      // 星座の中心を基準に縦方向を圧縮
+      const verticalScale = 1 - 0.95 * eased;
+
+      const centerY = (minY + maxY) / 2;
+
+      const compressedY =
+        centerY + (py - centerY) * verticalScale;
+
+      // 下方向へ大きく垂らす
+      const droop = height * 0.65 * eased;
+
+      return {
+        x: px,
+        y: compressedY + droop
+      };
+    }
+
     // 描画スタイル
     ctx.save();
 
@@ -290,8 +346,11 @@
 
     for (const segment of segments) {
 
-      ctx.moveTo(segment.ax, segment.ay);
-      ctx.lineTo(segment.bx, segment.by);
+      const a = wiltPoint(segment.ax, segment.ay);
+      const b = wiltPoint(segment.bx, segment.by);
+
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
     }
 
     ctx.stroke();
