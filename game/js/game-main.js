@@ -49,6 +49,18 @@
   let paddleRotationElapsed = 0;
   let paddleRotationAnimating = false;
 
+  // 星座バーの揺れ演出（回転ボタン押下時、壁に接する場合）
+  const PADDLE_SHAKE_DURATION = 0.25;
+  const PADDLE_SHAKE_AMPLITUDE = 5;
+
+  // 揺れの経過時間（-1は揺れていない状態）
+  let paddleShakeTime = -1;
+
+  // 星座バーの揺れを開始
+  function startPaddleShake() {
+    paddleShakeTime = 0;
+  }
+
   if (!ctx) {
     console.error("Canvasの描画コンテキストを取得できません。");
     return;
@@ -469,14 +481,24 @@
     const minX = Math.min(...allX);
     const maxX = Math.max(...allX);
 
-    // 左右の壁の内側
+    // 星座線の上下端を取得
+    const allY = segments.flatMap(segment => [
+      segment.ay,
+      segment.by
+    ]);
+
+    const minY = Math.min(...allY);
+
+    // 左右・上の壁の内側に収まるか確認
     const leftLimit = GameMap.SIDE_WALL_WIDTH;
     const rightLimit =
       GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH;
+    const topLimit = GameMap.TOP_WALL_HEIGHT;
 
     return (
       minX >= leftLimit &&
-      maxX <= rightLimit
+      maxX <= rightLimit &&
+      minY >= topLimit
     );
   }
 
@@ -1465,6 +1487,25 @@
           }
         }
 
+        // 星座バーの揺れ演出
+        ctx.save();
+
+        if (paddleShakeTime >= 0) {
+
+          const progress =
+            paddleShakeTime / PADDLE_SHAKE_DURATION;
+
+          // 徐々に揺れを小さくする
+          const amplitude =
+            PADDLE_SHAKE_AMPLITUDE * (1 - progress);
+
+          // 左右に小刻みに揺らす
+          const shakeX =
+            Math.sin(progress * Math.PI * 12) * amplitude;
+
+          ctx.translate(shakeX, 0);
+        }
+
         // 星座線を赤紫で描画
         GameConstellationBar.draw(
           ctx,
@@ -1481,6 +1522,8 @@
             opacity
           }
         );
+
+        ctx.restore();
       }
     }
 
@@ -1776,6 +1819,16 @@
 
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
+
+    // 星座バーの揺れ時間を更新
+    if (paddleShakeTime >= 0) {
+
+      paddleShakeTime += deltaTime;
+
+      if (paddleShakeTime >= PADDLE_SHAKE_DURATION) {
+        paddleShakeTime = -1;
+      }
+    }
 
     // ROUND開始演出の時間管理
     if (gameState.phase === "round-intro") {
@@ -2279,8 +2332,10 @@
 
       const nextRotation = paddleRotation - 90;
 
-      // 壁を越える場合は回転しない
+      // 壁を越える場合は揺れで知らせる
       if (!canRotatePaddle(nextRotation)) {
+        startPaddleShake();
+        renderGame();
         return;
       }
 
@@ -2311,8 +2366,10 @@
 
       const nextRotation = paddleRotation + 90;
 
-      // 壁を越える場合は回転しない
+      // 壁を越える場合は揺れで知らせる
       if (!canRotatePaddle(nextRotation)) {
+        startPaddleShake();
+        renderGame();
         return;
       }
 
