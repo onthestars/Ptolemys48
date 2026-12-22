@@ -2319,6 +2319,13 @@
   if (shotButton) {
     shotButton.addEventListener("click", () => {
 
+      // ブラウザの音声再生を有効化
+      if (window.GameSound) {
+        GameSound.resume().catch(error => {
+          console.warn("音声を有効化できませんでした。", error);
+        });
+      }
+
       // GAME OVER後は新しいゲームを開始
       if (gameState.phase === "game-over") {
         if (!constellationDataReady) {
@@ -2375,6 +2382,11 @@
 
         // ゲーム開始
         gameState.phase = "playing";
+
+        // ショット音
+        if (window.GameSound) {
+          GameSound.playShot();
+        }
 
         return;
       }
