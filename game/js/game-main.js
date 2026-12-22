@@ -1516,7 +1516,7 @@
           drawHeight,
           {
             strokeStyle: "rgb(255, 60, 200)",
-            lineWidth: 2,
+            lineWidth: 4, // 星座バーの太さ
             rotationDegrees: paddleRotation,
             wiltProgress,
             opacity

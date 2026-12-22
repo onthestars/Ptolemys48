@@ -156,6 +156,204 @@
     return constellationData !== null;
   }
 
+  // 星座の各頂点に対応する恒星情報を取得
+  function getConstellationStars(constellation) {
+
+    if (
+      !constellation ||
+      !Array.isArray(constellation.points) ||
+      !Array.isArray(constellation.sourceStarIds) ||
+      constellation.points.length !== constellation.sourceStarIds.length ||
+      !window.GameStarCatalog ||
+      !window.GameStarCatalog.isLoaded()
+    ) {
+      return null;
+    }
+
+    // 各頂点に対応する恒星情報を取得
+    return constellation.sourceStarIds.map(starId => {
+
+      const star = window.GameStarCatalog.getById(starId);
+
+      if (!star) {
+        return null;
+      }
+
+      // 実視等級
+      const magnitude = Number(star.mag);
+
+      // 等級に応じた星の大きさ
+      let radius = 0.4;
+
+      if (Number.isFinite(magnitude)) {
+
+        if (magnitude < 1.5) {
+          radius = 4.5;
+        } else if (magnitude < 2.5) {
+          radius = 3.0;
+        } else if (magnitude < 3.5) {
+          radius = 2.0;
+        } else if (magnitude < 4.5) {
+          radius = 1.5;
+        } else if (magnitude < 5.5) {
+          radius = 0.7;
+        }
+      }
+
+      // スペクトル型から星の色を取得
+      const spect = String(star.spect || "")
+        .trim()
+        .toUpperCase();
+
+      const spectralClass = spect.match(/^[OBAFGKM]/)?.[0] || "";
+
+      const style = window.STAR_STYLE_CONFIG || {};
+
+      let color =
+        style.spectralColors?.[spectralClass] || "#FFFFFF";
+
+      // ズベンエシャマリの個別色
+      if (star.id === "hip-74785") {
+        color = "#D8FFD8";
+      }
+
+      return {
+        id: star.id,
+        magnitude,
+        radius,
+        color
+      };
+    });
+  }
+
+  // 星座の各頂点に対応する恒星データを取得
+  function getPointStarData(constellation) {
+
+    if (
+      !constellation ||
+      !Array.isArray(constellation.points) ||
+      !Array.isArray(constellation.sourceStarIds)
+    ) {
+      return [];
+    }
+
+    // 恒星カタログが利用できない場合
+    if (
+      !window.GameStarCatalog ||
+      !window.GameStarCatalog.isLoaded()
+    ) {
+      return [];
+    }
+
+    // 各頂点に対応する恒星を取得
+    return constellation.points.map((point, index) => {
+
+      const starId = constellation.sourceStarIds[index];
+
+      if (!starId) {
+        return null;
+      }
+
+      const star = window.GameStarCatalog.getById(starId);
+
+      if (!star) {
+        return null;
+      }
+
+      return {
+        pointIndex: index,
+        starId,
+        star,
+        magnitude: star.mag,
+        spectralType: star.spect || ""
+      };
+    });
+  }
+
+  // 恒星の色と大きさを取得
+  function getStarAppearance(star) {
+
+    if (!star) {
+      return null;
+    }
+
+    // スペクトル型から星の色を取得
+    const spectralType = String(star.spect || "")
+      .trim()
+      .toUpperCase();
+
+    const spectralClass =
+      spectralType.match(/^[OBAFGKM]/)?.[0] || "";
+
+    const style = window.STAR_STYLE_CONFIG || {};
+
+    let color =
+      style.spectralColors?.[spectralClass] || "#FFFFFF";
+
+    // ズベンエシャマリの個別色
+    if (star.id === "hip-74785") {
+      color = "#D8FFD8";
+    }
+
+    // 実視等級から星の大きさを決定
+    const magnitude = Number(star.mag);
+
+    let radius = 2.4;
+
+    if (Number.isFinite(magnitude)) {
+
+      if (magnitude < 1.5) {
+        radius = 14.0;
+      } else if (magnitude < 2.5) {
+        radius = 10.0;
+      } else if (magnitude < 3.5) {
+        radius = 7.6;
+      } else if (magnitude < 4.5) {
+        radius = 5.6;
+      } else if (magnitude < 5.5) {
+        radius = 3.6;
+      }
+    }
+
+    return {
+      color,
+      radius
+    };
+  }
+
+
+  // 4方向に尖った星をCanvasに描画
+  function drawFourPointStar(ctx, x, y, radius, color) {
+
+    if (
+      !ctx ||
+      !Number.isFinite(radius) ||
+      radius <= 0
+    ) {
+      return;
+    }
+
+    ctx.save();
+
+    ctx.fillStyle = color || "#FFFFFF";
+
+    // 残機アイコン中央上の星と同じ形
+    ctx.beginPath();
+    ctx.moveTo(x, y - radius);
+    ctx.lineTo(x + radius * 0.42, y - radius * 0.25);
+    ctx.lineTo(x + radius, y);
+    ctx.lineTo(x + radius * 0.42, y + radius * 0.25);
+    ctx.lineTo(x, y + radius);
+    ctx.lineTo(x - radius * 0.42, y + radius * 0.25);
+    ctx.lineTo(x - radius, y);
+    ctx.lineTo(x - radius * 0.42, y - radius * 0.25);
+    ctx.closePath();
+
+    ctx.fill();
+
+    ctx.restore();
+  }
+
 
   // 星座の各線分をCanvas上の座標に変換
   function getTransformedSegments(
@@ -254,6 +452,87 @@
     });
   }
 
+  // 星座の各頂点をCanvas上の座標に変換
+  function getTransformedPoints(
+    constellation,
+    x,
+    y,
+    width,
+    height,
+    rotationDegrees = 0
+  ) {
+
+    if (
+      !constellation ||
+      !Array.isArray(constellation.points) ||
+      constellation.points.length === 0 ||
+      width <= 0 ||
+      height <= 0
+    ) {
+      return null;
+    }
+
+    // 星座の座標範囲を取得
+    const xs = constellation.points.map(point => point.x);
+    const ys = constellation.points.map(point => point.y);
+
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+
+    const sourceWidth = maxX - minX;
+    const sourceHeight = maxY - minY;
+
+    if (sourceWidth === 0 || sourceHeight === 0) {
+      return null;
+    }
+
+    // 縦横比を維持して描画サイズを決定
+    const scale = Math.min(
+      width / sourceWidth,
+      height / sourceHeight
+    );
+
+    const drawWidth = sourceWidth * scale;
+    const drawHeight = sourceHeight * scale;
+
+    // 描画領域の中央に配置
+    const offsetX = x + (width - drawWidth) / 2;
+    const offsetY = y + (height - drawHeight) / 2;
+
+    // 回転の中心
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+
+    // 度数法からラジアンへ変換
+    const angle = rotationDegrees * Math.PI / 180;
+
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+
+    // Canvas座標を回転させる
+    function rotatePoint(px, py) {
+
+      const dx = px - centerX;
+      const dy = py - centerY;
+
+      return {
+        x: centerX + dx * cos - dy * sin,
+        y: centerY + dx * sin + dy * cos
+      };
+    }
+
+    // 各頂点をCanvas座標に変換
+    return constellation.points.map(point => {
+
+      return rotatePoint(
+        offsetX + (point.x - minX) * scale,
+        offsetY + (point.y - minY) * scale
+      );
+    });
+  }
+
   // 星座の形状をCanvasに描画
   function draw(ctx, constellation, x, y, width, height, options = {}) {
 
@@ -271,7 +550,22 @@
       options.rotationDegrees ?? 0
     );
 
-    if (!segments || segments.length === 0) {
+    // 星座の各頂点のCanvas座標を取得
+    const points = getTransformedPoints(
+      constellation,
+      x,
+      y,
+      width,
+      height,
+      options.rotationDegrees ?? 0
+    );
+
+    if (
+      !segments ||
+      segments.length === 0 ||
+      !points ||
+      points.length === 0
+    ) {
       return false;
     }
 
@@ -281,11 +575,8 @@
       Math.min(1, options.wiltProgress ?? 0)
     );
 
-    // 星座線のY座標範囲
-    const allY = segments.flatMap(segment => [
-      segment.ay,
-      segment.by
-    ]);
+    // 星座の頂点のY座標範囲
+    const allY = points.map(point => point.y);
 
     const minY = Math.min(...allY);
     const maxY = Math.max(...allY);
@@ -336,7 +627,7 @@
     ctx.save();
 
     ctx.strokeStyle = options.strokeStyle || "#FFFFFF";
-    ctx.lineWidth = options.lineWidth ?? 2;
+    ctx.lineWidth = options.lineWidth ?? 2.7;
     ctx.globalAlpha = options.opacity ?? 1;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -354,6 +645,39 @@
     }
 
     ctx.stroke();
+
+    // 各頂点に恒星の星マークを描画
+    const pointStars = getPointStarData(constellation);
+
+    for (const pointStar of pointStars) {
+
+      if (!pointStar) {
+        continue;
+      }
+
+      // 恒星の色と大きさを取得
+      const appearance = getStarAppearance(pointStar.star);
+
+      if (!appearance) {
+        continue;
+      }
+
+      // 頂点にしおれ変形を適用
+      const position = wiltPoint(
+        points[pointStar.pointIndex].x,
+        points[pointStar.pointIndex].y
+      );
+
+      // 4方向の星を描画
+      drawFourPointStar(
+        ctx,
+        position.x,
+        position.y,
+        appearance.radius,
+        appearance.color
+      );
+    }
+
     ctx.restore();
 
     return true;
@@ -365,7 +689,10 @@
     getAll,
     getById,
     isLoaded,
+    getPointStarData,
+    getStarAppearance,
     getTransformedSegments,
+    getTransformedPoints,
     draw
   };
 
