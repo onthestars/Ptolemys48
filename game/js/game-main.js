@@ -25,6 +25,18 @@
   const rotateRightButton =
     document.getElementById("rotate-right-button");
 
+  // スコア表示
+  const playerScoreValue =
+    document.getElementById("player-score-value");
+
+  // ハイスコア表示
+  const highScoreValue =
+    document.getElementById("high-score-value");
+
+  // ハイスコアの保存キー
+  const HIGH_SCORE_STORAGE_KEY =
+    "ptolemys48_game_high_score";
+
   // 星座バーの回転角度
   let paddleRotation = 0;
 
@@ -82,17 +94,21 @@
   let paddleVelocityX = 0;
   let lastPaddleMoveTime = 0;
   let previousPaddleMoveTime = 0;
+
   // 自機の前回位置を記録
   let previousPaddleX = paddle.x;
+
   // 自機の前回回転角度を記録
   let previousPaddleRotation = paddleRotation;
 
   // ROUND開始演出の表示時間（秒）
   const ROUND_INTRO_DISPLAY_TIME = 1.5;
+
   // リールの星座切り替え間隔（秒）
   const ROULETTE_SPIN_INTERVAL = 0.12;
-  const ROULETTE_STOP_INTERVAL_INCREMENT = 0.03;
-  const ROULETTE_MAX_STOP_INTERVAL = 0.6;
+  const ROULETTE_STOP_INTERVAL_INCREMENT = 0.05;
+  const ROULETTE_MAX_STOP_INTERVAL = 0.60;
+
   // 星座バーがフレームインする時間（秒）
   const CONSTELLATION_BAR_ENTER_TIME = 1.0;
 
@@ -106,7 +122,24 @@
   const CONSTELLATION_BAR_WILT_TIME = 1.8;
 
   // しおれた星座バーのフェードアウト時間（秒）
-  const CONSTELLATION_BAR_WILT_FADE_TIME = 0.6;
+  const CONSTELLATION_BAR_WILT_FADE_TIME = 0.4;
+
+  // クリア演出の時間設定（秒）
+  const CLEAR_DELAY = 2.5;
+  const CONGRATULATIONS_DELAY = 0.5;
+  const BONUS_DELAY = 2;
+  const CONGRATULATIONS_TIME = 10;
+
+  // 白いフラッシュの設定
+  const CLEAR_FLASH_TIMES = [0.7, 1.3];
+  const CLEAR_FLASH_DURATION = 0.12;
+
+  // クリアボーナス
+  const CLEAR_BONUS = 5000;
+
+  // ボーナス加算の設定
+  const BONUS_SCORE_STEP = 100;
+  const BONUS_SCORE_INTERVAL = 0.05;
 
   // 抽選対象となる48星座データ
   let CONSTELLATIONS = [];
@@ -220,6 +253,15 @@
     // ミス時の星座バーしおれ演出の経過時間
     constellationBarWiltTime: 0,
 
+    // クリア演出の時間管理
+    clearWaitTime: 0,
+    congratulationsTime: 0,
+
+    // クリアボーナスの加算管理
+    clearBonusAwarded: false,
+    clearBonusAdded: 0,
+    clearBonusElapsed: 0,
+
     // 時間管理
     elapsedTime: 0,
     deltaTime: 0,
@@ -232,8 +274,64 @@
     round: 1
   };
 
+  // 保存されているハイスコアを読み込む
+  let highScore = 0;
+
+  try {
+    const savedHighScore =
+      Number(localStorage.getItem(HIGH_SCORE_STORAGE_KEY));
+
+    if (
+      Number.isSafeInteger(savedHighScore) &&
+      savedHighScore >= 0
+    ) {
+      highScore = savedHighScore;
+    }
+
+  } catch (error) {
+    console.warn("ハイスコアを読み込めませんでした。", error);
+  }
+
   // 前回の描画時刻
   let lastFrameTime = 0;
+
+  gameState.running = true;
+
+  // プレーヤー得点・ハイスコアの表示を更新
+  function updateScoreDisplay() {
+
+    // プレーヤー得点を表示
+    if (playerScoreValue) {
+      playerScoreValue.textContent =
+        String(gameState.score).padStart(6, "0");
+    }
+
+    // ハイスコアを更新
+    if (gameState.score > highScore) {
+
+      highScore = gameState.score;
+
+      // ブラウザに保存
+      try {
+        localStorage.setItem(
+          HIGH_SCORE_STORAGE_KEY,
+          String(highScore)
+        );
+
+      } catch (error) {
+        console.warn("ハイスコアを保存できませんでした。", error);
+      }
+    }
+
+    // ハイスコアを表示
+    if (highScoreValue) {
+      highScoreValue.textContent =
+        String(highScore).padStart(6, "0");
+    }
+  }
+
+  // 起動時にスコア表示を初期化
+  updateScoreDisplay();
 
   // バーの移動によるスピン補正
   function applyPaddleSpin(ball, incomingVx) {
@@ -924,6 +1022,17 @@
       // ブロック破壊時は得点を加算
       if (result.destroyed) {
         gameState.score += result.score;
+        updateScoreDisplay();
+      }
+
+      // 破壊可能なブロックがすべてなくなったか確認
+      const remainingBlocks = GameBlock.getBlocks().some(
+        block => block.active && block.type !== "unbreakable"
+      );
+
+      if (!remainingBlocks) {
+        gameState.clearWaitTime = 0;
+        gameState.phase = "clear-wait";
       }
 
       // 衝突位置から最も近い面を判定
@@ -1134,6 +1243,16 @@
         // ボールを停止する
         ball.active = false;
 
+        // 残機を1つ減らす
+        gameState.lives = Math.max(0, gameState.lives - 1);
+
+        // 残機がなくなったらGAME OVER
+        if (gameState.lives <= 0) {
+          gameState.phase = "game-over";
+          renderGame();
+          return;
+        }
+
         // 星座バーのしおれ演出を開始する
         gameState.constellationBarWiltTime = 0;
         gameState.phase = "constellation-bar-wilting";
@@ -1159,11 +1278,102 @@
 
       // ブロックとの衝突判定
       checkBlockCollision(ball);
+
+      // クリア演出に入ったら移動処理を終了
+      if (gameState.phase !== "playing") {
+        break;
+      }
     }
 
     // 次のフレームに向けて自機の前回位置を保存
     previousPaddleX = paddle.x;
     previousPaddleRotation = paddleRotation;
+
+  }
+
+  // 残機アイコンを描画
+  function drawLives() {
+
+    // B30付近を基準に配置
+    const startX = GameMap.getCellRect(1, 29).x + 20;
+    const centerY =
+      GameMap.getCellRect(1, 28).y +
+      GameMap.CELL_HEIGHT / 2;
+
+    // SVGと同じ星座線の色
+    const lineColor = "#FF3CC8";
+
+    // 残機アイコンの間隔
+    const iconSpacing = 54;
+
+    ctx.save();
+
+    for (let i = 0; i < gameState.lives; i++) {
+
+      const x = startX + i * iconSpacing;
+      const y = centerY;
+
+      ctx.save();
+
+      ctx.translate(x, y);
+      ctx.scale(1.8, 1.8); // 残機アイコンサイズ
+
+      // 星座線
+      ctx.beginPath();
+      ctx.moveTo(5, 17);
+      ctx.lineTo(12, 7);
+      ctx.lineTo(19, 14);
+
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // 左下の星
+      ctx.beginPath();
+      ctx.moveTo(5, 13.5);
+      ctx.lineTo(6, 16);
+      ctx.lineTo(8, 17);
+      ctx.lineTo(6, 18);
+      ctx.lineTo(5, 20.5);
+      ctx.lineTo(4, 18);
+      ctx.lineTo(2, 17);
+      ctx.lineTo(4, 16);
+      ctx.closePath();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+
+      // 中央上の星
+      ctx.beginPath();
+      ctx.moveTo(12, 2);
+      ctx.lineTo(13.5, 5.5);
+      ctx.lineTo(16, 7);
+      ctx.lineTo(13.5, 8.5);
+      ctx.lineTo(12, 12);
+      ctx.lineTo(10.5, 8.5);
+      ctx.lineTo(8, 7);
+      ctx.lineTo(10.5, 5.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 右側の星
+      ctx.beginPath();
+      ctx.moveTo(19, 10);
+      ctx.lineTo(20, 12.5);
+      ctx.lineTo(22, 13.5);
+      ctx.lineTo(20, 14.5);
+      ctx.lineTo(19, 17);
+      ctx.lineTo(18, 14.5);
+      ctx.lineTo(16, 13.5);
+      ctx.lineTo(18, 12.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
   }
 
   // ゲームの描画処理
@@ -1276,6 +1486,9 @@
 
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
+
+    // 残機アイコンを描画
+    drawLives();
 
     // リールの3段表示（上から下へ移動・フェードアウト）
     if (
@@ -1446,11 +1659,11 @@
       ctx.fillStyle = "#FFFFFF";
 
       // ROUND番号
-      ctx.fillText(
-        `ROUND ${gameState.round}`,
-        centerX,
-        centerY - 20
-      );
+      // ctx.fillText(
+      //   `ROUND ${gameState.round}`,
+      //   centerX,
+      //   centerY - 20
+      // );
 
       // READY
       ctx.fillText(
@@ -1462,6 +1675,88 @@
       ctx.restore();
     }
 
+    // クリア時の白いフラッシュ
+    if (gameState.phase === "clear-wait") {
+
+      const shouldFlash = CLEAR_FLASH_TIMES.some(
+        flashTime =>
+          gameState.clearWaitTime >= flashTime &&
+          gameState.clearWaitTime <
+          flashTime + CLEAR_FLASH_DURATION
+      );
+
+      if (shouldFlash) {
+
+        ctx.save();
+
+        ctx.fillStyle = "#FFFFFF";
+
+        ctx.fillRect(
+          GameMap.SIDE_WALL_WIDTH,
+          GameMap.TOP_WALL_HEIGHT,
+          GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH * 2,
+          GameMap.MAP_HEIGHT - GameMap.TOP_WALL_HEIGHT
+        );
+
+        ctx.restore();
+      }
+    }
+
+    // クリア時のお祝い表示
+    if (gameState.phase === "congratulations") {
+
+      const centerX = GameMap.MAP_WIDTH / 2;
+      const centerY = GameMap.MAP_HEIGHT / 2;
+
+      ctx.save();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // CONGRATULATIONS!
+      ctx.font = '48px "PressStart2P"';
+      ctx.fillStyle = "#F5D98B";
+
+      ctx.fillText(
+        "CONGRATULATIONS!",
+        centerX,
+        centerY - 24
+      );
+
+      // ボーナス表示
+      if (gameState.congratulationsTime >= BONUS_DELAY) {
+
+        ctx.font = '32px "PressStart2P"';
+        ctx.fillStyle = "#FFFFFF";
+
+        ctx.fillText(
+          "BONUS POINT 5000",
+          centerX,
+          centerY + 32
+        );
+      }
+
+      ctx.restore();
+    }
+
+    // GAME OVER表示
+    if (gameState.phase === "game-over") {
+
+      ctx.save();
+
+      ctx.font = '36px "PressStart2P"';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FF3B3B";
+
+      ctx.fillText(
+        "GAME OVER",
+        GameMap.MAP_WIDTH / 2,
+        GameMap.MAP_HEIGHT / 2
+      );
+
+      ctx.restore();
+    }
   }
 
   // ゲームループ
@@ -1624,8 +1919,75 @@
       }
     }
 
+    // クリア待ち時間・お祝い表示の時間を管理
+    if (gameState.phase === "clear-wait") {
+      gameState.clearWaitTime += deltaTime;
+
+      if (
+        gameState.clearWaitTime >=
+        CLEAR_DELAY + CONGRATULATIONS_DELAY
+      ) {
+        gameState.clearWaitTime =
+          CLEAR_DELAY + CONGRATULATIONS_DELAY;
+
+        gameState.congratulationsTime = 0;
+
+        // ボーナス加算の初期化
+        gameState.clearBonusAwarded = false;
+        gameState.clearBonusAdded = 0;
+        gameState.clearBonusElapsed = 0;
+
+        gameState.phase = "congratulations";
+      }
+
+    } else if (gameState.phase === "congratulations") {
+      gameState.congratulationsTime += deltaTime;
+
+      // ボーナスを100点ずつ加算
+      if (
+        !gameState.clearBonusAwarded &&
+        gameState.congratulationsTime >= BONUS_DELAY
+      ) {
+        gameState.clearBonusElapsed += deltaTime;
+
+        while (
+          gameState.clearBonusElapsed >= BONUS_SCORE_INTERVAL &&
+          gameState.clearBonusAdded < CLEAR_BONUS
+        ) {
+          gameState.clearBonusElapsed -= BONUS_SCORE_INTERVAL;
+
+          gameState.clearBonusAdded += BONUS_SCORE_STEP;
+          gameState.score += BONUS_SCORE_STEP;
+
+          updateScoreDisplay();
+        }
+
+        // 5000点すべて加算したら完了
+        if (gameState.clearBonusAdded >= CLEAR_BONUS) {
+          gameState.clearBonusAwarded = true;
+        }
+      }
+
+      // ボーナス加算完了後、規定時間が経過したらGAME OVER
+      if (
+        gameState.congratulationsTime >= CONGRATULATIONS_TIME &&
+        gameState.clearBonusAwarded
+      ) {
+        gameState.congratulationsTime =
+          CONGRATULATIONS_TIME;
+
+        gameState.phase = "game-over";
+      }
+    }
+
     // 自機の回転アニメーションを更新
-    updatePaddleRotationAnimation(deltaTime);
+    if (
+      gameState.phase === "playing" ||
+      gameState.phase === "round-intro" ||
+      gameState.phase === "constellation-bar-ready"
+    ) {
+      updatePaddleRotationAnimation(deltaTime);
+    }
 
     // ゲーム状態を更新
     updateGame(deltaTime);
@@ -1662,6 +2024,14 @@
 
   // スライダーの移動に合わせて仮バーを左右に動かす
   function movePaddle(clientX, eventTime) {
+
+    // クリア演出中は自機を操作できない
+    if (
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "congratulations"
+    ) {
+      return;
+    }
 
     if (!paddleTrack) return;
 
@@ -1760,9 +2130,87 @@
     });
   }
 
+  // GAME OVER後の新しいゲームを開始
+  function restartGame() {
+
+    // ブロックを初期配置に戻す
+    GameBlock.initializeBlocks();
+
+    // スコアと残機を初期化
+    gameState.score = 0;
+    gameState.lives = GameConfig.INITIAL_LIVES;
+    gameState.round = 1;
+
+    // ゲーム進行状態を初期化
+    gameState.roundIntroTime = 0;
+    gameState.constellationBarEnterTime = 0;
+    gameState.constellationBarHoldTime = 0;
+    gameState.rouletteFadeTime = 0;
+    gameState.constellationBarWiltTime = 0;
+    gameState.elapsedTime = 0;
+
+    // クリア演出の状態を初期化
+    gameState.clearWaitTime = 0;
+    gameState.congratulationsTime = 0;
+    gameState.clearBonusAwarded = false;
+
+    // 星座バーを初期化
+    selectedConstellation = null;
+
+    // 自機を初期状態に戻す
+    paddle.x = GameMap.MAP_WIDTH / 2;
+    paddle.width = GameMap.CELL_WIDTH * 3;
+    paddleRotation = 0;
+    paddleRotationStart = 0;
+    paddleRotationTarget = 0;
+    paddleRotationElapsed = 0;
+    paddleRotationAnimating = false;
+
+    // 自機の移動状態を初期化
+    paddleVelocityX = 0;
+    previousPaddleX = paddle.x;
+    previousPaddleRotation = 0;
+    lastPaddleMoveTime = 0;
+    previousPaddleMoveTime = 0;
+
+    // リールを初期化
+    rouletteIndex = Math.floor(
+      Math.random() * CONSTELLATIONS.length
+    );
+    rouletteSpinTime = 0;
+    rouletteStopping = false;
+    rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
+    rouletteOffsetY = 0;
+
+    // ボールを初期位置に戻す
+    ball = createLaunchBall();
+
+    // スコア表示を更新（ハイスコアは保持）
+    updateScoreDisplay();
+
+    // 時間計測を初期化
+    lastFrameTime = 0;
+
+    // 新しいゲームのROUND開始演出へ
+    gameState.phase = "round-intro";
+
+    renderGame();
+  }
+
   // ショットボタン：ROUND開始・リール回転・停止
   if (shotButton) {
     shotButton.addEventListener("click", () => {
+
+      // GAME OVER後は新しいゲームを開始
+      if (gameState.phase === "game-over") {
+        if (!constellationDataReady) {
+          return;
+        }
+
+        restartGame();
+        return;
+      }
+
       if (gameState.phase === "ready") {
         // 48星座の読み込みが完了するまで開始しない
         if (!constellationDataReady) {
@@ -1821,6 +2269,14 @@
         return;
       }
 
+      // クリア演出中は回転操作を受け付けない
+      if (
+        gameState.phase === "clear-wait" ||
+        gameState.phase === "congratulations"
+      ) {
+        return;
+      }
+
       const nextRotation = paddleRotation - 90;
 
       // 壁を越える場合は回転しない
@@ -1842,6 +2298,14 @@
 
       // 回転中は新しい操作を受け付けない
       if (paddleRotationAnimating) {
+        return;
+      }
+
+      // クリア演出中は回転操作を受け付けない
+      if (
+        gameState.phase === "clear-wait" ||
+        gameState.phase === "congratulations"
+      ) {
         return;
       }
 

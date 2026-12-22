@@ -59,7 +59,7 @@
     hard: {
       label: "ハード",
       durability: 2,
-      score: 50,
+      score: 200,
       color: "#AEB8C4"
     },
     unbreakable: {
@@ -232,9 +232,14 @@
 
     blocks = [];
 
-    const ROWS = 15;
-    const COLS = 13;
+    // テスト用の一時的な少数配置
+    const ROWS = 1;
+    const COLS = 2;
     const MAX_ATTEMPTS = 1000;
+
+    // const ROWS = 15;
+    // const COLS = 13;
+    // const MAX_ATTEMPTS = 1000;
 
     let layout = null;
 
