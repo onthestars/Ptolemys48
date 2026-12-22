@@ -14,16 +14,16 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 3.0,
-    MIN_SPEED_RATE: 0.5,
+    MAX_SPEED_RATE: 3.0, //最高速度(基本速度の何倍か)
+    MIN_SPEED_RATE: 0.5, //最低速度(基本速度の何倍か)
 
     // 通常の加速・減速
     SPEED_UP_RATE: 1.05,
     SPEED_DOWN_RATE: 0.95,
 
     // スピンによる加速・減速
-    SPIN_SPEED_UP_RATE: 1.25,
-    SPIN_SPEED_DOWN_RATE: 0.75,
+    SPIN_SPEED_UP_RATE: 1.15,
+    SPIN_SPEED_DOWN_RATE: 0.85,
 
     // 反射時のランダム角度（度）
     REFLECTION_RANDOM_ANGLE: 1
@@ -64,6 +64,48 @@
       ball.speed * BALL_CONFIG.SPEED_UP_RATE,
       maxSpeed
     );
+
+    updateVelocity(ball);
+  }
+
+  // ROUNDに応じた衝突加速
+  function increaseCollisionSpeed(ball, baseRate, round = 1) {
+
+    if (!ball || !ball.active) return;
+
+    // ROUND 1を基準に、ROUNDが進むほど加速率を強める
+    const roundRate =
+      1 + (round - 1) * 0.05;
+
+    // 衝突時の加速倍率
+    const accelerationRate =
+      1 + baseRate * roundRate;
+
+    const maxSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MAX_SPEED_RATE;
+
+    ball.speed = Math.min(
+      ball.speed * accelerationRate,
+      maxSpeed
+    );
+
+    updateVelocity(ball);
+
+    console.log(
+      "壁衝突加速:",
+      "ROUND", round,
+      "加速率", (accelerationRate * 100).toFixed(2) + "%",
+      "現在速度", ball.speed.toFixed(2)
+    );
+  }
+
+  // ボールの速度を基本速度に戻す
+  function resetSpeed(ball) {
+
+    if (!ball) return;
+
+    ball.speed = BALL_CONFIG.INITIAL_SPEED;
 
     updateVelocity(ball);
   }
@@ -170,7 +212,6 @@
     ball.vy = vx * sin + vy * cos;
   }
 
-
   // ボールを指定時間だけ移動する
   function moveBall(ball, deltaTime) {
 
@@ -181,7 +222,7 @@
   }
 
   // 外壁との衝突を判定して反射する
-  function checkWallCollision(ball) {
+  function checkWallCollision(ball, round = 1) {
 
     if (!ball || !ball.active) return;
 
@@ -198,34 +239,33 @@
     const topLimit =
       GameMap.TOP_WALL_HEIGHT + ball.radius;
 
-    // 上部外壁
+    // 上部外壁：ROUND 1基準で5%加速
     if (ball.y < topLimit) {
 
       ball.y = topLimit;
 
       reflectBall(ball, 0, 1);
-      increaseSpeed(ball);
+      increaseCollisionSpeed(ball, 0.05, round);
     }
 
-    // 左壁
+    // 左壁：ROUND 1基準で2%加速
     if (ball.x < leftLimit) {
 
       ball.x = leftLimit;
 
       reflectBall(ball, 1, 0);
-      increaseSpeed(ball);
+      increaseCollisionSpeed(ball, 0.02, round);
     }
 
-    // 右壁
+    // 右壁：ROUND 1基準で2%加速
     if (ball.x > rightLimit) {
 
       ball.x = rightLimit;
 
       reflectBall(ball, -1, 0);
-      increaseSpeed(ball);
+      increaseCollisionSpeed(ball, 0.02, round);
     }
   }
-
 
   // ボールの影を描画する
   function drawBallShadow(ctx, ball, paddle) {
@@ -259,7 +299,7 @@
 
     ctx.restore();
   }
- 
+
   // ボール本体を描画する
   function drawBall(ctx, ball) {
 
@@ -306,10 +346,12 @@
     drawBall,
     drawBallShadow,
     increaseSpeed,
+    increaseCollisionSpeed,
     reflectBall,
     decreaseSpeed,
     increaseSpinSpeed,
-    decreaseSpinSpeed
+    decreaseSpinSpeed,
+    resetSpeed
   };
 
 })();

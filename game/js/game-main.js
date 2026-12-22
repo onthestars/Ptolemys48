@@ -277,6 +277,7 @@
     // 時間管理
     elapsedTime: 0,
     deltaTime: 0,
+    roundAccelerationTime: 0,
 
     // スコア・残機
     score: 0,
@@ -994,12 +995,28 @@
     ball.y +=
       earliestCollision.normalY * separation;
 
+    // 衝突直前のボールの横方向速度を保存
+    const incomingVx = ball.vx;
+
     // 星座線の法線方向に反射
     GameBall.reflectBall(
       ball,
       earliestCollision.normalX,
       earliestCollision.normalY
     );
+
+    // 順スピン・逆スピンを適用
+    const spinDirection = applyPaddleSpin(
+      ball,
+      incomingVx
+    );
+
+    // スピン方向に応じて速度を変更
+    if (spinDirection === 1) {
+      GameBall.increaseSpinSpeed(ball);
+    } else if (spinDirection === -1) {
+      GameBall.decreaseSpinSpeed(ball);
+    }
   }
 
   // ブロックとの衝突判定
@@ -1037,7 +1054,10 @@
       }
 
       // 衝突したブロックにダメージを与える
-      const result = GameBlock.damageBlock(block);
+      const result = GameBlock.damageBlock(
+        block,
+        gameState.round
+      );
 
       if (!result.damaged) continue;
 
@@ -1119,8 +1139,17 @@
         collision.normalY
       );
 
-      // 耐久力が残っているブロックとの衝突で加速
-      GameBall.increaseSpeed(ball);
+      // ハード・不死身ブロックとの衝突で加速
+      if (
+        block.type === "hard" ||
+        block.type === "unbreakable"
+      ) {
+        GameBall.increaseCollisionSpeed(
+          ball,
+          0.02,
+          gameState.round
+        );
+      }
 
       // 1フレームにつき1個のブロックだけ処理
       return;
@@ -1176,6 +1205,23 @@
       previousPaddleX = paddle.x;
       previousPaddleRotation = paddleRotation;
       return;
+    }
+
+    // 時間加速用タイマー
+    gameState.roundAccelerationTime += deltaTime;
+
+    // 30秒経過するごとにボールを加速
+    while (gameState.roundAccelerationTime >= 30) {
+
+      // 30秒分の時間を差し引く
+      gameState.roundAccelerationTime -= 30;
+
+      // ROUNDに応じた加速率で速度を上げる
+      GameBall.increaseCollisionSpeed(
+        ball,
+        0.02,
+        gameState.round
+      );
     }
 
     // 1ステップあたりの最大移動距離
@@ -1265,6 +1311,12 @@
         // ボールを停止する
         ball.active = false;
 
+        // ボールの速度を基本速度に戻す
+        GameBall.resetSpeed(ball);
+
+        // 30秒タイマーをリセットする
+        gameState.roundAccelerationTime = 0;
+
         // 残機を1つ減らす
         gameState.lives = Math.max(0, gameState.lives - 1);
 
@@ -1296,7 +1348,10 @@
       );
 
       // 外壁との衝突を判定
-      GameBall.checkWallCollision(ball);
+      GameBall.checkWallCollision(
+        ball,
+        gameState.round
+      );
 
       // ブロックとの衝突判定
       checkBlockCollision(ball);
@@ -2210,6 +2265,7 @@
     gameState.rouletteFadeTime = 0;
     gameState.constellationBarWiltTime = 0;
     gameState.elapsedTime = 0;
+    gameState.roundAccelerationTime = 0;
 
     // クリア演出の状態を初期化
     gameState.clearWaitTime = 0;
@@ -2313,6 +2369,9 @@
 
         // バーの移動速度を初期化
         paddleVelocityX = 0;
+
+        // 時間加速タイマーを初期化
+        gameState.roundAccelerationTime = 0;
 
         // ゲーム開始
         gameState.phase = "playing";

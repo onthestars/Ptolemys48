@@ -59,7 +59,7 @@
     hard: {
       label: "ハード",
       durability: 2,
-      score: 200,
+      score: 50,
       color: "#AEB8C4"
     },
     unbreakable: {
@@ -232,14 +232,14 @@
 
     blocks = [];
 
-    const ROWS = 15;
-    const COLS = 13;
-    const MAX_ATTEMPTS = 1000;
+    // const ROWS = 15;
+    // const COLS = 13;
+    // const MAX_ATTEMPTS = 1000;
 
     // テスト用の一時的な少数配置
-    // const ROWS = 1;
-    // const COLS = 2;
-    // const MAX_ATTEMPTS = 1000;
+    const ROWS = 5;
+    const COLS = 10;
+    const MAX_ATTEMPTS = 1000;
 
     let layout = null;
 
@@ -530,7 +530,7 @@
     return blocks;
   }
   // ブロックにダメージを与える
-  function damageBlock(block) {
+  function damageBlock(block, round = 1) {
 
     if (!block || !block.active) {
       return {
@@ -565,7 +565,9 @@
     return {
       damaged: true,
       destroyed: true,
-      score: block.score
+      score: block.type === "hard"
+        ? round * 50
+        : block.score
     };
   }
 
