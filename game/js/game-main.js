@@ -1785,17 +1785,26 @@
     // GAME OVER表示
     if (gameState.phase === "game-over") {
 
+      const areaLeft = GameMap.getCellRect(1, 19);
+      const areaRight = GameMap.getCellRect(13, 27);
+
+      const centerX =
+        (areaLeft.x + areaRight.x + areaRight.width) / 2;
+
+      const centerY =
+        (areaLeft.y + areaRight.y + areaRight.height) / 2;
+
       ctx.save();
 
-      ctx.font = '36px "PressStart2P"';
+      ctx.font = '24px "PressStart2P"';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#FF3B3B";
 
       ctx.fillText(
         "GAME OVER",
-        GameMap.MAP_WIDTH / 2,
-        GameMap.MAP_HEIGHT / 2
+        centerX,
+        centerY + 24
       );
 
       ctx.restore();

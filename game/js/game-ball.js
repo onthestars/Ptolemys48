@@ -14,7 +14,7 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 4.0,
+    MAX_SPEED_RATE: 3.0,
     MIN_SPEED_RATE: 0.5,
 
     // 通常の加速・減速
@@ -22,8 +22,8 @@
     SPEED_DOWN_RATE: 0.95,
 
     // スピンによる加速・減速
-    SPIN_SPEED_UP_RATE: 1.15,
-    SPIN_SPEED_DOWN_RATE: 0.85,
+    SPIN_SPEED_UP_RATE: 1.25,
+    SPIN_SPEED_DOWN_RATE: 0.75,
 
     // 反射時のランダム角度（度）
     REFLECTION_RANDOM_ANGLE: 1
@@ -259,12 +259,13 @@
 
     ctx.restore();
   }
-
+ 
   // ボール本体を描画する
   function drawBall(ctx, ball) {
 
     if (!ball || !ball.active) return;
 
+    // ボール本体
     ctx.beginPath();
     ctx.arc(
       ball.x,
@@ -277,9 +278,23 @@
     ctx.fillStyle = "#F5E6B8";
     ctx.fill();
 
+    // 外側の白い縁取り
     ctx.strokeStyle = "#FFFFFF";
     ctx.lineWidth = 1;
     ctx.stroke();
+
+    // 中央の色付き円
+    ctx.beginPath();
+    ctx.arc(
+      ball.x,
+      ball.y,
+      ball.radius * 0.675,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = "rgb(67, 159, 133)";
+    ctx.fill();
   }
 
   // 他のゲーム処理から参照できるように公開
