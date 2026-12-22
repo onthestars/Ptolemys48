@@ -246,6 +246,9 @@
 
       reflectBall(ball, 0, 1);
       increaseCollisionSpeed(ball, 0.05, round);
+
+      // 壁の衝突音
+      GameSound.playWallHit();
     }
 
     // 左壁：ROUND 1基準で2%加速
@@ -255,6 +258,9 @@
 
       reflectBall(ball, 1, 0);
       increaseCollisionSpeed(ball, 0.02, round);
+
+      // 壁の衝突音
+      GameSound.playWallHit();
     }
 
     // 右壁：ROUND 1基準で2%加速
@@ -264,6 +270,9 @@
 
       reflectBall(ball, -1, 0);
       increaseCollisionSpeed(ball, 0.02, round);
+
+      // 壁の衝突音
+      GameSound.playWallHit();
     }
   }
 

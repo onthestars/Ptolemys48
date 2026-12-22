@@ -1005,6 +1005,9 @@
       earliestCollision.normalY
     );
 
+    // 自機との反射音
+    GameSound.playPaddleHit();
+
     // 順スピン・逆スピンを適用
     const spinDirection = applyPaddleSpin(
       ball,
@@ -1061,8 +1064,21 @@
 
       if (!result.damaged) continue;
 
-      // ブロック破壊時は得点を加算
+      // ブロック破壊時の効果音と得点加算
       if (result.destroyed) {
+
+        // ブロックの種類に応じた破壊音
+               if (block.type.startsWith("normal")) {
+          GameSound.playSoftBreakTone();
+
+        } else if (block.type === "hard") {
+          GameSound.playHardBreakTone();
+
+        } else if (block.type === "unbreakable") {
+          GameSound.playUnbreakableBreakTone();
+        }
+
+        // 得点を加算
         gameState.score += result.score;
         updateScoreDisplay();
       }
@@ -1139,11 +1155,15 @@
         collision.normalY
       );
 
-      // ハード・不死身ブロックとの衝突で加速
+      // ハード・不死身ブロックとの衝突音と加速
       if (
         block.type === "hard" ||
         block.type === "unbreakable"
       ) {
+        // 金属音を再生
+        GameSound.playMetalHit();
+
+        // 衝突による加速
         GameBall.increaseCollisionSpeed(
           ball,
           0.02,

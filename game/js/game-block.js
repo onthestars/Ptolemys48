@@ -238,7 +238,7 @@
 
     // テスト用の一時的な少数配置
     const ROWS = 5;
-    const COLS = 10;
+    const COLS = 13;
     const MAX_ATTEMPTS = 1000;
 
     let layout = null;
