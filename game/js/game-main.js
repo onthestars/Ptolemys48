@@ -885,14 +885,9 @@
 
       if (!result.damaged) continue;
 
-      // ブロック破壊時
+      // ブロック破壊時は得点を加算
       if (result.destroyed) {
-
-        // 得点を加算
         gameState.score += result.score;
-
-        // 破壊したブロックは反射せず貫通
-        continue;
       }
 
       // 衝突位置から最も近い面を判定
