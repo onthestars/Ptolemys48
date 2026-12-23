@@ -2399,6 +2399,11 @@
           return;
         }
 
+        // オープニング音を再生
+        if (window.GameSound) {
+          GameSound.playStartTone();
+        }
+
         restartGame();
         return;
       }

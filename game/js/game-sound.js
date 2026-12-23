@@ -817,7 +817,7 @@
 
       gain.gain.setValueAtTime(0.001, startTime);
       gain.gain.linearRampToValueAtTime(
-        0.12,
+        0.32, //音量
         startTime + 0.025
       );
       gain.gain.exponentialRampToValueAtTime(
