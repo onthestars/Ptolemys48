@@ -459,3 +459,16 @@ body {
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* ============================
+   PC表示：アクションボタンの間隔調整
+   ============================ */
+
+@media (min-width: 769px) {
+  #game-action-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+  }
+}
