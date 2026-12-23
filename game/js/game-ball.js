@@ -14,16 +14,16 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 3.0, //最高速度(基本速度の何倍か)
-    MIN_SPEED_RATE: 0.5, //最低速度(基本速度の何倍か)
+    MAX_SPEED_RATE: 4.0, //最高速度(基本速度の何倍か)
+    MIN_SPEED_RATE: 0.8, //最低速度(基本速度の何倍か)
 
     // 通常の加速・減速
     SPEED_UP_RATE: 1.05,
     SPEED_DOWN_RATE: 0.95,
 
     // スピンによる加速・減速
-    SPIN_SPEED_UP_RATE: 1.15,
-    SPIN_SPEED_DOWN_RATE: 0.85,
+    SPIN_SPEED_UP_RATE: 1.10,
+    SPIN_SPEED_DOWN_RATE: 0.90,
 
     // 反射時のランダム角度（度）
     REFLECTION_RANDOM_ANGLE: 1
@@ -239,37 +239,37 @@
     const topLimit =
       GameMap.TOP_WALL_HEIGHT + ball.radius;
 
-    // 上部外壁：ROUND 1基準で5%加速
+    // 上部外壁：ROUND 1基準で%加速
     if (ball.y < topLimit) {
 
       ball.y = topLimit;
 
       reflectBall(ball, 0, 1);
+      increaseCollisionSpeed(ball, 0.10, round);
+
+      // 壁の衝突音
+      GameSound.playWallHit();
+    }
+
+    // 左壁：ROUND 1基準で%加速
+    if (ball.x < leftLimit) {
+
+      ball.x = leftLimit;
+
+      reflectBall(ball, 1, 0);
       increaseCollisionSpeed(ball, 0.05, round);
 
       // 壁の衝突音
       GameSound.playWallHit();
     }
 
-    // 左壁：ROUND 1基準で2%加速
-    if (ball.x < leftLimit) {
-
-      ball.x = leftLimit;
-
-      reflectBall(ball, 1, 0);
-      increaseCollisionSpeed(ball, 0.02, round);
-
-      // 壁の衝突音
-      GameSound.playWallHit();
-    }
-
-    // 右壁：ROUND 1基準で2%加速
+    // 右壁：ROUND 1基準で%加速
     if (ball.x > rightLimit) {
 
       ball.x = rightLimit;
 
       reflectBall(ball, -1, 0);
-      increaseCollisionSpeed(ball, 0.02, round);
+      increaseCollisionSpeed(ball, 0.05, round);
 
       // 壁の衝突音
       GameSound.playWallHit();
