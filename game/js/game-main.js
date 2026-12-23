@@ -136,6 +136,9 @@
   // しおれた星座バーのフェードアウト時間（秒）
   const CONSTELLATION_BAR_WILT_FADE_TIME = 0.4;
 
+  // 星座バーが消えた後、自動再開するまでの待ち時間（秒）
+  const MISS_RESTART_DELAY = 0.3;
+
   // クリア演出の時間設定（秒）
   const CLEAR_DELAY = 2.5;
   const CONGRATULATIONS_DELAY = 0.5;
@@ -158,6 +161,9 @@
 
   // 星座データの読み込み状態
   let constellationDataReady = false;
+
+  // 最初の起動音を再生したか
+  let startTonePlayed = false;
 
   // 星座バーの最小・最大サイズ（マス単位）
   const MIN_CONSTELLATION_BAR_SIZE = 1;
@@ -264,6 +270,9 @@
 
     // ミス時の星座バーしおれ演出の経過時間
     constellationBarWiltTime: 0,
+
+    // ミス後の自動再開待ち時間（nullは待機していない状態）
+    missRestartTime: null,
 
     // クリア演出の時間管理
     clearWaitTime: 0,
@@ -1068,7 +1077,7 @@
       if (result.destroyed) {
 
         // ブロックの種類に応じた破壊音
-               if (block.type.startsWith("normal")) {
+        if (block.type.startsWith("normal")) {
           GameSound.playSoftBreakTone();
 
         } else if (block.type === "hard") {
@@ -1328,6 +1337,10 @@
       GameBall.moveBall(ball, stepDeltaTime);
 
       if (ball.y - ball.radius > GameMap.MAP_HEIGHT) {
+
+        // ミス時の効果音
+        GameSound.playMissTone();
+
         // ボールを停止する
         ball.active = false;
 
@@ -1343,6 +1356,10 @@
         // 残機がなくなったらGAME OVER
         if (gameState.lives <= 0) {
           gameState.phase = "game-over";
+
+          // GAME OVERの効果音
+          GameSound.playGameOver();
+
           renderGame();
           return;
         }
@@ -1942,6 +1959,9 @@
         rouletteIndex =
           (rouletteIndex + 1) % CONSTELLATIONS.length;
 
+        // 星座が切り替わるたびに機械音を鳴らす
+        GameSound.playRouletteClick();
+
         // 停止指示が出ていたら徐々に減速
         if (rouletteStopping) {
 
@@ -1982,6 +2002,10 @@
       gameState.constellationBarEnterTime = 0;
       gameState.constellationBarHoldTime = 0;
       gameState.rouletteFadeTime = 0;
+
+      // 星座バー登場時の電子レンジ風「チン！」音
+      GameSound.playConstellationChime();
+
       gameState.phase = "constellation-bar-entering";
     }
 
@@ -2052,7 +2076,29 @@
         paddleRotation = 0;
         previousPaddleRotation = 0;
 
+        gameState.missRestartTime = 0;
         gameState.phase = "ready";
+      }
+    }
+
+    // ミス後の自動再開を管理
+    if (gameState.missRestartTime !== null) {
+
+      gameState.missRestartTime += deltaTime;
+
+      // 0.3秒経過したらROUND開始演出へ進む
+      if (gameState.missRestartTime >= MISS_RESTART_DELAY) {
+
+        gameState.missRestartTime = null;
+
+        // ボールを自機側に再配置
+        ball = createLaunchBall();
+
+        // ROUND開始演出を開始
+        gameState.roundIntroTime = 0;
+        gameState.phase = "round-intro";
+
+        renderGame();
       }
     }
 
@@ -2284,6 +2330,7 @@
     gameState.constellationBarHoldTime = 0;
     gameState.rouletteFadeTime = 0;
     gameState.constellationBarWiltTime = 0;
+    gameState.missRestartTime = null;
     gameState.elapsedTime = 0;
     gameState.roundAccelerationTime = 0;
 
@@ -2357,9 +2404,27 @@
       }
 
       if (gameState.phase === "ready") {
+        // ミス後の自動再開待ち中は操作を受け付けない
+        if (gameState.missRestartTime !== null) {
+          return;
+        }
+
         // 48星座の読み込みが完了するまで開始しない
         if (!constellationDataReady) {
           return;
+        }
+
+        // 最初のゲーム開始時だけ起動音を再生
+        if (!startTonePlayed && window.GameSound) {
+
+          GameSound.resume()
+            .then(() => {
+              GameSound.playStartTone();
+              startTonePlayed = true;
+            })
+            .catch(error => {
+              console.warn("起動音を再生できませんでした。", error);
+            });
         }
 
         // ミス後はボールをH20中央に再配置
@@ -2417,8 +2482,21 @@
   if (rotateLeftButton) {
     rotateLeftButton.addEventListener("click", () => {
 
+      // ゲームプレー中だけ回転操作音を鳴らす
+      if (gameState.phase === "playing") {
+        GameSound.playPaddleRotate();
+      }
+
       // 回転中は新しい操作を受け付けない
       if (paddleRotationAnimating) {
+        return;
+      }
+
+      // 星座バー選択後、ボール発射までは回転禁止
+      if (
+        selectedConstellation &&
+        gameState.phase !== "playing"
+      ) {
         return;
       }
 
@@ -2451,8 +2529,21 @@
   if (rotateRightButton) {
     rotateRightButton.addEventListener("click", () => {
 
+      // ゲームプレー中だけ回転操作音を鳴らす
+      if (gameState.phase === "playing") {
+        GameSound.playPaddleRotate();
+      }
+
       // 回転中は新しい操作を受け付けない
       if (paddleRotationAnimating) {
+        return;
+      }
+
+      // 星座バー選択後、ボール発射までは回転禁止
+      if (
+        selectedConstellation &&
+        gameState.phase !== "playing"
+      ) {
         return;
       }
 
