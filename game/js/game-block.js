@@ -237,8 +237,8 @@
     // const MAX_ATTEMPTS = 1000;
 
     // テスト用の一時的な少数配置
-    const ROWS = 5;
-    const COLS = 13;
+    const ROWS = 5; //行
+    const COLS = 11; //列
     const MAX_ATTEMPTS = 1000;
 
     let layout = null;
@@ -279,8 +279,8 @@
       for (let col = 0; col < COLS; col++) {
 
         const block = createBlock(
-          col + 1,
-          row + 4,
+          col + 2, //左から何列目から配置するか 
+          row + 5, //上から何行目から配置するか
           layout[row][col]
         );
 
