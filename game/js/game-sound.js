@@ -538,7 +538,7 @@
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = "triangle";
+    oscillator.type = "sawtooth";
 
     oscillator.frequency.setValueAtTime(1100, now);
     oscillator.frequency.exponentialRampToValueAtTime(
@@ -703,9 +703,10 @@
     oscillator.start(now);
     oscillator.stop(now + 0.32);
   }
+
+
   
-  
-  // 自機の回転操作音（高め・長めのバットスイング風）
+  // 自機の回転操作音「びゅーん！」
   function playPaddleRotate() {
 
     if (!audioContext || audioContext.state !== "running") {
@@ -713,9 +714,13 @@
     }
 
     const now = audioContext.currentTime;
+    const duration = 0.32;
 
-    // 風切り音
-    const bufferSize = Math.floor(audioContext.sampleRate * 0.3);
+    // 高速で通り過ぎる風切り音
+    const bufferSize = Math.floor(
+      audioContext.sampleRate * duration
+    );
+
     const buffer = audioContext.createBuffer(
       1,
       bufferSize,
@@ -727,59 +732,69 @@
     for (let i = 0; i < bufferSize; i++) {
       const progress = i / bufferSize;
       data[i] = (Math.random() * 2 - 1) *
-        Math.pow(1 - progress, 1.5);
+        Math.pow(1 - progress, 1.2);
     }
 
     const noise = audioContext.createBufferSource();
     noise.buffer = buffer;
 
-    const noiseFilter = audioContext.createBiquadFilter();
-    noiseFilter.type = "highpass";
-    noiseFilter.frequency.setValueAtTime(1000, now);
-    noiseFilter.frequency.exponentialRampToValueAtTime(
-      5000,
-      now + 0.10
+    const filter = audioContext.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(700, now);
+    filter.frequency.exponentialRampToValueAtTime(
+      3500,
+      now + 0.18
     );
 
     const noiseGain = audioContext.createGain();
     noiseGain.gain.setValueAtTime(0.001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.18, now + 0.03);
+    noiseGain.gain.linearRampToValueAtTime(
+      0.10,
+      now + 0.025
+    );
     noiseGain.gain.exponentialRampToValueAtTime(
       0.001,
-      now + 0.28
+      now + duration
     );
 
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
+    noise.connect(filter);
+    filter.connect(noiseGain);
     noiseGain.connect(audioContext.destination);
 
     noise.start(now);
-    noise.stop(now + 0.3);
+    noise.stop(now + duration);
 
-    // スイングの芯になる電子音
+    // 上昇する電子音「びゅーん！」
     const oscillator = audioContext.createOscillator();
     const toneGain = audioContext.createGain();
 
     oscillator.type = "sawtooth";
 
-    oscillator.frequency.setValueAtTime(280, now);
+    oscillator.frequency.setValueAtTime(180, now);
     oscillator.frequency.exponentialRampToValueAtTime(
-      140,
-      now + 0.20
+      1100,
+      now + 0.18
+    );
+    oscillator.frequency.exponentialRampToValueAtTime(
+      650,
+      now + duration
     );
 
     toneGain.gain.setValueAtTime(0.001, now);
-    toneGain.gain.linearRampToValueAtTime(0.13, now + 0.02);
+    toneGain.gain.linearRampToValueAtTime(
+      0.16,
+      now + 0.025
+    );
     toneGain.gain.exponentialRampToValueAtTime(
       0.001,
-      now + 0.27
+      now + duration
     );
 
     oscillator.connect(toneGain);
     toneGain.connect(audioContext.destination);
 
     oscillator.start(now);
-    oscillator.stop(now + 0.3);
+    oscillator.stop(now + duration);
   }
 
   // GAME OVER時の残念な電子音

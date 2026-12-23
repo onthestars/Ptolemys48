@@ -41,7 +41,7 @@
   let paddleRotation = 0;
 
   // 回転アニメーションの設定
-  const PADDLE_ROTATION_DURATION = 0.3;
+  const PADDLE_ROTATION_DURATION = 0.1;
 
   // 回転アニメーションの状態
   let paddleRotationStart = 0;
@@ -1350,9 +1350,6 @@
         // 30秒タイマーをリセットする
         gameState.roundAccelerationTime = 0;
 
-        // 残機を1つ減らす
-        gameState.lives = Math.max(0, gameState.lives - 1);
-
         // 残機がなくなったらGAME OVER
         if (gameState.lives <= 0) {
           gameState.phase = "game-over";
@@ -2003,6 +2000,9 @@
       gameState.constellationBarHoldTime = 0;
       gameState.rouletteFadeTime = 0;
 
+      // 星座バーが登場するたびに残機を1つ減らす
+      gameState.lives = Math.max(0, gameState.lives - 1);
+
       // 星座バー登場時の電子レンジ風「チン！」音
       GameSound.playConstellationChime();
 
@@ -2487,21 +2487,16 @@
   if (rotateLeftButton) {
     rotateLeftButton.addEventListener("click", () => {
 
-      // ゲームプレー中だけ回転操作音を鳴らす
-      if (gameState.phase === "playing") {
+      // 星座バー選択後から回転操作音を鳴らす
+      if (
+        selectedConstellation &&
+        window.GameSound
+      ) {
         GameSound.playPaddleRotate();
       }
 
       // 回転中は新しい操作を受け付けない
       if (paddleRotationAnimating) {
-        return;
-      }
-
-      // 星座バー選択後、ボール発射までは回転禁止
-      if (
-        selectedConstellation &&
-        gameState.phase !== "playing"
-      ) {
         return;
       }
 
@@ -2534,21 +2529,16 @@
   if (rotateRightButton) {
     rotateRightButton.addEventListener("click", () => {
 
-      // ゲームプレー中だけ回転操作音を鳴らす
-      if (gameState.phase === "playing") {
+      // 星座バー選択後から回転操作音を鳴らす
+      if (
+        selectedConstellation &&
+        window.GameSound
+      ) {
         GameSound.playPaddleRotate();
       }
 
       // 回転中は新しい操作を受け付けない
       if (paddleRotationAnimating) {
-        return;
-      }
-
-      // 星座バー選択後、ボール発射までは回転禁止
-      if (
-        selectedConstellation &&
-        gameState.phase !== "playing"
-      ) {
         return;
       }
 
