@@ -218,9 +218,192 @@
   cursor: pointer;
 }
 
+/* =================================
+   ゲームコーナー設定
+   ================================= */
+
+/* ゲームコーナーの見出し */
+#game-setting h3 {
+  margin-top: 18px;
+}
+
+/* ハイスコアリセットボタン */
+#reset-game-high-score {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+
+  font-family: "Meiryo", sans-serif;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* タップ・クリック時の反応 */
+#reset-game-high-score:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* =================================
+   リセット確認ダイアログ共通デザイン
+   ================================= */
+
+#game-high-score-reset-dialog {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+  box-sizing: border-box;
+
+  background: rgba(0, 0, 0, 0.72);
+
+  z-index: 10000;
+}
+
+/* 非表示状態 */
+#game-high-score-reset-dialog[hidden] {
+  display: none;
+}
+
+/* ダイアログ本体 */
+.game-high-score-reset-dialog-panel {
+  width: 100%;
+  max-width: 340px;
+
+  padding: 22px 18px;
+
+  box-sizing: border-box;
+
+  background: rgba(6, 7, 64, 0.98);
+  border: 1px solid rgba(255, 179, 71, 0.45);
+  border-radius: 12px;
+
+  box-shadow:
+    0 0 15px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(255, 179, 71, 0.12);
+
+  color: #ffffff;
+  font-family: "Meiryo", sans-serif;
+
+  text-align: center;
+}
+
+/* タイトル */
+.game-high-score-reset-dialog-panel h3 {
+  margin: 0 0 16px;
+
+  color: #ffb347;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* 星マーク */
+.game-high-score-reset-dialog-icon {
+  margin-bottom: 12px;
+
+  color: #ffe8a0;
+  font-size: 30px;
+
+  text-shadow: 0 0 10px rgba(255, 232, 160, 0.45);
+}
+
+/* メッセージ */
+.game-high-score-reset-dialog-panel p {
+  margin: 0;
+
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 補足 */
+.game-high-score-reset-dialog-panel .game-high-score-reset-dialog-note {
+  margin-top: 7px;
+
+  color: #b8bdd3;
+  font-size: 12px;
+}
+
+/* ボタン一覧 */
+.game-high-score-reset-dialog-buttons {
+  display: flex;
+  gap: 10px;
+
+  margin-top: 22px;
+}
+
+/* ボタン共通 */
+.game-high-score-reset-dialog-buttons button {
+  flex: 1;
+
+  padding: 10px 6px;
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+
+  color: #ffffff;
+  font-family: "Meiryo", sans-serif;
+  font-size: 13px;
+
+  cursor: pointer;
+}
+
+/* ハイスコアリセット：キャンセル */
+#cancel-game-high-score-reset {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ハイスコアリセット：確定 */
+#confirm-game-high-score-reset {
+  background: rgba(118, 80, 44, 0.85);
+  border-color: rgba(255, 179, 71, 0.45);
+}
+
+/* 星座評価リセット：キャンセル */
+#cancel-constellation-ratings-reset {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* 星座評価リセット：確定 */
+#confirm-constellation-ratings-reset {
+  background: rgba(118, 80, 44, 0.85);
+  border-color: rgba(255, 179, 71, 0.45);
+}
+
+/* 押したとき */
+.game-high-score-reset-dialog-buttons button:active {
+  filter: brightness(1.3);
+}
+
 /* タップ・クリック時の反応 */
 #reset-constellation-ratings:active {
   background: rgba(255, 255, 255, 0.2);
+}
+
+/* 星座評価リセット確認ダイアログ */
+#constellation-ratings-reset-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 10000;
+}
+
+#constellation-ratings-reset-dialog[hidden] {
+  display: none;
 }
 
 /* =================================
