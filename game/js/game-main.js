@@ -116,6 +116,9 @@
   // ROUND開始演出の表示時間（秒）
   const ROUND_INTRO_DISPLAY_TIME = 1.5;
 
+  // リール回転中の自動停止時間（秒）
+  const AUTO_SHOT_DELAY = 15;
+
   // リールの星座切り替え間隔（秒）
   const ROULETTE_SPIN_INTERVAL = 0.12;
   const ROULETTE_STOP_INTERVAL_INCREMENT = 0.05;
@@ -293,6 +296,7 @@
     elapsedTime: 0,
     deltaTime: 0,
     roundAccelerationTime: 0,
+    autoShotElapsedTime: null,
 
     // スコア・残機
     score: 0,
@@ -1411,6 +1415,7 @@
 
         // 30秒タイマーをリセットする
         gameState.roundAccelerationTime = 0;
+        gameState.autoShotElapsedTime = null;
 
         // 残機がなくなったらGAME OVER
         if (gameState.lives <= 0) {
@@ -1983,6 +1988,23 @@
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
 
+    // リール回転中の自動停止タイマーを進める
+    if (
+      gameState.phase === "roulette-spinning" &&
+      gameState.autoShotElapsedTime !== null
+    ) {
+      gameState.autoShotElapsedTime += deltaTime;
+
+      // 20秒経過したら通常の停止処理を開始
+      if (
+        gameState.autoShotElapsedTime >= AUTO_SHOT_DELAY &&
+        !rouletteStopping
+      ) {
+        rouletteStopping = true;
+        gameState.autoShotElapsedTime = null;
+      }
+    }
+
     // ハイスコア更新時の明滅（点滅）演出
     if (gameState.highScoreCelebrationActive) {
       gameState.highScoreCelebrationTime += deltaTime;
@@ -2066,6 +2088,7 @@
           ) {
             rouletteStopping = false;
             gameState.phase = "roulette-stopped";
+
             rouletteOffsetY = 0;
 
             // 抽選で選ばれた星座を保存
@@ -2455,6 +2478,7 @@
     gameState.missRestartTime = null;
     gameState.elapsedTime = 0;
     gameState.roundAccelerationTime = 0;
+    gameState.autoShotElapsedTime = null;
 
     // クリア演出の状態を初期化
     gameState.clearWaitTime = 0;
@@ -2515,104 +2539,112 @@
   }
 
   // ショットボタン：ROUND開始・リール回転・停止
-  if (shotButton) {
-    shotButton.addEventListener("click", () => {
+  function handleShotButtonClick() {
 
-      // ブラウザの音声再生を有効化
+    // ブラウザの音声再生を有効化
+    if (window.GameSound) {
+      GameSound.resume().catch(error => {
+        console.warn("音声を有効化できませんでした。", error);
+      });
+    }
+
+    // GAME OVER後は新しいゲームを開始
+    if (gameState.phase === "game-over") {
+      if (!constellationDataReady) {
+        return;
+      }
+
+      // オープニング音を再生
       if (window.GameSound) {
-        GameSound.resume().catch(error => {
-          console.warn("音声を有効化できませんでした。", error);
-        });
+        GameSound.playStartTone();
       }
 
-      // GAME OVER後は新しいゲームを開始
-      if (gameState.phase === "game-over") {
-        if (!constellationDataReady) {
-          return;
-        }
+      restartGame();
+      return;
+    }
 
-        // オープニング音を再生
-        if (window.GameSound) {
-          GameSound.playStartTone();
-        }
-
-        restartGame();
+    if (gameState.phase === "ready") {
+      // ミス後の自動再開待ち中は操作を受け付けない
+      if (gameState.missRestartTime !== null) {
         return;
       }
 
-      if (gameState.phase === "ready") {
-        // ミス後の自動再開待ち中は操作を受け付けない
-        if (gameState.missRestartTime !== null) {
-          return;
-        }
-
-        // 48星座の読み込みが完了するまで開始しない
-        if (!constellationDataReady) {
-          return;
-        }
-
-        // 最初のゲーム開始時だけ起動音を再生
-        if (!startTonePlayed && window.GameSound) {
-
-          GameSound.resume()
-            .then(() => {
-              GameSound.playStartTone();
-              startTonePlayed = true;
-            })
-            .catch(error => {
-              console.warn("起動音を再生できませんでした。", error);
-            });
-        }
-
-        // ミス後はボールをH20中央に再配置
-        if (!ball || !ball.active) {
-          ball = createLaunchBall();
-        }
-
-        gameState.roundIntroTime = 0;
-        gameState.phase = "round-intro";
-        renderGame();
+      // 48星座の読み込みが完了するまで開始しない
+      if (!constellationDataReady) {
         return;
       }
 
-      if (gameState.phase === "roulette-ready") {
-        rouletteSpinTime = 0;
-        rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
-        rouletteStopping = false;
-        gameState.phase = "roulette-spinning";
-        return;
+      // 最初のゲーム開始時だけ起動音を再生
+      if (!startTonePlayed && window.GameSound) {
+
+        GameSound.resume()
+          .then(() => {
+            GameSound.playStartTone();
+            startTonePlayed = true;
+          })
+          .catch(error => {
+            console.warn("起動音を再生できませんでした。", error);
+          });
       }
 
-      if (gameState.phase === "roulette-spinning") {
-        rouletteStopping = true;
+      // ミス後はボールをH20中央に再配置
+      if (!ball || !ball.active) {
+        ball = createLaunchBall();
       }
 
-      // 星座バー登場後、ボールを発射
-      if (gameState.phase === "constellation-bar-ready") {
+      gameState.roundIntroTime = 0;
+      gameState.phase = "round-intro";
+      renderGame();
+      return;
+    }
 
-        // ボールが存在しない、またはミスで停止している場合
-        if (!ball || !ball.active) {
+    if (gameState.phase === "roulette-ready") {
+      rouletteSpinTime = 0;
+      rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
+      rouletteStopping = false;
+      gameState.phase = "roulette-spinning";
 
-          ball = createLaunchBall();
-        }
+      // リール回転開始から20秒の自動停止タイマーを開始
+      gameState.autoShotElapsedTime = 0;
 
-        // バーの移動速度を初期化
-        paddleVelocityX = 0;
+      return;
+    }
 
-        // 時間加速タイマーを初期化
-        gameState.roundAccelerationTime = 0;
+    if (gameState.phase === "roulette-spinning") {
+      rouletteStopping = true;
+    }
 
-        // ゲーム開始
-        gameState.phase = "playing";
+    // 星座バー登場後、ボールを発射
+    if (gameState.phase === "constellation-bar-ready") {
 
-        // ショット音
-        if (window.GameSound) {
-          GameSound.playShot();
-        }
+      // 手動・自動発射のどちらでもタイマーを解除
 
-        return;
+      // ボールが存在しない、またはミスで停止している場合
+      if (!ball || !ball.active) {
+
+        ball = createLaunchBall();
       }
-    });
+
+      // バーの移動速度を初期化
+      paddleVelocityX = 0;
+
+      // 時間加速タイマーを初期化
+      gameState.roundAccelerationTime = 0;
+
+      // ゲーム開始
+      gameState.phase = "playing";
+
+      // ショット音
+      if (window.GameSound) {
+        GameSound.playShot();
+      }
+
+      return;
+    }
+  }
+
+  if (shotButton) {
+    shotButton.addEventListener("click", handleShotButtonClick);
   }
 
   // 左回転ボタン：1クリックにつき90度
