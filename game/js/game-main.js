@@ -156,6 +156,9 @@
   const BONUS_SCORE_STEP = 100;
   const BONUS_SCORE_INTERVAL = 0.05;
 
+  // ボーナス加算完了後、GAME OVER表示までの待機時間（秒）
+  const GAME_OVER_DELAY = 1;
+
   // 抽選対象となる48星座データ
   let CONSTELLATIONS = [];
 
@@ -282,6 +285,9 @@
     clearBonusAwarded: false,
     clearBonusAdded: 0,
     clearBonusElapsed: 0,
+
+    // GAME OVER表示までの待機時間
+    gameOverDelayTime: 0,
 
     // 時間管理
     elapsedTime: 0,
@@ -1977,7 +1983,7 @@
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
 
-    // ハイスコア更新時の明滅演出
+    // ハイスコア更新時の明滅（点滅）演出
     if (gameState.highScoreCelebrationActive) {
       gameState.highScoreCelebrationTime += deltaTime;
 
@@ -1992,13 +1998,14 @@
           ) % 2 === 0;
 
         if (highScoreValue) {
-          highScoreValue.style.opacity =
-            isVisible ? "1" : "0.15";
+          highScoreValue.style.color =
+            isVisible ? "#FFD700" : "#808080";
         }
       } else {
         gameState.highScoreCelebrationActive = false;
 
         if (highScoreValue) {
+          highScoreValue.style.color = "";
           highScoreValue.style.opacity = "1";
         }
       }
@@ -2214,6 +2221,7 @@
         gameState.clearBonusAwarded = false;
         gameState.clearBonusAdded = 0;
         gameState.clearBonusElapsed = 0;
+        gameState.gameOverDelayTime = 0;
 
         gameState.phase = "congratulations";
       }
@@ -2249,18 +2257,27 @@
         }
       }
 
-      // ボーナス加算完了後、規定時間が経過したらGAME OVER
-      if (
-        gameState.congratulationsTime >= CONGRATULATIONS_TIME &&
-        gameState.clearBonusAwarded
-      ) {
-        gameState.congratulationsTime =
-          CONGRATULATIONS_TIME;
+      // ボーナス加算完了後、1秒間待機
+      if (gameState.clearBonusAwarded) {
 
-        gameState.phase = "game-over";
+        gameState.gameOverDelayTime += deltaTime;
 
-        // ハイスコア更新のお祝い演出
-        startHighScoreCelebration();
+        // 1秒経過したらGAME OVERへ移行
+        if (
+          gameState.gameOverDelayTime >= GAME_OVER_DELAY
+        ) {
+
+          gameState.congratulationsTime =
+            CONGRATULATIONS_TIME;
+
+          gameState.phase = "game-over";
+
+          // GAME OVERの効果音
+          GameSound.playGameOver();
+
+          // ハイスコア更新のお祝い演出
+          startHighScoreCelebration();
+        }
       }
     }
 
@@ -2279,6 +2296,7 @@
     // 画面を描画
     renderGame();
 
+    // 次のフレームを予約
     requestAnimationFrame(gameLoop);
   }
 
@@ -2294,6 +2312,9 @@
 
     // ボールをH20中央に仮配置
     ball = createLaunchBall();
+
+    // プレーヤー得点・ハイスコアの初期表示を更新
+    updateScoreDisplay();
 
     renderGame();
 
