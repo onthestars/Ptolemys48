@@ -237,8 +237,8 @@
     // const MAX_ATTEMPTS = 1000;
 
     // テスト用の一時的な少数配置
-    const ROWS = 1; //行
-    const COLS = 1; //列
+    const ROWS = 8; //行
+    const COLS = 8; //列
     const MAX_ATTEMPTS = 1000;
 
     let layout = null;

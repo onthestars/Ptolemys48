@@ -677,6 +677,103 @@
     bass.stop(now + 3.30);
   }
 
+
+  // ============================
+  // ハイスコア更新ファンファーレ
+  // 「ハイスコアおめでとう！」
+  // 明るく華やかな8bit祝福メロディー
+  // ============================
+
+  function playHighScoreFanfare() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    const now = audioContext.currentTime;
+
+    // 「ハイ・スコア・お・め・で・と・う！」
+    const notes = [
+      { frequency: 783.99, time: 0.00, duration: 0.13 },
+      { frequency: 1046.50, time: 0.16, duration: 0.13 },
+      { frequency: 1318.51, time: 0.34, duration: 0.13 },
+      { frequency: 1567.98, time: 0.52, duration: 0.18 },
+      { frequency: 1318.51, time: 0.74, duration: 0.13 },
+      { frequency: 1567.98, time: 0.91, duration: 0.13 },
+      { frequency: 2093.00, time: 1.08, duration: 0.28 },
+
+      // 最後に祝福の上昇音
+      { frequency: 1567.98, time: 1.48, duration: 0.13 },
+      { frequency: 2093.00, time: 1.64, duration: 0.13 },
+      { frequency: 2637.02, time: 1.80, duration: 0.42 }
+    ];
+
+    notes.forEach(note => {
+      const startTime = now + note.time;
+      const endTime = startTime + note.duration;
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "square";
+
+      oscillator.frequency.setValueAtTime(
+        note.frequency,
+        startTime
+      );
+
+      gain.gain.setValueAtTime(0.001, startTime);
+
+      gain.gain.linearRampToValueAtTime(
+        0.17,
+        startTime + 0.008
+      );
+
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        endTime
+      );
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+    });
+
+    // 最後に低音を重ねて祝福感を出す
+    const bass = audioContext.createOscillator();
+    const bassGain = audioContext.createGain();
+
+    bass.type = "triangle";
+
+    bass.frequency.setValueAtTime(
+      523.25,
+      now + 1.80
+    );
+
+    bassGain.gain.setValueAtTime(
+      0.001,
+      now + 1.80
+    );
+
+    bassGain.gain.linearRampToValueAtTime(
+      0.12,
+      now + 1.83
+    );
+
+    bassGain.gain.exponentialRampToValueAtTime(
+      0.001,
+      now + 2.22
+    );
+
+    bass.connect(bassGain);
+    bassGain.connect(audioContext.destination);
+
+    bass.start(now + 1.80);
+    bass.stop(now + 2.22);
+  }
+
+
   // ============================
   // 公開する機能
   // ============================
@@ -684,6 +781,7 @@
   window.GameSound = {
     initialize,
     resume,
+    playHighScoreFanfare,
     playTone,
     playMissTone,
     playShot,
