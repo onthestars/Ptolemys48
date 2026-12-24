@@ -292,6 +292,12 @@
     score: 0,
     lives: GameConfig.INITIAL_LIVES,
 
+    // ハイスコア更新・お祝い演出
+    newHighScore: false,
+    highScoreCelebrationPlayed: false,
+    highScoreCelebrationActive: false,
+    highScoreCelebrationTime: 0,
+
     // ラウンド
     round: 1
   };
@@ -331,6 +337,9 @@
     // ハイスコアを更新
     if (gameState.score > highScore) {
 
+      // 今回のゲームでハイスコアを更新したことを記録
+      gameState.newHighScore = true;
+
       highScore = gameState.score;
 
       // ブラウザに保存
@@ -352,8 +361,54 @@
     }
   }
 
-  // 起動時にスコア表示を初期化
-  updateScoreDisplay();
+  // ハイスコア更新時のお祝い演出
+  function startHighScoreCelebration() {
+
+    // 今回のゲームで記録を更新していなければ何もしない
+    if (!gameState.newHighScore) return;
+
+    // すでに演出済みなら何もしない
+    if (gameState.highScoreCelebrationPlayed) return;
+
+    // 演出を1回だけ開始
+    gameState.highScoreCelebrationPlayed = true;
+    gameState.highScoreCelebrationActive = true;
+    gameState.highScoreCelebrationTime = 0;
+
+    // ハイスコア更新ファンファーレ
+    GameSound.playHighScoreFanfare();
+  }
+
+  // =================================
+  // 別ページからのハイスコアリセット通知
+  // =================================
+
+  window.addEventListener("storage", function (event) {
+
+    // ハイスコアリセットの通知以外は無視
+    if (
+      event.key !==
+      "ptolemys48_game_high_score_reset_signal"
+    ) {
+      return;
+    }
+
+    // 内部ハイスコアを0にする
+    highScore = 0;
+
+    // ハイスコア表示を即座にリセット
+    if (highScoreValue) {
+      highScoreValue.textContent = "000000";
+      highScoreValue.style.opacity = "1";
+    }
+
+    // 新しいハイスコア演出に備えて状態を初期化
+    gameState.newHighScore = false;
+    gameState.highScoreCelebrationPlayed = false;
+    gameState.highScoreCelebrationActive = false;
+    gameState.highScoreCelebrationTime = 0;
+
+  });
 
   // バーの移動によるスピン補正
   function applyPaddleSpin(ball, incomingVx) {
@@ -1358,6 +1413,9 @@
           // GAME OVERの効果音
           GameSound.playGameOver();
 
+          // ハイスコア更新のお祝い演出
+          startHighScoreCelebration();
+
           renderGame();
           return;
         }
@@ -1919,6 +1977,33 @@
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
 
+    // ハイスコア更新時の明滅演出
+    if (gameState.highScoreCelebrationActive) {
+      gameState.highScoreCelebrationTime += deltaTime;
+
+      const blinkCount = 3;
+      const blinkInterval = 0.3;
+      const totalTime = blinkCount * blinkInterval * 2;
+
+      if (gameState.highScoreCelebrationTime < totalTime) {
+        const isVisible =
+          Math.floor(
+            gameState.highScoreCelebrationTime / blinkInterval
+          ) % 2 === 0;
+
+        if (highScoreValue) {
+          highScoreValue.style.opacity =
+            isVisible ? "1" : "0.15";
+        }
+      } else {
+        gameState.highScoreCelebrationActive = false;
+
+        if (highScoreValue) {
+          highScoreValue.style.opacity = "1";
+        }
+      }
+    }
+
     // 星座バーの揺れ時間を更新
     if (paddleShakeTime >= 0) {
 
@@ -2173,6 +2258,9 @@
           CONGRATULATIONS_TIME;
 
         gameState.phase = "game-over";
+
+        // ハイスコア更新のお祝い演出
+        startHighScoreCelebration();
       }
     }
 
@@ -2351,6 +2439,16 @@
     gameState.clearWaitTime = 0;
     gameState.congratulationsTime = 0;
     gameState.clearBonusAwarded = false;
+
+    // ハイスコア更新・お祝い演出の状態を初期化
+    gameState.newHighScore = false;
+    gameState.highScoreCelebrationPlayed = false;
+    gameState.highScoreCelebrationActive = false;
+    gameState.highScoreCelebrationTime = 0;
+
+    if (highScoreValue) {
+      highScoreValue.style.opacity = "1";
+    }
 
     // 星座バーを初期化
     selectedConstellation = null;
