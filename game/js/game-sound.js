@@ -1,18 +1,19 @@
-/* ============================
-   game/js/game-sound.js
-   ゲーム効果音の生成・再生を管理する。
-   Web Audio APIを使用する。
-   ============================ */
+// ============================
+// game/js/game-sound.js
+// ファミコン時代をイメージした8bit効果音
+// Web Audio APIによる音源生成
+// ============================
 
 (() => {
   "use strict";
 
-  // オーディオコンテキスト
   let audioContext = null;
 
+  // ============================
   // オーディオ初期化
-  function initialize() {
+  // ============================
 
+  function initialize() {
     if (audioContext) return;
 
     const AudioContextClass =
@@ -26,9 +27,7 @@
     audioContext = new AudioContextClass();
   }
 
-  // 音を再生できる状態にする
   async function resume() {
-
     initialize();
 
     if (!audioContext) return;
@@ -38,19 +37,26 @@
     }
   }
 
-  // 電子音を生成する基本関数
-  function playTone(frequency, duration, volume = 0.15) {
+  // ============================
+  // 8bit電子音の基本生成
+  // ============================
 
+  function playTone(
+    frequency,
+    duration,
+    volume = 0.15,
+    type = "square"
+  ) {
     if (!audioContext || audioContext.state !== "running") {
       return;
     }
 
+    const now = audioContext.currentTime;
+
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    const now = audioContext.currentTime;
-
-    oscillator.type = "square";
+    oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, now);
 
     gain.gain.setValueAtTime(volume, now);
@@ -66,404 +72,336 @@
     oscillator.stop(now + duration);
   }
 
-  // ショット音
-  function playShot() {
-
-    if (!audioContext) {
-      initialize();
-    }
-
-    if (!audioContext) return;
-
-    // 音声が停止中なら、再開してから再生
-    if (audioContext.state !== "running") {
-      resume().then(() => {
-        playTone(880, 0.08, 0.10);
-      });
-
-      return;
-    }
-
-    playTone(880, 0.08, 0.10);
-  }
-
-  // 星座リールの機械音「カタッ」
-  function playRouletteClick() {
-
+  // 音程変化を伴う電子音
+  function playSweep(
+    startFrequency,
+    endFrequency,
+    duration,
+    volume = 0.15,
+    type = "square",
+    delay = 0
+  ) {
     if (!audioContext || audioContext.state !== "running") {
       return;
     }
 
-    const now = audioContext.currentTime;
+    const now = audioContext.currentTime + delay;
 
-    // 短い機械的な打撃音
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = "square";
+    oscillator.type = type;
 
-    oscillator.frequency.setValueAtTime(420, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      110,
-      now + 0.045
+    oscillator.frequency.setValueAtTime(
+      startFrequency,
+      now
     );
 
-    gain.gain.setValueAtTime(0.12, now);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      endFrequency,
+      now + duration
+    );
+
+    gain.gain.setValueAtTime(0.001, now);
+
+    gain.gain.linearRampToValueAtTime(
+      volume,
+      now + 0.008
+    );
+
     gain.gain.exponentialRampToValueAtTime(
       0.001,
-      now + 0.055
+      now + duration
     );
 
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
 
     oscillator.start(now);
-    oscillator.stop(now + 0.055);
+    oscillator.stop(now + duration);
   }
 
-  // 星座バー登場時の宇宙ワープ音
-  function playConstellationChime() {
+  // ============================
+  // ショット音
+  // 短い高音の8bit電子音
+  // ============================
 
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-    const duration = 0.65;
-
-    // 風切り音を生成
-    const bufferSize = Math.floor(
-      audioContext.sampleRate * duration
-    );
-
-    const noiseBuffer = audioContext.createBuffer(
-      1,
-      bufferSize,
-      audioContext.sampleRate
-    );
-
-    const noiseData = noiseBuffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      noiseData[i] = Math.random() * 2 - 1;
-    }
-
-    const noise = audioContext.createBufferSource();
-    const filter = audioContext.createBiquadFilter();
-    const noiseGain = audioContext.createGain();
-
-    noise.buffer = noiseBuffer;
-
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(350, now);
-    filter.frequency.exponentialRampToValueAtTime(
-      4200,
-      now + 0.32
-    );
-    filter.frequency.exponentialRampToValueAtTime(
-      700,
-      now + duration
-    );
-    filter.Q.setValueAtTime(0.7, now);
-
-    noiseGain.gain.setValueAtTime(0.001, now);
-    noiseGain.gain.linearRampToValueAtTime(
-      0.10,
-      now + 0.12
-    );
-    noiseGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + duration
-    );
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(audioContext.destination);
-
-    noise.start(now);
-    noise.stop(now + duration);
-
-    // ワープの低い響き
-    const bass = audioContext.createOscillator();
-    const bassGain = audioContext.createGain();
-
-    bass.type = "sine";
-
-    bass.frequency.setValueAtTime(110, now);
-    bass.frequency.exponentialRampToValueAtTime(
-      440,
-      now + 0.32
-    );
-    bass.frequency.exponentialRampToValueAtTime(
-      220,
-      now + duration
-    );
-
-    bassGain.gain.setValueAtTime(0.001, now);
-    bassGain.gain.linearRampToValueAtTime(
-      0.12,
-      now + 0.08
-    );
-    bassGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + duration
-    );
-
-    bass.connect(bassGain);
-    bassGain.connect(audioContext.destination);
-
-    bass.start(now);
-    bass.stop(now + duration);
-
-    // ワープ完了時の高い星の響き
-    const sparkle = audioContext.createOscillator();
-    const sparkleGain = audioContext.createGain();
-
-    sparkle.type = "sine";
-
-    sparkle.frequency.setValueAtTime(880, now + 0.25);
-    sparkle.frequency.exponentialRampToValueAtTime(
-      1760,
-      now + 0.42
-    );
-
-    sparkleGain.gain.setValueAtTime(0.001, now);
-    sparkleGain.gain.setValueAtTime(0.001, now + 0.25);
-    sparkleGain.gain.linearRampToValueAtTime(
-      0.045,
-      now + 0.29
-    );
-    sparkleGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + duration
-    );
-
-    sparkle.connect(sparkleGain);
-    sparkleGain.connect(audioContext.destination);
-
-    sparkle.start(now + 0.25);
-    sparkle.stop(now + duration);
-  }
-
-  // 最初のゲーム開始時のアーケード風ステージ開始音
-  function playStartTone() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    // 短い電子音を作る
-    function playNote(frequency, startTime, duration, volume, type) {
-
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(
-        frequency,
-        now + startTime
-      );
-
-      // 音の立ち上がりと減衰
-      gain.gain.setValueAtTime(
-        0.001,
-        now + startTime
-      );
-
-      gain.gain.linearRampToValueAtTime(
-        volume,
-        now + startTime + 0.012
-      );
-
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        now + startTime + duration
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-
-      oscillator.start(now + startTime);
-      oscillator.stop(now + startTime + duration);
-    }
-
-    // 上昇する電子音のフレーズ
-    const notes = [
-      { frequency: 392.00, time: 0.00 },
-      { frequency: 493.88, time: 0.13 },
-      { frequency: 587.33, time: 0.26 },
-      { frequency: 783.99, time: 0.39 },
-      { frequency: 987.77, time: 0.52 },
-      { frequency: 1174.66, time: 0.65 }
-    ];
-
-    notes.forEach(note => {
-      playNote(
-        note.frequency,
-        note.time,
-        0.16,
-        0.075,
-        "square"
-      );
-    });
-
-    // 最後の音を少し長く響かせる
-    playNote(
-      1567.98,
-      0.82,
-      0.42,
-      0.085,
-      "square"
-    );
-
-    // 低い音を重ねてアーケードらしい厚みを加える
-    playNote(
-      196.00,
-      0.00,
-      0.32,
-      0.055,
-      "triangle"
-    );
-
-    playNote(
-      392.00,
-      0.82,
-      0.38,
-      0.035,
-      "triangle"
-    );
-  }
-
-  // ミス時の星座バーが情けなく折りたたまれる音
-  function playMissTone() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    // 音程が急降下する「キュイッ」
-    const bend = audioContext.createOscillator();
-    const bendGain = audioContext.createGain();
-
-    bend.type = "square";
-
-    bend.frequency.setValueAtTime(1100, now);
-    bend.frequency.exponentialRampToValueAtTime(
-      220,
-      now + 0.22
-    );
-
-    bendGain.gain.setValueAtTime(0.001, now);
-    bendGain.gain.linearRampToValueAtTime(
-      0.09,
-      now + 0.025
-    );
-    bendGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.25
-    );
-
-    bend.connect(bendGain);
-    bendGain.connect(audioContext.destination);
-
-    bend.start(now);
-    bend.stop(now + 0.25);
-
-    // 力が抜ける「ヘニャ～」
-    const wobble = audioContext.createOscillator();
-    const wobbleGain = audioContext.createGain();
-
-    wobble.type = "triangle";
-
-    wobble.frequency.setValueAtTime(420, now + 0.18);
-    wobble.frequency.exponentialRampToValueAtTime(
-      95,
-      now + 0.52
-    );
-
-    wobbleGain.gain.setValueAtTime(0.001, now + 0.18);
-    wobbleGain.gain.linearRampToValueAtTime(
-      0.12,
-      now + 0.23
-    );
-    wobbleGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.58
-    );
-
-    wobble.connect(wobbleGain);
-    wobbleGain.connect(audioContext.destination);
-
-    wobble.start(now + 0.18);
-    wobble.stop(now + 0.58);
-
-    // 最後の情けない「ポヨン……」
-    const plop = audioContext.createOscillator();
-    const plopGain = audioContext.createGain();
-
-    plop.type = "sine";
-
-    plop.frequency.setValueAtTime(260, now + 0.48);
-    plop.frequency.exponentialRampToValueAtTime(
-      125,
-      now + 0.78
-    );
-
-    plopGain.gain.setValueAtTime(0.001, now + 0.48);
-    plopGain.gain.linearRampToValueAtTime(
-      0.13,
-      now + 0.52
-    );
-    plopGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.82
-    );
-
-    plop.connect(plopGain);
-    plopGain.connect(audioContext.destination);
-
-    plop.start(now + 0.48);
-    plop.stop(now + 0.82);
-  }
-
-  // 金属ブロックの衝突音
-  function playMetalHit() {
-
+  function playShot() {
     if (!audioContext) {
       initialize();
     }
 
     if (!audioContext) return;
 
-    // 音声が停止中なら、再開してから再生
     if (audioContext.state !== "running") {
       resume().then(() => {
-        playMetalTone();
+        playShot();
       });
 
       return;
     }
 
-    playMetalTone();
+    playSweep(
+      1100,
+      720,
+      0.07,
+      0.16,
+      "square"
+    );
   }
 
-  // 壁の衝突音
-  function playWallHit() {
+  // ============================
+  // 星座リールの回転音
+  // 「カタッ」
+  // ============================
 
+  function playRouletteClick() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    playSweep(
+      720,
+      240,
+      0.045,
+      0.13,
+      "square"
+    );
+  }
+
+  // ============================
+  // 星座バー登場音
+  // 8bit宇宙ワープ
+  // ============================
+
+  function playConstellationChime() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    // ワープの上昇音
+    playSweep(
+      180,
+      880,
+      0.30,
+      0.13,
+      "square"
+    );
+
+    // 宇宙空間を表す短い電子音
+    playSweep(
+      440,
+      1320,
+      0.22,
+      0.09,
+      "square",
+      0.16
+    );
+
+    // 登場完了の決定音
+    playTone(
+      1760,
+      0.10,
+      0.10,
+      "square"
+    );
+  }
+
+  // ============================
+  // ゲーム開始音
+  // 8bitステージ開始ファンファーレ
+  // ============================
+
+  function playStartTone() {
     if (!audioContext) {
       initialize();
     }
 
     if (!audioContext) return;
 
-    // 音声が停止中なら、再開してから再生
+    // オーディオ再生準備ができていなければ、再開を待つ
     if (audioContext.state !== "running") {
       resume().then(() => {
-        playWallTone();
+        if (audioContext && audioContext.state === "running") {
+          playStartTone();
+        }
+      });
+
+      return;
+    }
+
+    const now = audioContext.currentTime + 0.50; //ゲーム開始時のスタートメロディ遅延
+
+    const notes = [
+      { frequency: 523.25, time: 0.00 },
+      { frequency: 659.25, time: 0.12 },
+      { frequency: 783.99, time: 0.24 },
+      { frequency: 1046.50, time: 0.36 },
+      { frequency: 783.99, time: 0.48 },
+      { frequency: 1046.50, time: 0.60 },
+      { frequency: 1318.51, time: 0.72 },
+      { frequency: 1567.98, time: 0.84 }
+    ];
+
+    // 上昇するファンファーレ
+    notes.forEach(note => {
+      const startTime = now + note.time;
+      const duration = note.time === 0.84 ? 0.22 : 0.12;
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "square";
+
+      oscillator.frequency.setValueAtTime(
+        note.frequency,
+        startTime
+      );
+
+      gain.gain.setValueAtTime(0.13, startTime);
+      gain.gain.setValueAtTime(0.13, startTime + duration);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    });
+  }
+
+  // ============================
+  // ミス音
+  // 8bitコミカル下降音
+  // ============================
+
+  function playMissTone() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    playSweep(
+      1100,
+      220,
+      0.22,
+      0.15,
+      "square"
+    );
+
+    playSweep(
+      440,
+      165,
+      0.32,
+      0.12,
+      "triangle",
+      0.18
+    );
+
+    playSweep(
+      330,
+      110,
+      0.28,
+      0.13,
+      "square",
+      0.45
+    );
+  }
+
+  // ============================
+  // 金属ブロック衝突音
+  // ハード：「キン！」
+  // 不死身：「キィン！」
+  // ============================
+
+  function playMetalHit(blockType) {
+    if (!audioContext) {
+      initialize();
+    }
+
+    if (!audioContext) return;
+
+    if (audioContext.state !== "running") {
+      resume().then(() => {
+        playMetalHit(blockType);
+      });
+
+      return;
+    }
+
+    if (blockType === "hard") {
+      // ハードブロック：短く鋭い金属音
+      playMetalTone(
+        1760,
+        1480,
+        0.15,
+        0.16
+      );
+
+    } else if (blockType === "unbreakable") {
+      // 不死身ブロック：少し高い金属音
+      playMetalTone(
+        2093,
+        1760,
+        0.18,
+        0.16
+      );
+    }
+  }
+
+  function playMetalTone(
+    startFrequency,
+    endFrequency,
+    duration,
+    volume
+  ) {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    const now = audioContext.currentTime;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = "square";
+
+    oscillator.frequency.setValueAtTime(
+      startFrequency,
+      now
+    );
+
+    oscillator.frequency.exponentialRampToValueAtTime(
+      endFrequency,
+      now + duration
+    );
+
+    gain.gain.setValueAtTime(volume, now);
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      now + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
+  // ============================
+  // 壁衝突音
+  // ============================
+
+  function playWallHit() {
+    if (!audioContext) {
+      initialize();
+    }
+
+    if (!audioContext) return;
+
+    if (audioContext.state !== "running") {
+      resume().then(() => {
+        playWallHit();
       });
 
       return;
@@ -472,19 +410,34 @@
     playWallTone();
   }
 
-  // 自機（星座バー）の反射音
-  function playPaddleHit() {
+  function playWallTone() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
 
+    playSweep(
+      950,
+      420,
+      0.055,
+      0.12,
+      "square"
+    );
+  }
+
+  // ============================
+  // 星座バー反射音
+  // ============================
+
+  function playPaddleHit() {
     if (!audioContext) {
       initialize();
     }
 
     if (!audioContext) return;
 
-    // 音声が停止中なら、再開してから再生
     if (audioContext.state !== "running") {
       resume().then(() => {
-        playPaddleTone();
+        playPaddleHit();
       });
 
       return;
@@ -493,338 +446,100 @@
     playPaddleTone();
   }
 
-  // 柔らかい「ポンッ！」という反射音を生成
   function playPaddleTone() {
-
     if (!audioContext || audioContext.state !== "running") {
       return;
     }
 
-    const now = audioContext.currentTime;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "sine";
-
-    oscillator.frequency.setValueAtTime(520, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      260,
-      now + 0.09
+    playSweep(
+      620,
+      300,
+      0.08,
+      0.14,
+      "square"
     );
-
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.11
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.11);
   }
 
-  // 硬い「カッ！」という壁の衝突音を生成
-  function playWallTone() {
+  // ============================
+  // 通常ブロック破壊音
+  // ============================
 
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "sawtooth";
-
-    oscillator.frequency.setValueAtTime(1100, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      380,
-      now + 0.07
-    );
-
-    gain.gain.setValueAtTime(0.20, now);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.08
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.08);
-  }
-
-  // 鉄琴のような澄んだ金属音「キィィィン！」
-  function playMetalTone() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    // 金属音を構成する共鳴音
-    const tones = [
-      { frequency: 2637, volume: 0.13, duration: 0.55 },
-      { frequency: 3956, volume: 0.075, duration: 0.38 },
-      { frequency: 5274, volume: 0.045, duration: 0.28 },
-      { frequency: 6593, volume: 0.025, duration: 0.20 }
-    ];
-
-    tones.forEach(tone => {
-
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(
-        tone.frequency,
-        now
-      );
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(
-        tone.volume,
-        now + 0.003
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        now + tone.duration
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-
-      oscillator.start(now);
-      oscillator.stop(now + tone.duration);
-    });
-  }
-
-  // ソフトブロック破壊音「パキッ！」
   function playSoftBreakTone() {
-
     if (!audioContext || audioContext.state !== "running") {
       return;
     }
 
-    const now = audioContext.currentTime;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "square";
-
-    oscillator.frequency.setValueAtTime(1400, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      500,
-      now + 0.055
-    );
-
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.065
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.065);
-  }
-
-  // ハードブロック破壊音
-  function playHardBreakTone() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "triangle";
-
-    oscillator.frequency.setValueAtTime(1500, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      420,
-      now + 0.18
-    );
-
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.22
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.22);
-  }
-
-  // 不死身ブロック破壊音
-  function playUnbreakableBreakTone() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "sawtooth";
-
-    oscillator.frequency.setValueAtTime(900, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      180,
-      now + 0.28
-    );
-
-    gain.gain.setValueAtTime(0.20, now);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + 0.32
-    );
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.32);
-  }
-
-
-  
-  // 自機の回転操作音「びゅーん！」
-  function playPaddleRotate() {
-
-    if (!audioContext || audioContext.state !== "running") {
-      return;
-    }
-
-    const now = audioContext.currentTime;
-    const duration = 0.32;
-
-    // 高速で通り過ぎる風切り音
-    const bufferSize = Math.floor(
-      audioContext.sampleRate * duration
-    );
-
-    const buffer = audioContext.createBuffer(
-      1,
-      bufferSize,
-      audioContext.sampleRate
-    );
-
-    const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      const progress = i / bufferSize;
-      data[i] = (Math.random() * 2 - 1) *
-        Math.pow(1 - progress, 1.2);
-    }
-
-    const noise = audioContext.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = audioContext.createBiquadFilter();
-    filter.type = "highpass";
-    filter.frequency.setValueAtTime(700, now);
-    filter.frequency.exponentialRampToValueAtTime(
-      3500,
-      now + 0.18
-    );
-
-    const noiseGain = audioContext.createGain();
-    noiseGain.gain.setValueAtTime(0.001, now);
-    noiseGain.gain.linearRampToValueAtTime(
-      0.10,
-      now + 0.025
-    );
-    noiseGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + duration
-    );
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(audioContext.destination);
-
-    noise.start(now);
-    noise.stop(now + duration);
-
-    // 上昇する電子音「びゅーん！」
-    const oscillator = audioContext.createOscillator();
-    const toneGain = audioContext.createGain();
-
-    oscillator.type = "sawtooth";
-
-    oscillator.frequency.setValueAtTime(180, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      1100,
-      now + 0.18
-    );
-    oscillator.frequency.exponentialRampToValueAtTime(
+    playSweep(
+      1500,
       650,
-      now + duration
+      0.055,
+      0.14,
+      "square"
     );
-
-    toneGain.gain.setValueAtTime(0.001, now);
-    toneGain.gain.linearRampToValueAtTime(
-      0.16,
-      now + 0.025
-    );
-    toneGain.gain.exponentialRampToValueAtTime(
-      0.001,
-      now + duration
-    );
-
-    oscillator.connect(toneGain);
-    toneGain.connect(audioContext.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + duration);
   }
 
-  // GAME OVER時の残念な電子音
-  function playGameOver() {
+  // ============================
+  // 星座バー回転音
+  // 8bit上昇電子音
+  // ============================
 
+  function playPaddleRotate() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    playSweep(
+      220,
+      1320,
+      0.16,
+      0.13,
+      "square"
+    );
+
+    playSweep(
+      660,
+      1760,
+      0.10,
+      0.08,
+      "square",
+      0.10
+    );
+  }
+
+  // ============================
+  // ステージクリア音
+  // 明るく元気な8bitファンファーレ
+  // 「やったー！やりましたー！」
+  // ============================
+
+  function playStageClear() {
     if (!audioContext || audioContext.state !== "running") {
       return;
     }
 
     const now = audioContext.currentTime;
 
-    // 低音でゆっくり下降する「ざーんねーんでーしたー」
     const notes = [
-      { frequency: 130.81, time: 0.00, duration: 0.48 },
-      { frequency: 110.00, time: 0.55, duration: 0.48 },
-      { frequency: 98.00, time: 1.12, duration: 0.30 },
-      { frequency: 82.41, time: 1.48, duration: 0.25 },
-      { frequency: 73.42, time: 1.80, duration: 0.65 },
-      { frequency: 55.00, time: 2.50, duration: 0.90 }
+      { frequency: 523.25, time: 0.00, duration: 0.12 },
+      { frequency: 659.25, time: 0.13, duration: 0.12 },
+      { frequency: 783.99, time: 0.26, duration: 0.16 },
+      { frequency: 1046.50, time: 0.44, duration: 0.22 },
+
+      { frequency: 783.99, time: 0.72, duration: 0.12 },
+      { frequency: 1046.50, time: 0.86, duration: 0.12 },
+      { frequency: 1318.51, time: 1.00, duration: 0.16 },
+      { frequency: 1567.98, time: 1.18, duration: 0.42 }
     ];
 
     notes.forEach(note => {
+      const startTime = now + note.time;
+      const endTime = startTime + note.duration;
 
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();
 
-      const startTime = now + note.time;
-      const endTime = startTime + note.duration;
+      oscillator.type = "square";
 
-      oscillator.type = "triangle";
       oscillator.frequency.setValueAtTime(
         note.frequency,
         startTime
@@ -832,8 +547,8 @@
 
       gain.gain.setValueAtTime(0.001, startTime);
       gain.gain.linearRampToValueAtTime(
-        0.85, //音量
-        startTime + 0.025
+        0.16,
+        startTime + 0.008
       );
       gain.gain.exponentialRampToValueAtTime(
         0.001,
@@ -848,7 +563,124 @@
     });
   }
 
+  // ============================
+  // クリアボーナス加算音
+  // コインが入るような「チリン♪」
+  // ============================
+
+  function playBonusCoin() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    // コインの高い金属音
+    playSweep(
+      1320,
+      1760,
+      0.07,
+      0.12,
+      "square"
+    );
+
+    // 澄んだ余韻
+    playSweep(
+      1760,
+      2200,
+      0.09,
+      0.08,
+      "square",
+      0.035
+    );
+  }
+
+  // ============================
+  // GAME OVER音
+  // ファミコン風の下降メロディー
+  // ============================
+
+  function playGameOver() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    const now = audioContext.currentTime;
+
+    const notes = [
+      { frequency: 392.00, time: 0.00, duration: 0.30 },
+      { frequency: 349.23, time: 0.34, duration: 0.30 },
+      { frequency: 293.66, time: 0.68, duration: 0.32 },
+      { frequency: 261.63, time: 1.04, duration: 0.32 },
+      { frequency: 196.00, time: 1.40, duration: 0.42 },
+      { frequency: 130.81, time: 1.88, duration: 0.60 }
+    ];
+
+    notes.forEach(note => {
+      const startTime = now + note.time;
+      const endTime = startTime + note.duration;
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(
+        note.frequency,
+        startTime
+      );
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(
+        0.24,
+        startTime + 0.012
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        endTime
+      );
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+    });
+
+    // 最後の低音
+    const bass = audioContext.createOscillator();
+    const bassGain = audioContext.createGain();
+
+    bass.type = "triangle";
+
+    bass.frequency.setValueAtTime(
+      65.41,
+      now + 2.50
+    );
+
+    bassGain.gain.setValueAtTime(
+      0.001,
+      now + 2.50
+    );
+
+    bassGain.gain.linearRampToValueAtTime(
+      0.24,
+      now + 2.53
+    );
+
+    bassGain.gain.exponentialRampToValueAtTime(
+      0.001,
+      now + 3.30
+    );
+
+    bass.connect(bassGain);
+    bassGain.connect(audioContext.destination);
+
+    bass.start(now + 2.50);
+    bass.stop(now + 3.30);
+  }
+
+  // ============================
   // 公開する機能
+  // ============================
+
   window.GameSound = {
     initialize,
     resume,
@@ -862,9 +694,10 @@
     playPaddleHit,
     playWallHit,
     playSoftBreakTone,
-    playHardBreakTone,
-    playUnbreakableBreakTone,
     playGameOver,
-    playPaddleRotate
+    playStageClear,
+    playPaddleRotate,
+    playBonusCoin
   };
+
 })();

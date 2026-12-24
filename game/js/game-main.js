@@ -1073,18 +1073,12 @@
 
       if (!result.damaged) continue;
 
-      // ブロック破壊時の効果音と得点加算
+      // ブロック破壊時の得点加算
       if (result.destroyed) {
 
-        // ブロックの種類に応じた破壊音
+        // 通常ブロックの破壊音
         if (block.type.startsWith("normal")) {
           GameSound.playSoftBreakTone();
-
-        } else if (block.type === "hard") {
-          GameSound.playHardBreakTone();
-
-        } else if (block.type === "unbreakable") {
-          GameSound.playUnbreakableBreakTone();
         }
 
         // 得点を加算
@@ -1097,8 +1091,15 @@
         block => block.active && block.type !== "unbreakable"
       );
 
-      if (!remainingBlocks) {
+      if (
+        !remainingBlocks &&
+        gameState.phase !== "clear-wait"
+      ) {
         gameState.clearWaitTime = 0;
+
+        // ステージクリア音の再生状態を初期化
+        gameState.stageClearSoundPlayed = false;
+
         gameState.phase = "clear-wait";
       }
 
@@ -1170,7 +1171,7 @@
         block.type === "unbreakable"
       ) {
         // 金属音を再生
-        GameSound.playMetalHit();
+        GameSound.playMetalHit(block.type);
 
         // 衝突による加速
         GameBall.increaseCollisionSpeed(
@@ -2106,6 +2107,15 @@
     if (gameState.phase === "clear-wait") {
       gameState.clearWaitTime += deltaTime;
 
+      // クリア成立から0.3秒後にファンファーレを再生
+      if (
+        !gameState.stageClearSoundPlayed &&
+        gameState.clearWaitTime >= 0.3
+      ) {
+        GameSound.playStageClear();
+        gameState.stageClearSoundPlayed = true;
+      }
+
       if (
         gameState.clearWaitTime >=
         CLEAR_DELAY + CONGRATULATIONS_DELAY
@@ -2141,6 +2151,9 @@
 
           gameState.clearBonusAdded += BONUS_SCORE_STEP;
           gameState.score += BONUS_SCORE_STEP;
+
+          // ボーナス加算時のコイン音
+          GameSound.playBonusCoin();
 
           updateScoreDisplay();
         }
