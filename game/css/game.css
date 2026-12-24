@@ -472,3 +472,46 @@ body {
     gap: 24px;
   }
 }
+
+/* ============================
+   iPhone・スマホ：ゲーム画面全体の選択・長押し抑制
+   ============================ */
+
+/* ゲーム画面全体 */
+#game-container,
+#game-container * {
+  -webkit-user-select: none;
+  user-select: none;
+
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 画像・Canvasの長押し・ドラッグ防止 */
+#game-container img,
+#game-container canvas {
+  -webkit-user-drag: none;
+  user-drag: none;
+
+  pointer-events: auto;
+}
+
+/* ボタンの文字選択・長押し選択防止 */
+#game-container button,
+#game-container button * {
+  -webkit-user-select: none;
+  user-select: none;
+
+  -webkit-touch-callout: none;
+}
+
+/* ゲーム画面内の選択時ハイライトを抑制 */
+#game-container ::selection {
+  background: transparent;
+  color: inherit;
+}
+
+#game-container ::-moz-selection {
+  background: transparent;
+  color: inherit;
+}
