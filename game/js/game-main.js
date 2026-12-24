@@ -171,38 +171,6 @@
   // 最初の起動音を再生したか
   let startTonePlayed = false;
 
-  // 星座バーの最小・最大サイズ（マス単位）
-  const MIN_CONSTELLATION_BAR_SIZE = 1;
-  const MAX_CONSTELLATION_BAR_SIZE = 7;
-
-  // 48星座の角距離の最小値・最大値
-  let minConstellationAngularSize = 0;
-  let maxConstellationAngularSize = 0;
-
-  // 星座ごとのバー幅を計算
-  function calculateConstellationBarSize(constellation) {
-
-    if (
-      !constellation ||
-      !Number.isFinite(constellation.angularSize) ||
-      maxConstellationAngularSize <= minConstellationAngularSize
-    ) {
-      return MIN_CONSTELLATION_BAR_SIZE;
-    }
-
-    const ratio =
-      (constellation.angularSize - minConstellationAngularSize) /
-      (maxConstellationAngularSize - minConstellationAngularSize);
-
-    return (
-      MIN_CONSTELLATION_BAR_SIZE +
-      ratio * (
-        MAX_CONSTELLATION_BAR_SIZE -
-        MIN_CONSTELLATION_BAR_SIZE
-      )
-    );
-  }
-
   // 48星座の読み込み
   GameConstellationBar.load().then(data => {
 
@@ -223,21 +191,6 @@
 
     // リールの初期位置をランダムに設定
     rouletteIndex = Math.floor(Math.random() * CONSTELLATIONS.length);
-
-    // 48星座の角距離の最小値・最大値を取得
-    const angularSizes = CONSTELLATIONS.map(
-      constellation => constellation.angularSize
-    );
-
-    minConstellationAngularSize = Math.min(...angularSizes);
-    maxConstellationAngularSize = Math.max(...angularSizes);
-
-    console.log(
-      "星座バーのサイズ範囲:",
-      minConstellationAngularSize,
-      "～",
-      maxConstellationAngularSize
-    );
 
     constellationDataReady = true;
 
@@ -1146,8 +1099,18 @@
           GameSound.playSoftBreakTone();
         }
 
-        // 得点を加算
-        gameState.score += result.score;
+        // 選択中の星座の得点倍率を取得
+        const scoreMultiplier =
+          GameBalance.getScoreMultiplier(
+            selectedConstellation?.id
+          );
+
+        // 得点倍率を適用して得点を加算
+        const awardedScore = Math.round(
+          result.score * (scoreMultiplier ?? 1)
+        );
+
+        gameState.score += awardedScore;
         updateScoreDisplay();
       }
 
@@ -1692,6 +1655,52 @@
     // 残機アイコンを描画
     drawLives();
 
+        // 選択中の星座名と得点倍率を右下に表示
+    if (selectedConstellation) {
+
+      const scoreMultiplier =
+        GameBalance.getScoreMultiplier(
+          selectedConstellation.id
+        );
+
+      if (scoreMultiplier !== null) {
+
+        const rightX =
+          GameMap.MAP_WIDTH -
+          GameMap.SIDE_WALL_WIDTH - 12;
+
+        const bottomY =
+          GameMap.MAP_HEIGHT - 18;
+
+        ctx.save();
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+
+        // 星座名
+        ctx.font = '18px "Meiryo"';
+        ctx.fillStyle = "#FFFFFF";
+
+        ctx.fillText(
+          selectedConstellation.name,
+          rightX,
+          bottomY - 28
+        );
+
+        // 得点倍率
+        ctx.font = '16px "PressStart2P"';
+        ctx.fillStyle = "#F5D98B";
+
+        ctx.fillText(
+          `SCORE × ${scoreMultiplier.toFixed(1)}`,
+          rightX,
+          bottomY
+        );
+
+        ctx.restore();
+      }
+    }
+
     // リールの3段表示（上から下へ移動・フェードアウト）
     if (
       gameState.phase === "roulette-ready" ||
@@ -2094,9 +2103,9 @@
             // 抽選で選ばれた星座を保存
             selectedConstellation = CONSTELLATIONS[rouletteIndex];
 
-            // 星座の角距離からバー幅を計算
+            // 星座バーのサイズを取得
             const barSize =
-              calculateConstellationBarSize(selectedConstellation);
+              GameBalance.getBarSize(selectedConstellation);
 
             // バー幅をマス単位からピクセル単位に変換
             paddle.width = GameMap.CELL_WIDTH * barSize;
