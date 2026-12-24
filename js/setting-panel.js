@@ -346,10 +346,25 @@ function initSettingPanel() {
   }
 
   // Escapeキーでも閉じる
+  // ただし、確認ダイアログが表示されている間は閉じない
   if (panel && !panel.dataset.escapeInitialized) {
     document.addEventListener("keydown", function (event) {
+
+      const gameDialog = document.getElementById(
+        "game-high-score-reset-dialog"
+      );
+
+      const constellationDialog = document.getElementById(
+        "constellation-ratings-reset-dialog"
+      );
+
+      const dialogIsOpen =
+        (gameDialog && !gameDialog.hidden) ||
+        (constellationDialog && !constellationDialog.hidden);
+
       if (
         event.key === "Escape" &&
+        !dialogIsOpen &&
         getComputedStyle(panel).display !== "none"
       ) {
         panel.style.display = "none";
@@ -377,16 +392,90 @@ function initSettingPanel() {
 // 設定パネルの初期化
 initSettingPanel();
 
-// 星座評価リセットボタン
+// =================================
+// 星座評価リセット確認ダイアログ
+// =================================
+
 const resetConstellationRatingsButton = document.getElementById(
   "reset-constellation-ratings"
 );
 
+const constellationRatingsResetDialog = document.getElementById(
+  "constellation-ratings-reset-dialog"
+);
+
+const cancelConstellationRatingsResetButton = document.getElementById(
+  "cancel-constellation-ratings-reset"
+);
+
+const confirmConstellationRatingsResetButton = document.getElementById(
+  "confirm-constellation-ratings-reset"
+);
+
+// ダイアログを閉じる
+function closeConstellationRatingsResetDialog() {
+
+  if (!constellationRatingsResetDialog) return;
+
+  constellationRatingsResetDialog.hidden = true;
+
+  // 元のボタンにフォーカスを戻す
+  if (resetConstellationRatingsButton) {
+    resetConstellationRatingsButton.focus();
+  }
+}
+
+// ダイアログを開く
 if (
   resetConstellationRatingsButton &&
+  constellationRatingsResetDialog &&
   !resetConstellationRatingsButton.dataset.initialized
 ) {
+
   resetConstellationRatingsButton.addEventListener("click", function () {
+
+    // ダイアログを表示
+    constellationRatingsResetDialog.hidden = false;
+
+    // 設定パネルより前面に表示
+    constellationRatingsResetDialog.style.zIndex = "20000";
+
+    // キャンセルボタンにフォーカス
+    if (cancelConstellationRatingsResetButton) {
+      cancelConstellationRatingsResetButton.focus();
+    }
+
+  });
+
+  resetConstellationRatingsButton.dataset.initialized = "true";
+}
+
+// キャンセルボタン
+if (
+  cancelConstellationRatingsResetButton &&
+  !cancelConstellationRatingsResetButton.dataset.initialized
+) {
+
+  cancelConstellationRatingsResetButton.addEventListener("click", function () {
+
+    closeConstellationRatingsResetDialog();
+
+  });
+
+  cancelConstellationRatingsResetButton.dataset.initialized = "true";
+}
+
+// リセット確定ボタン
+if (
+  confirmConstellationRatingsResetButton &&
+  !confirmConstellationRatingsResetButton.dataset.initialized
+) {
+
+  confirmConstellationRatingsResetButton.addEventListener("click", function () {
+
+    // ダイアログを閉じる
+    closeConstellationRatingsResetDialog();
+
     // 保存済みの星座評価をリセット
     localStorage.removeItem("constellationRatings");
 
@@ -394,7 +483,176 @@ if (
     window.dispatchEvent(
       new CustomEvent("constellation-ratings-reset")
     );
+
   });
 
-  resetConstellationRatingsButton.dataset.initialized = "true";
+  confirmConstellationRatingsResetButton.dataset.initialized = "true";
+}
+
+// ダイアログの外側をクリックしたら閉じる
+if (
+  constellationRatingsResetDialog &&
+  !constellationRatingsResetDialog.dataset.initialized
+) {
+
+  constellationRatingsResetDialog.addEventListener("click", function (event) {
+
+    if (event.target === constellationRatingsResetDialog) {
+      closeConstellationRatingsResetDialog();
+    }
+
+  });
+
+  constellationRatingsResetDialog.dataset.initialized = "true";
+}
+
+// Escapeキーで閉じる
+if (!document.body.dataset.constellationRatingsDialogEscapeInitialized) {
+
+  document.addEventListener("keydown", function (event) {
+
+    if (
+      event.key === "Escape" &&
+      constellationRatingsResetDialog &&
+      !constellationRatingsResetDialog.hidden
+    ) {
+      closeConstellationRatingsResetDialog();
+    }
+
+  });
+
+  document.body.dataset.constellationRatingsDialogEscapeInitialized = "true";
+}
+
+// =================================
+// ゲームコーナーのハイスコアリセット
+// =================================
+
+const resetGameHighScoreButton = document.getElementById(
+  "reset-game-high-score"
+);
+
+const gameHighScoreResetDialog = document.getElementById(
+  "game-high-score-reset-dialog"
+);
+
+const cancelGameHighScoreResetButton = document.getElementById(
+  "cancel-game-high-score-reset"
+);
+
+const confirmGameHighScoreResetButton = document.getElementById(
+  "confirm-game-high-score-reset"
+);
+
+// ダイアログを閉じる
+function closeGameHighScoreResetDialog() {
+
+  if (!gameHighScoreResetDialog) return;
+
+  gameHighScoreResetDialog.hidden = true;
+
+  // 元のボタンにフォーカスを戻す
+  if (resetGameHighScoreButton) {
+    resetGameHighScoreButton.focus();
+  }
+}
+
+// ダイアログを開く
+if (
+  resetGameHighScoreButton &&
+  gameHighScoreResetDialog &&
+  !resetGameHighScoreButton.dataset.initialized
+) {
+
+  resetGameHighScoreButton.addEventListener("click", function () {
+
+    // ダイアログを表示
+    gameHighScoreResetDialog.hidden = false;
+
+    // 設定パネルより前面に表示
+    gameHighScoreResetDialog.style.zIndex = "20000";
+
+    // キャンセルボタンにフォーカス
+    if (cancelGameHighScoreResetButton) {
+      cancelGameHighScoreResetButton.focus();
+    }
+
+  });
+
+  resetGameHighScoreButton.dataset.initialized = "true";
+}
+
+// キャンセルボタン
+if (
+  cancelGameHighScoreResetButton &&
+  !cancelGameHighScoreResetButton.dataset.initialized
+) {
+
+  cancelGameHighScoreResetButton.addEventListener("click", function () {
+
+    closeGameHighScoreResetDialog();
+
+  });
+
+  cancelGameHighScoreResetButton.dataset.initialized = "true";
+}
+
+// リセット確定ボタン
+if (
+  confirmGameHighScoreResetButton &&
+  !confirmGameHighScoreResetButton.dataset.initialized
+) {
+
+  confirmGameHighScoreResetButton.addEventListener("click", function () {
+
+    // ダイアログを閉じる
+    closeGameHighScoreResetDialog();
+
+    // 保存済みハイスコアを削除
+    localStorage.removeItem("ptolemys48_game_high_score");
+
+    // 別ページで開いているゲーム画面へリセットを通知
+    localStorage.setItem(
+      "ptolemys48_game_high_score_reset_signal",
+      Date.now().toString()
+    );
+
+  });
+
+  confirmGameHighScoreResetButton.dataset.initialized = "true";
+}
+
+// ダイアログの外側をクリックしたら閉じる
+if (
+  gameHighScoreResetDialog &&
+  !gameHighScoreResetDialog.dataset.initialized
+) {
+
+  gameHighScoreResetDialog.addEventListener("click", function (event) {
+
+    if (event.target === gameHighScoreResetDialog) {
+      closeGameHighScoreResetDialog();
+    }
+
+  });
+
+  gameHighScoreResetDialog.dataset.initialized = "true";
+}
+
+// Escapeキーで閉じる
+if (!document.body.dataset.gameHighScoreDialogEscapeInitialized) {
+
+  document.addEventListener("keydown", function (event) {
+
+    if (
+      event.key === "Escape" &&
+      gameHighScoreResetDialog &&
+      !gameHighScoreResetDialog.hidden
+    ) {
+      closeGameHighScoreResetDialog();
+    }
+
+  });
+
+  document.body.dataset.gameHighScoreDialogEscapeInitialized = "true";
 }
