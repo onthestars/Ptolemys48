@@ -1,0 +1,729 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>48星座バーサイズ比較</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 12px 40px;
+      background: #080D1A;
+      color: #FFFFFF;
+      font-family: "Meiryo", sans-serif;
+    }
+
+    h2 {
+      margin: 4px 0 10px;
+      text-align: center;
+      font-size: 19px;
+      font-weight: normal;
+    }
+
+    .description {
+      margin: 0 auto 18px;
+      max-width: 900px;
+      color: rgba(255,255,255,0.65);
+      font-size: 12px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 auto 20px;
+    }
+
+    .toolbar button {
+      padding: 9px 16px;
+      border: 1px solid rgba(212,175,55,0.55);
+      border-radius: 5px;
+      background: rgba(6,7,64,0.9);
+      color: #F5D98B;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #test-status {
+      margin: 0 auto 18px;
+      color: #D4AF37;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    #constellation-list {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .constellation-card {
+      min-width: 0;
+      padding: 9px 6px 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 5px;
+      background: rgba(6,7,64,0.9);
+    }
+
+    .constellation-name {
+      color: #FFFFFF;
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .constellation-id {
+      margin-bottom: 3px;
+      color: rgba(255,255,255,0.45);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .bar-area {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      height: 110px;
+      overflow: hidden;
+    }
+
+    .bar-area canvas {
+      display: block;
+      width: 100%;
+      height: 110px;
+    }
+
+    .angle-size {
+      margin: 3px 0 5px;
+      color: rgba(255,255,255,0.55);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      margin: 5px 2px 0;
+      color: rgba(255,255,255,0.75);
+      font-size: 10px;
+    }
+
+    .slider-value {
+      color: #F5D98B;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .size-slider {
+      display: block;
+      width: 100%;
+      margin: 8px 0 2px;
+      accent-color: #D4AF37;
+      cursor: pointer;
+    }
+
+    .reference-label {
+      margin-top: 7px;
+      color: #D4AF37;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      #constellation-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 360px) {
+      body {
+        padding-right: 7px;
+        padding-left: 7px;
+      }
+
+      #constellation-list {
+        gap: 6px;
+      }
+
+      .constellation-card {
+        padding-right: 3px;
+        padding-left: 3px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>プトレマイオス48星座・星座バーサイズ比較</h2>
+
+  <p class="description">
+    オリオン座を100%とした相対サイズで表示します。<br>
+    星マークを表示せず、星座線だけを比較できます。
+  </p>
+
+  <div class="toolbar">
+    <button id="export-button">調整データを書き出す</button>
+    <button id="reset-button">初期サイズに戻す</button>
+  </div>
+
+  <div id="test-status">星座データを読み込み中...</div>
+
+  <div id="constellation-list"></div>
+
+  <script src="js/game-star-catalog.js"></script>
+  <script src="js/game-constellation-bar.js"></script>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY =
+      "Ptolemys48_bar_size_adjustments";
+
+    // オリオン座の最大角距離
+    const ORION_ANGLE = 30.38;
+
+    // オリオン座の表示幅
+    const ORION_BASE_WIDTH = 75;
+
+    // 星座の縦方向の表示基準
+    const BASE_HEIGHT = 78;
+
+    // 最大角距離（度）
+    const ANGULAR_DISTANCES = {
+      CMi: 4.30,
+      Equ: 5.07,
+      Del: 5.82,
+      Sge: 6.24,
+      Tri: 6.69,
+      CrB: 7.35,
+      CrA: 7.45,
+      Lyr: 7.55,
+      Crv: 9.62,
+      Cas: 13.26,
+      Ara: 14.20,
+      Crt: 14.33,
+      Lep: 14.60,
+      Ari: 15.20,
+      PsA: 15.87,
+      Aur: 17.62,
+      UMi: 18.89,
+      Lib: 19.33,
+      CMa: 19.66,
+      Cnc: 20.82,
+      Cep: 20.86,
+      Cap: 21.84,
+      Lup: 22.10,
+      Gem: 23.25,
+      Aql: 23.80,
+      Per: 26.45,
+      Sgr: 29.80,
+      Sco: 30.16,
+      Ori: 30.38,
+      And: 33.22,
+      Leo: 35.63,
+      Cyg: 36.39,
+      Cen: 37.27,
+      Her: 37.33,
+      Tau: 38.46,
+      Boo: 38.47,
+      Peg: 38.79,
+      Aqr: 38.90,
+      Psc: 41.16,
+      Oph: 42.47,
+      Cet: 43.67,
+      Dra: 44.93,
+      UMa: 45.74,
+      Vir: 45.86,
+      Arg: 49.80,
+      Ser: 50.28,
+      Eri: 66.27,
+      Hya: 95.45
+    };
+
+    const canvasElements = new Map();
+    const sliderElements = new Map();
+    const valueElements = new Map();
+
+    let adjustments = {};
+
+    const listElement =
+      document.getElementById("constellation-list");
+
+    const statusElement =
+      document.getElementById("test-status");
+
+    // 初期サイズをオリオン座との比率で計算
+    function getInitialPercent(id) {
+      const angle = ANGULAR_DISTANCES[id];
+
+      if (angle === undefined) {
+        return 100;
+      }
+
+      return Math.round(
+        angle / ORION_ANGLE * 100
+      );
+    }
+
+    // 調整値を取得
+    function getSizePercent(id) {
+      if (id === "Ori") {
+        return 100;
+      }
+
+      const saved = Number(adjustments[id]);
+
+      if (Number.isFinite(saved)) {
+        return Math.max(
+          5,
+          Math.min(320, saved)
+        );
+      }
+
+      return getInitialPercent(id);
+    }
+
+    // 保存済み調整値を読み込む
+    function loadAdjustments() {
+      try {
+        const saved =
+          localStorage.getItem(STORAGE_KEY);
+
+        if (!saved) {
+          return {};
+        }
+
+        const parsed = JSON.parse(saved);
+
+        if (
+          !parsed ||
+          typeof parsed !== "object" ||
+          Array.isArray(parsed)
+        ) {
+          return {};
+        }
+
+        return parsed;
+
+      } catch (error) {
+        console.error(
+          "調整値の読み込みに失敗しました:",
+          error
+        );
+
+        return {};
+      }
+    }
+
+    // 調整値を保存
+    function saveAdjustments() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(adjustments)
+        );
+
+      } catch (error) {
+        console.error(
+          "調整値の保存に失敗しました:",
+          error
+        );
+
+        statusElement.textContent =
+          "調整値を保存できませんでした。";
+      }
+    }
+
+    // 星座線だけを描画する
+    function drawConstellation(id) {
+      const entry = canvasElements.get(id);
+
+      if (!entry) {
+        return;
+      }
+
+      const { canvas, constellation } = entry;
+
+      const ctx = canvas.getContext("2d");
+
+      const sizePercent = getSizePercent(id);
+
+      // オリオン座100%を基準にする
+      const scale = sizePercent / 100;
+
+      const drawWidth =
+        ORION_BASE_WIDTH * scale;
+
+      const drawHeight =
+        BASE_HEIGHT * scale;
+
+      const x =
+        (canvas.width - drawWidth) / 2;
+
+      const y =
+        (canvas.height - drawHeight) / 2;
+
+      ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+      // 星座線の座標だけを取得
+      // 恒星マークの描画関数は使用しない
+      const segments =
+        GameConstellationBar.getTransformedSegments(
+          constellation,
+          x,
+          y,
+          drawWidth,
+          drawHeight
+        );
+
+      if (!segments) {
+        return;
+      }
+
+      ctx.save();
+
+      ctx.strokeStyle = "#F5D98B";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.beginPath();
+
+      for (const segment of segments) {
+        ctx.moveTo(
+          segment.ax,
+          segment.ay
+        );
+
+        ctx.lineTo(
+          segment.bx,
+          segment.by
+        );
+      }
+
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 全星座を描画
+    function drawAllConstellations() {
+      for (const id of canvasElements.keys()) {
+        drawConstellation(id);
+      }
+    }
+
+    // サイズ表示を更新
+    function updateSizeDisplay(id) {
+      const value = valueElements.get(id);
+
+      if (!value) {
+        return;
+      }
+
+      value.textContent =
+        `${getSizePercent(id)}%`;
+    }
+
+    // 星座カードを作成
+    function createCard(constellation) {
+      const id = constellation.id;
+
+      const card =
+        document.createElement("div");
+
+      card.className = "constellation-card";
+
+      const name =
+        document.createElement("div");
+
+      name.className = "constellation-name";
+      name.textContent = constellation.name;
+
+      const code =
+        document.createElement("div");
+
+      code.className = "constellation-id";
+      code.textContent = id;
+
+      const barArea =
+        document.createElement("div");
+
+      barArea.className = "bar-area";
+
+      const canvas =
+        document.createElement("canvas");
+
+      canvas.width = 280;
+      canvas.height = 110;
+
+      barArea.appendChild(canvas);
+
+      const angle =
+        document.createElement("div");
+
+      angle.className = "angle-size";
+
+      angle.textContent =
+        `最大角距離 ${ANGULAR_DISTANCES[id].toFixed(2)}°`;
+
+      const sliderLabel =
+        document.createElement("div");
+
+      sliderLabel.className = "slider-label";
+
+      const label =
+        document.createElement("span");
+
+      label.textContent = "オリオン座比";
+
+      const value =
+        document.createElement("span");
+
+      value.className = "slider-value";
+
+      const slider =
+        document.createElement("input");
+
+      slider.type = "range";
+      slider.className = "size-slider";
+      slider.min = "5";
+      slider.max = "320";
+      slider.step = "1";
+
+      slider.value =
+        String(getSizePercent(id));
+
+      value.textContent =
+        `${slider.value}%`;
+
+      sliderLabel.appendChild(label);
+      sliderLabel.appendChild(value);
+
+      card.appendChild(name);
+      card.appendChild(code);
+      card.appendChild(barArea);
+      card.appendChild(angle);
+      card.appendChild(sliderLabel);
+
+      if (id === "Ori") {
+        const reference =
+          document.createElement("div");
+
+        reference.className = "reference-label";
+        reference.textContent = "基準星座・100%";
+
+        card.appendChild(reference);
+
+        slider.disabled = true;
+
+      } else {
+        card.appendChild(slider);
+
+        slider.addEventListener("input", () => {
+          adjustments[id] =
+            Number(slider.value);
+
+          updateSizeDisplay(id);
+          drawConstellation(id);
+          saveAdjustments();
+
+          statusElement.textContent =
+            `${constellation.name}：${slider.value}%`;
+        });
+      }
+
+      canvasElements.set(id, {
+        canvas,
+        constellation
+      });
+
+      sliderElements.set(id, slider);
+      valueElements.set(id, value);
+
+      return card;
+    }
+
+    // 初期状態へ戻す
+    function resetAdjustments() {
+      const confirmed = confirm(
+        "オリオン座を100%とした初期サイズに戻しますか？"
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      adjustments = {};
+
+      saveAdjustments();
+
+      for (const id of sliderElements.keys()) {
+        const slider = sliderElements.get(id);
+
+        slider.value =
+          String(getInitialPercent(id));
+
+        updateSizeDisplay(id);
+      }
+
+      drawAllConstellations();
+
+      statusElement.textContent =
+        "全星座を初期サイズに戻しました。";
+    }
+
+    // JSONを書き出す
+    function exportAdjustments() {
+      const exportData = {
+        description:
+          "Ptolemys48 星座バーサイズ設定",
+
+        referenceConstellation: "Ori",
+
+        referenceSizePercent: 100,
+
+        sizes: {}
+      };
+
+      for (const id of canvasElements.keys()) {
+        exportData.sizes[id] =
+          getSizePercent(id);
+      }
+
+      const json =
+        JSON.stringify(exportData, null, 2);
+
+      const blob = new Blob(
+        [json],
+        { type: "application/json" }
+      );
+
+      const url =
+        URL.createObjectURL(blob);
+
+      const link =
+        document.createElement("a");
+
+      link.href = url;
+
+      link.download =
+        "constellation-bar-sizes.json";
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      URL.revokeObjectURL(url);
+
+      statusElement.textContent =
+        "サイズ設定JSONを書き出しました。";
+    }
+
+    // ボタン
+    document
+      .getElementById("reset-button")
+      .addEventListener(
+        "click",
+        resetAdjustments
+      );
+
+    document
+      .getElementById("export-button")
+      .addEventListener(
+        "click",
+        exportAdjustments
+      );
+
+    // 初期化
+    async function initialize() {
+      try {
+        adjustments = loadAdjustments();
+
+        await Promise.all([
+          GameStarCatalog.load(),
+          GameConstellationBar.load()
+        ]);
+
+        if (!GameStarCatalog.isLoaded()) {
+          throw new Error(
+            "恒星カタログを読み込めませんでした。"
+          );
+        }
+
+        if (!GameConstellationBar.isLoaded()) {
+          throw new Error(
+            "星座データを読み込めませんでした。"
+          );
+        }
+
+        const constellations =
+          GameConstellationBar.getAll();
+
+        if (constellations.length !== 48) {
+          throw new Error(
+            `星座数が不正です: ${constellations.length}星座`
+          );
+        }
+
+        let successCount = 0;
+
+        for (const constellation of constellations) {
+          if (
+            ANGULAR_DISTANCES[constellation.id] ===
+            undefined
+          ) {
+            continue;
+          }
+
+          const card =
+            createCard(constellation);
+
+          listElement.appendChild(card);
+
+          successCount++;
+        }
+
+        drawAllConstellations();
+
+        statusElement.textContent =
+          `表示完了：${successCount} / 48 星座　オリオン座＝100%`;
+
+      } catch (error) {
+        console.error(error);
+
+        statusElement.textContent =
+          `読み込みエラー：${error.message}`;
+      }
+    }
+
+    initialize();
+  </script>
+
+</body>
+</html>
