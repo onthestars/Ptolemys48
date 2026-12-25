@@ -13,12 +13,11 @@
   // ============================
 
   const LEVEL_MULTIPLIERS = {
-    1: 2.0,
-    2: 1.5,
-    3: 1.2,
-    4: 1.0,
-    5: 0.8,
-    6: 0.5
+    1: 3.00,
+    2: 2.00,
+    3: 1.00,
+    4: 0.50,
+    5: 0.25
   };
 
 
@@ -49,7 +48,6 @@
     Aur: 2,
 
     // LV3
-    UMi: 3,
     Lib: 3,
     CMa: 3,
     Cnc: 3,
@@ -69,6 +67,7 @@
     Cyg: 4,
 
     // LV5
+    UMi: 5,
     Cen: 5,
     Her: 5,
     Tau: 5,
@@ -91,31 +90,65 @@
 
 
   // ============================
-  // バーサイズの自動計算設定
+  // バーサイズ設定
   // ============================
 
-  const MIN_BAR_SIZE = 1.0;
-  const MAX_BAR_SIZE = 7.0;
+  const BAR_SIZE_DATA_URL =
+    "data/constellation-bar-sizes.json";
 
-  // angularSize の基準値
-  const MIN_ANGULAR_SIZE = 4.2998;
-  const MAX_ANGULAR_SIZE = 95.4524;
+  // 最大サイズの星座が収まる幅
+  const MAX_BAR_WIDTH_PX = 520;
+
+  let barSizeData = null;
 
 
   // ============================
-  // 星座ごとの個別バーサイズ設定
+  // JSON読み込み
   // ============================
 
-  // null の星座は自動計算を使用する。
-  // 数値を設定すると、そのサイズを優先する。
+  const ready = fetch(BAR_SIZE_DATA_URL)
+    .then(response => {
 
-  const BAR_SIZE_OVERRIDES = {
+      if (!response.ok) {
+        throw new Error(
+          `星座バーサイズJSONの読み込みに失敗: ${response.status}`
+        );
+      }
 
-    // 設定例：
-    // CMi: 2.0,
-    // Hya: 6.5,
+      return response.json();
+    })
+    .then(data => {
 
-  };
+      if (
+        !data ||
+        !data.sizes ||
+        !Number.isFinite(data.referenceSizePercent) ||
+        !Number.isFinite(data.sizes[data.referenceConstellation])
+      ) {
+        throw new Error("星座バーサイズJSONの設定が不正です。");
+      }
+
+      const values = Object.values(data.sizes);
+
+      if (
+        values.length !== 48 ||
+        !values.every(value =>
+          Number.isFinite(value) && value > 0
+        )
+      ) {
+        throw new Error("星座バーサイズは48星座分の正しい数値が必要です。");
+      }
+
+      barSizeData = data;
+
+      console.log("星座バーサイズ設定の読み込み完了");
+    })
+    .catch(error => {
+
+      console.error("星座バーサイズ設定エラー:", error);
+
+      throw error;
+    });
 
 
   // ============================
@@ -150,47 +183,38 @@
 
   function getBarSize(constellation) {
 
-    if (!constellation || !constellation.id) {
+    if (
+      !barSizeData ||
+      !constellation ||
+      !constellation.id
+    ) {
       return null;
     }
 
-    const override =
-      BAR_SIZE_OVERRIDES[constellation.id];
+    const percent =
+      barSizeData.sizes[constellation.id];
 
-    // 個別設定がある場合はそちらを優先
-    if (Number.isFinite(override)) {
-      return Math.max(
-        MIN_BAR_SIZE,
-        Math.min(MAX_BAR_SIZE, override)
-      );
-    }
-
-    // angularSize が取得できない場合
-    if (!Number.isFinite(constellation.angularSize)) {
+    if (!Number.isFinite(percent)) {
       return null;
     }
 
-    // 自動計算
-    const ratio = Math.max(
-      0,
-      Math.min(
-        1,
-        (
-          constellation.angularSize -
-          MIN_ANGULAR_SIZE
-        ) /
-        (
-          MAX_ANGULAR_SIZE -
-          MIN_ANGULAR_SIZE
-        )
-      )
+    const maxPercent = Math.max(
+      ...Object.values(barSizeData.sizes)
     );
 
-    const size =
-      MIN_BAR_SIZE +
-      (MAX_BAR_SIZE - MIN_BAR_SIZE) * ratio;
+    const cellWidth = GameMap.CELL_WIDTH;
 
-    return Math.round(size * 10000) / 10000;
+    if (!Number.isFinite(cellWidth) || cellWidth <= 0) {
+      return null;
+    }
+
+    // JSONの最大サイズを520pxに換算
+    const widthPx =
+      percent / maxPercent * MAX_BAR_WIDTH_PX;
+
+    // game-main.js がマス単位で扱うため、
+    // ピクセル幅をマス単位に変換して返す
+    return widthPx / cellWidth;
   }
 
 
@@ -200,6 +224,7 @@
 
   window.GameBalance = {
 
+    ready,
     getLevel,
     getScoreMultiplier,
     getBarSize

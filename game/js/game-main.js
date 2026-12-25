@@ -171,12 +171,15 @@
   // 最初の起動音を再生したか
   let startTonePlayed = false;
 
-  // 48星座の読み込み
-  GameConstellationBar.load().then(data => {
+  // 48星座データと星座バーサイズ設定の読み込み
+Promise.all([
+  GameConstellationBar.load(),
+  GameBalance.ready
+])
+  .then(([data]) => {
 
     if (!data || data.length !== 48) {
-      console.error("48星座の読み込みに失敗しました。");
-      return;
+      throw new Error("48星座の読み込みに失敗しました。");
     }
 
     // 星座名の五十音順に並べ替え
@@ -190,11 +193,26 @@
     );
 
     // リールの初期位置をランダムに設定
-    rouletteIndex = Math.floor(Math.random() * CONSTELLATIONS.length);
+    rouletteIndex = Math.floor(
+      Math.random() * CONSTELLATIONS.length
+    );
 
     constellationDataReady = true;
 
-    console.log("抽選用48星座データの準備が完了しました。");
+    console.log(
+      "48星座データと星座バーサイズ設定の準備が完了しました。"
+    );
+
+  })
+  .catch(error => {
+
+    constellationDataReady = false;
+
+    console.error(
+      "ゲームデータの読み込みに失敗しました。",
+      error
+    );
+
   });
 
   // リールの現在の選択位置
