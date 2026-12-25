@@ -14,8 +14,8 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 5.0, //最高速度(基本速度の何倍か)
-    MIN_SPEED_RATE: 0.9, //最低速度(基本速度の何倍か)
+    MAX_SPEED_RATE: 4.5, //最高速度(基本速度の何倍か)
+    MIN_SPEED_RATE: 0.7, //最低速度(基本速度の何倍か)
 
     // 通常の加速・減速
     SPEED_UP_RATE: 1.05,
