@@ -315,6 +315,25 @@
   // 前回の描画時刻
   let lastFrameTime = 0;
 
+  // ブロック破壊時の獲得ポイント表示
+  const BLOCK_SCORE_DISPLAY_TIME = 1.0;
+
+  // 獲得ポイント表示の管理
+  let blockScorePopups = [];
+
+  // 獲得ポイント表示を更新
+  function updateBlockScorePopups(deltaTime) {
+
+    for (const popup of blockScorePopups) {
+      popup.elapsed += deltaTime;
+    }
+
+    // 表示時間が終了したものを削除
+    blockScorePopups = blockScorePopups.filter(
+      popup => popup.elapsed < BLOCK_SCORE_DISPLAY_TIME
+    );
+  }
+
   gameState.running = true;
 
   // プレーヤー得点・ハイスコアの表示を更新
@@ -1141,6 +1160,14 @@
 
         gameState.score += awardedScore;
         updateScoreDisplay();
+
+        // 破壊されたブロックの位置に獲得ポイントを記録
+        blockScorePopups.push({
+          x: block.x + block.width / 2,
+          y: block.y + block.height / 2,
+          score: awardedScore,
+          elapsed: 0
+        });
       }
 
       // 破壊可能なブロックがすべてなくなったか確認
@@ -1549,6 +1576,38 @@
     ctx.restore();
   }
 
+  // ブロック破壊時の獲得ポイントを描画
+  function drawBlockScorePopups() {
+
+    if (blockScorePopups.length === 0) return;
+
+    ctx.save();
+
+    // 小さな白い通常文字
+    ctx.font = '16px "Meiryo", sans-serif';
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const popup of blockScorePopups) {
+
+      const progress =
+        popup.elapsed / BLOCK_SCORE_DISPLAY_TIME;
+
+      // 徐々に透明にする
+      ctx.globalAlpha = 1 - progress;
+
+      // 獲得ポイントを表示
+      ctx.fillText(
+        `+${popup.score}`,
+        popup.x,
+        popup.y
+      );
+    }
+
+    ctx.restore();
+  }
+
   // ゲームの描画処理
   function renderGame() {
 
@@ -1681,10 +1740,13 @@
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
 
+    // ブロック破壊時の獲得ポイントを描画
+    drawBlockScorePopups();
+
     // 残機アイコンを描画
     drawLives();
 
-        // 選択中の星座名と得点倍率を右下に表示
+    // 選択中の星座名と得点倍率を右下に表示
     if (selectedConstellation) {
 
       const scoreMultiplier =
@@ -1716,12 +1778,12 @@
           bottomY - 28
         );
 
-        // 得点倍率
+        // 得点補正率
         ctx.font = '16px "PressStart2P"';
         ctx.fillStyle = "#F5D98B";
 
         ctx.fillText(
-          `SCORE × ${scoreMultiplier.toFixed(1)}`,
+          `PTS ${Math.round(scoreMultiplier * 100)}%`,
           rightX,
           bottomY
         );
@@ -1970,7 +2032,7 @@
         ctx.fillStyle = "#FFFFFF";
 
         ctx.fillText(
-          "BONUS POINT 5000",
+          "BONUS POINTS 5000",
           centerX,
           centerY + 32
         );
@@ -2025,6 +2087,9 @@
 
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
+
+    // 獲得ポイント表示の時間を更新
+    updateBlockScorePopups(deltaTime);
 
     // リール回転中の自動停止タイマーを進める
     if (
@@ -2501,6 +2566,9 @@
 
     // ブロックを初期配置に戻す
     GameBlock.initializeBlocks();
+
+    // 獲得ポイント表示を初期化
+    blockScorePopups = [];
 
     // スコアと残機を初期化
     gameState.score = 0;
