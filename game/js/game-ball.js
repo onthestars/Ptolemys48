@@ -14,8 +14,8 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 4.5, //最高速度(基本速度の何倍か)
-    MIN_SPEED_RATE: 0.7, //最低速度(基本速度の何倍か)
+    MAX_SPEED_RATE: 4.5, // 初期最高速度(基本速度の何倍か)
+    MIN_SPEED_RATE: 0.7, // 最低速度(基本速度の何倍か)
 
     // 通常の加速・減速
     SPEED_UP_RATE: 1.05,
@@ -28,6 +28,11 @@
     // 反射時のランダム角度（度）
     REFLECTION_RANDOM_ANGLE: 1
   };
+
+  // 現在の最高速度上限
+  let currentMaxSpeed =
+    BALL_CONFIG.INITIAL_SPEED *
+    BALL_CONFIG.MAX_SPEED_RATE;
 
   // ボールを生成する
   function createBall(x, y, angle = -Math.PI / 2) {
@@ -51,18 +56,28 @@
     };
   }
 
+  // 最高速度上限を引き上げる
+  function increaseMaxSpeedLimit(rate = 1.05) {
+
+    if (!Number.isFinite(rate) || rate <= 1) return;
+
+    currentMaxSpeed *= rate;
+
+    console.log(
+      "最高速度上限上昇:",
+      "倍率", rate,
+      "現在の上限", currentMaxSpeed.toFixed(2)
+    );
+  }
+
   // ボールを加速する
   function increaseSpeed(ball) {
 
     if (!ball || !ball.active) return;
 
-    const maxSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MAX_SPEED_RATE;
-
     ball.speed = Math.min(
       ball.speed * BALL_CONFIG.SPEED_UP_RATE,
-      maxSpeed
+      currentMaxSpeed
     );
 
     updateVelocity(ball);
@@ -81,13 +96,9 @@
     const accelerationRate =
       1 + baseRate * roundRate;
 
-    const maxSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MAX_SPEED_RATE;
-
     ball.speed = Math.min(
       ball.speed * accelerationRate,
-      maxSpeed
+      currentMaxSpeed
     );
 
     updateVelocity(ball);
@@ -100,11 +111,17 @@
     );
   }
 
-  // ボールの速度を基本速度に戻す
+  // ボールの速度と最高速度上限を初期状態に戻す
   function resetSpeed(ball) {
+
+    // 最高速度上限を初期値に戻す
+    currentMaxSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MAX_SPEED_RATE;
 
     if (!ball) return;
 
+    // ボールの速度を基本速度に戻す
     ball.speed = BALL_CONFIG.INITIAL_SPEED;
 
     updateVelocity(ball);
@@ -119,13 +136,9 @@
       BALL_CONFIG.INITIAL_SPEED *
       BALL_CONFIG.MIN_SPEED_RATE;
 
-    const maxSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MAX_SPEED_RATE;
-
     ball.speed = Math.max(
       minSpeed,
-      Math.min(ball.speed, maxSpeed)
+      Math.min(ball.speed, currentMaxSpeed)
     );
 
     updateVelocity(ball);
@@ -148,24 +161,20 @@
     updateVelocity(ball);
   }
 
-  // 順スピンによる15%加速
+  // 順スピンによる加速
   function increaseSpinSpeed(ball) {
 
     if (!ball || !ball.active) return;
 
-    const maxSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MAX_SPEED_RATE;
-
     ball.speed = Math.min(
       ball.speed * BALL_CONFIG.SPIN_SPEED_UP_RATE,
-      maxSpeed
+      currentMaxSpeed
     );
 
     updateVelocity(ball);
   }
 
-  // 逆スピンによる15%減速
+  // 逆スピンによる減速
   function decreaseSpinSpeed(ball) {
 
     if (!ball || !ball.active) return;
@@ -300,7 +309,6 @@
       GameSound.playWallHit();
     }
 
-
     // 左壁：ROUND 1基準で%加速
     if (ball.x < leftLimit) {
 
@@ -332,7 +340,6 @@
       // 壁の衝突音
       GameSound.playWallHit();
     }
-
   }
 
   // ボールの影を描画する
@@ -415,6 +422,7 @@
     drawBallShadow,
     increaseSpeed,
     increaseCollisionSpeed,
+    increaseMaxSpeedLimit,
     reflectBall,
     decreaseSpeed,
     increaseSpinSpeed,

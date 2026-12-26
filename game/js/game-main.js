@@ -1725,21 +1725,17 @@
       return;
     }
 
-    // 時間加速用タイマー
+    // 最高速度上限上昇用タイマー
     gameState.roundAccelerationTime += deltaTime;
 
-    // 30秒経過するごとにボールを加速
+    // 30秒経過するごとに最高速度上限を5%上げる
     while (gameState.roundAccelerationTime >= 30) {
 
       // 30秒分の時間を差し引く
       gameState.roundAccelerationTime -= 30;
 
-      // ROUNDに応じた加速率で速度を上げる
-      GameBall.increaseCollisionSpeed(
-        ball,
-        0.02,
-        gameState.round
-      );
+      // 最高速度上限を5%引き上げる
+      GameBall.increaseMaxSpeedLimit(1.05);
     }
 
     // 1ステップあたりの最大移動距離
@@ -2002,8 +1998,8 @@
 
     ctx.save();
 
-    // 小さな白い通常文字
-    ctx.font = '16px "Meiryo", sans-serif';
+    // 大きく見やすい白文字
+    ctx.font = '28px "Meiryo", sans-serif';
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -2016,9 +2012,9 @@
       // 徐々に透明にする
       ctx.globalAlpha = 1 - progress;
 
-      // 獲得ポイントを表示
+      // 獲得ポイントを表示（数字のみ）
       ctx.fillText(
-        `+${popup.score}`,
+        `${popup.score}`,
         popup.x,
         popup.y
       );
@@ -2071,7 +2067,7 @@
     if (!isNormalBar) {
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = '18px "Meiryo", sans-serif';
+      ctx.font = '27px "Meiryo", sans-serif';
 
       ctx.fillText(
         selectedConstellation.name,
@@ -2080,14 +2076,14 @@
       );
     }
 
-    // 得点補正率：金色16px
+    // 得点補正率：金色24px
     ctx.fillStyle = "#F5D98B";
-    ctx.font = '16px "Meiryo", sans-serif';
+    ctx.font = '24px "Meiryo", sans-serif';
 
     ctx.fillText(
       `PTS補正 ×${multiplier.toFixed(2)}`,
       x,
-      isNormalBar ? y + 11 : y + 22
+      isNormalBar ? y + 17 : y + 33
     );
 
     ctx.restore();
@@ -3200,6 +3196,7 @@
 
     // ボールを初期位置に戻す
     ball = createLaunchBall();
+    GameBall.resetSpeed(ball);
 
     // スコア表示を更新（ハイスコアは保持）
     updateScoreDisplay();
