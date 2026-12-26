@@ -113,7 +113,7 @@
       BLOCK_AREA.bottom
     );
 
-    ctx.fillStyle = "rgba(35, 65, 100, 0.13)";
+    ctx.fillStyle = "#050914";
     ctx.fillRect(
       blockTop.x,
       blockTop.y,
@@ -132,7 +132,7 @@
       PADDLE_AREA.row
     );
 
-    ctx.fillStyle = "rgba(212, 175, 55, 0.12)";
+    ctx.fillStyle = "#050914";
     ctx.fillRect(
       paddleLeft.x,
       paddleLeft.y,
