@@ -2021,6 +2021,72 @@
     ctx.restore();
   }
 
+  // ============================
+  // 星座名・得点補正率を描画
+  // ============================
+  function drawConstellationInfo() {
+
+    // ノーマルバーの得点補正率は固定で1.0
+    const isNormalBar =
+      selectedBarType === "normal";
+
+    // 星座バーの場合は星座情報を確認
+    if (!isNormalBar && !selectedConstellation) {
+      return;
+    }
+
+    // 得点補正率を取得
+    const multiplier = isNormalBar
+      ? 1.0
+      : GameBalance.getScoreMultiplier(
+        selectedConstellation.id
+      );
+
+    if (multiplier == null) {
+      return;
+    }
+
+    // 画面右下の表示位置
+    const x =
+      GameMap.MAP_WIDTH -
+      GameMap.SIDE_WALL_WIDTH -
+      12;
+
+    const y =
+      GameMap.MAP_HEIGHT - 58;
+
+    ctx.save();
+
+    // 右揃え
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    // 星座バーの場合のみ星座名を表示
+    if (!isNormalBar) {
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = '18px "Meiryo", sans-serif';
+
+      ctx.fillText(
+        selectedConstellation.name,
+        x,
+        y
+      );
+    }
+
+    // 得点補正率：金色16px
+    ctx.fillStyle = "#F5D98B";
+    ctx.font = '16px "Meiryo", sans-serif';
+
+    ctx.fillText(
+      `PTS補正 ×${multiplier.toFixed(2)}`,
+      x,
+      isNormalBar ? y + 11 : y + 22
+    );
+
+    ctx.restore();
+  }
+
   // ゲームの描画処理
   function renderGame() {
 
@@ -2521,6 +2587,15 @@
 
       ctx.restore();
     }
+
+    // 残機アイコンを描画
+    drawLives();
+
+    // 星座名・得点補正率を描画
+    drawConstellationInfo();
+
+    // ブロック破壊時の獲得ポイントを描画
+    drawBlockScorePopups();
   }
 
   // ゲームループ
