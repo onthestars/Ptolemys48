@@ -110,6 +110,27 @@
     updateVelocity(ball);
   }
 
+  // ボールの最低速度・最高速度を保証する
+  function enforceSpeedLimits(ball) {
+
+    if (!ball || !ball.active) return;
+
+    const minSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MIN_SPEED_RATE;
+
+    const maxSpeed =
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MAX_SPEED_RATE;
+
+    ball.speed = Math.max(
+      minSpeed,
+      Math.min(ball.speed, maxSpeed)
+    );
+
+    updateVelocity(ball);
+  }
+
   // ボールの速度を減速する
   function decreaseSpeed(ball) {
 
@@ -314,91 +335,92 @@
 
   }
 
-    // ボールの影を描画する
-    function drawBallShadow(ctx, ball, paddle) {
+  // ボールの影を描画する
+  function drawBallShadow(ctx, ball, paddle) {
 
-      if (!ball || !ball.active) return;
+    if (!ball || !ball.active) return;
 
-      ctx.save();
+    ctx.save();
 
-      // 外壁の内側だけを描画範囲にする
-      ctx.beginPath();
-      ctx.rect(
-        GameMap.SIDE_WALL_WIDTH,
-        GameMap.TOP_WALL_HEIGHT,
-        GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH * 2,
-        GameMap.MAP_HEIGHT - GameMap.TOP_WALL_HEIGHT
-      );
-      ctx.clip();
+    // 外壁の内側だけを描画範囲にする
+    ctx.beginPath();
+    ctx.rect(
+      GameMap.SIDE_WALL_WIDTH,
+      GameMap.TOP_WALL_HEIGHT,
+      GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH * 2,
+      GameMap.MAP_HEIGHT - GameMap.TOP_WALL_HEIGHT
+    );
+    ctx.clip();
 
-      // ボールの影
-      ctx.beginPath();
-      ctx.arc(
-        ball.x + 15,
-        ball.y + 20,
-        ball.radius,
-        0,
-        Math.PI * 2
-      );
+    // ボールの影
+    ctx.beginPath();
+    ctx.arc(
+      ball.x + 15,
+      ball.y + 20,
+      ball.radius,
+      0,
+      Math.PI * 2
+    );
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-      ctx.fill();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+    ctx.fill();
 
-      ctx.restore();
-    }
+    ctx.restore();
+  }
 
-    // ボール本体を描画する
-    function drawBall(ctx, ball) {
+  // ボール本体を描画する
+  function drawBall(ctx, ball) {
 
-      if (!ball || !ball.active) return;
+    if (!ball || !ball.active) return;
 
-      // ボール本体
-      ctx.beginPath();
-      ctx.arc(
-        ball.x,
-        ball.y,
-        ball.radius,
-        0,
-        Math.PI * 2
-      );
+    // ボール本体
+    ctx.beginPath();
+    ctx.arc(
+      ball.x,
+      ball.y,
+      ball.radius,
+      0,
+      Math.PI * 2
+    );
 
-      ctx.fillStyle = "#F5E6B8";
-      ctx.fill();
+    ctx.fillStyle = "#F5E6B8";
+    ctx.fill();
 
-      // 外側の白い縁取り
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+    // 外側の白い縁取り
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
-      // 中央の色付き円
-      ctx.beginPath();
-      ctx.arc(
-        ball.x,
-        ball.y,
-        ball.radius * 0.675,
-        0,
-        Math.PI * 2
-      );
+    // 中央の色付き円
+    ctx.beginPath();
+    ctx.arc(
+      ball.x,
+      ball.y,
+      ball.radius * 0.675,
+      0,
+      Math.PI * 2
+    );
 
-      ctx.fillStyle = "rgb(67, 159, 133)";
-      ctx.fill();
-    }
+    ctx.fillStyle = "rgb(67, 159, 133)";
+    ctx.fill();
+  }
 
-    // 他のゲーム処理から参照できるように公開
-    window.GameBall = {
-      BALL_CONFIG,
-      createBall,
-      moveBall,
-      checkWallCollision,
-      drawBall,
-      drawBallShadow,
-      increaseSpeed,
-      increaseCollisionSpeed,
-      reflectBall,
-      decreaseSpeed,
-      increaseSpinSpeed,
-      decreaseSpinSpeed,
-      resetSpeed
-    };
+  // 他のゲーム処理から参照できるように公開
+  window.GameBall = {
+    BALL_CONFIG,
+    createBall,
+    moveBall,
+    checkWallCollision,
+    drawBall,
+    drawBallShadow,
+    increaseSpeed,
+    increaseCollisionSpeed,
+    reflectBall,
+    decreaseSpeed,
+    increaseSpinSpeed,
+    decreaseSpinSpeed,
+    resetSpeed,
+    enforceSpeedLimits
+  };
 
-  }) ();
+})();

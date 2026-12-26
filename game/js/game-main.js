@@ -1391,6 +1391,9 @@
         GameBall.decreaseSpinSpeed(ball);
       }
     }
+
+    // 最低速度・最高速度を保証
+    GameBall.enforceSpeedLimits(ball);
   }
 
   // ============================
@@ -1493,6 +1496,9 @@
         GameBall.decreaseSpinSpeed(ball);
       }
     }
+
+    // 最低速度・最高速度を保証
+    GameBall.enforceSpeedLimits(ball);
   }
 
   // ブロックとの衝突判定
