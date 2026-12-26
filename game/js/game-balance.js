@@ -1,234 +1,279 @@
 
 /* ============================
    game/js/game-balance.js
-   星座レベル・得点倍率・バーサイズ管理
+   星座バーサイズ・得点レベル・倍率の管理
+   constellation-bar-settings.json を共通設定として使用
 ============================ */
 
 (() => {
-
   "use strict";
 
   // ============================
-  // 星座レベル別の得点倍率
+  // 設定JSON
   // ============================
 
-  const LEVEL_MULTIPLIERS = {
-    1: 3.00,
-    2: 2.00,
-    3: 1.00,
-    4: 0.50,
-    5: 0.25
-  };
+  const SETTINGS_DATA_URL =
+    "data/constellation-bar-settings.json";
 
-
-  // ============================
-  // 星座ごとのレベル設定
-  // ============================
-
-  const CONSTELLATION_LEVELS = {
-
-    // LV1
-    CMi: 1,
-    Equ: 1,
-    Del: 1,
-    Sge: 1,
-    Tri: 1,
-    CrB: 1,
-    CrA: 1,
-    Lyr: 1,
-
-    // LV2
-    Crv: 2,
-    Cas: 2,
-    Ara: 2,
-    Crt: 2,
-    Lep: 2,
-    Ari: 2,
-    PsA: 2,
-    Aur: 2,
-
-    // LV3
-    Lib: 3,
-    CMa: 3,
-    Cnc: 3,
-    Cep: 3,
-    Cap: 3,
-    Lup: 3,
-    Gem: 3,
-
-    // LV4
-    Aql: 4,
-    Per: 4,
-    Sgr: 4,
-    Sco: 4,
-    Ori: 4,
-    And: 4,
-    Leo: 4,
-    Cyg: 4,
-
-    // LV5
-    UMi: 5,
-    Cen: 5,
-    Her: 5,
-    Tau: 5,
-    Boo: 5,
-    Peg: 5,
-    Aqr: 5,
-    Psc: 5,
-    Oph: 5,
-
-    // LV6
-    Cet: 6,
-    Dra: 6,
-    UMa: 6,
-    Vir: 6,
-    Arg: 6,
-    Ser: 6,
-    Eri: 6,
-    Hya: 6
-  };
-
-
-  // ============================
-  // バーサイズ設定
-  // ============================
-
-  const BAR_SIZE_DATA_URL =
-    "data/constellation-bar-sizes.json";
-
-  // 最大サイズの星座が収まる幅
+  // ゲーム内での最大バー幅
   const MAX_BAR_WIDTH_PX = 520;
 
-  let barSizeData = null;
-
+  // 読み込んだ設定データ
+  let settingsData = null;
 
   // ============================
-  // JSON読み込み
+  // JSON読み込み・検証
   // ============================
 
-  const ready = fetch(BAR_SIZE_DATA_URL)
-    .then(response => {
+  async function loadSettings() {
+    const response = await fetch(SETTINGS_DATA_URL);
 
-      if (!response.ok) {
+    if (!response.ok) {
+      throw new Error(
+        `星座バー設定JSONを読み込めませんでした: ${response.status}`
+      );
+    }
+
+    const data = await response.json();
+
+    if (
+      !data ||
+      typeof data !== "object" ||
+      Array.isArray(data)
+    ) {
+      throw new Error("星座バー設定JSONの形式が不正です。");
+    }
+
+    // 基本項目
+    if (
+      data.version !== 1 ||
+      data.referenceConstellation !== "Ori" ||
+      data.referenceSizePercent !== 100
+    ) {
+      throw new Error("星座バー設定JSONの基本設定が不正です。");
+    }
+
+    // サイズ範囲
+    if (
+      !data.sizeRange ||
+      data.sizeRange.min !== 5 ||
+      data.sizeRange.max !== 320
+    ) {
+      throw new Error("星座バーのサイズ範囲が不正です。");
+    }
+
+    // サイズデータ
+    if (
+      !data.sizes ||
+      typeof data.sizes !== "object" ||
+      Array.isArray(data.sizes)
+    ) {
+      throw new Error("星座バーのサイズデータがありません。");
+    }
+
+    const sizeIds = Object.keys(data.sizes);
+
+    if (sizeIds.length !== 48) {
+      throw new Error(
+        `サイズ設定の星座数が不正です: ${sizeIds.length}星座`
+      );
+    }
+
+    for (const id of sizeIds) {
+      const size = data.sizes[id];
+
+      if (
+        !Number.isFinite(size) ||
+        size < data.sizeRange.min ||
+        size > data.sizeRange.max
+      ) {
         throw new Error(
-          `星座バーサイズJSONの読み込みに失敗: ${response.status}`
+          `${id} のバーサイズ設定が不正です。`
+        );
+      }
+    }
+
+    // 基準となるオリオン座
+    if (data.sizes.Ori !== data.referenceSizePercent) {
+      throw new Error(
+        "オリオン座の基準サイズが100%ではありません。"
+      );
+    }
+
+    // 得点レベルデータ
+    if (
+      !data.levels ||
+      typeof data.levels !== "object" ||
+      Array.isArray(data.levels)
+    ) {
+      throw new Error("得点レベルデータがありません。");
+    }
+
+    const levelIds = Object.keys(data.levels);
+
+    if (levelIds.length !== 48) {
+      throw new Error(
+        `得点レベル設定の星座数が不正です: ${levelIds.length}星座`
+      );
+    }
+
+    for (const id of sizeIds) {
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          data.levels,
+          id
+        )
+      ) {
+        throw new Error(
+          `${id} の得点レベル設定がありません。`
         );
       }
 
-      return response.json();
-    })
-    .then(data => {
+      const level = data.levels[id];
 
       if (
-        !data ||
-        !data.sizes ||
-        !Number.isFinite(data.referenceSizePercent) ||
-        !Number.isFinite(data.sizes[data.referenceConstellation])
+        level !== null &&
+        level !== 1 &&
+        level !== 2 &&
+        level !== 3 &&
+        level !== 4 &&
+        level !== 5
       ) {
-        throw new Error("星座バーサイズJSONの設定が不正です。");
+        throw new Error(
+          `${id} の得点レベルが不正です。`
+        );
       }
+    }
 
-      const values = Object.values(data.sizes);
+    // 得点倍率データ
+    const expectedMultipliers = {
+      1: 4.0,
+      2: 2.0,
+      3: 1.0,
+      4: 0.75,
+      5: 0.5
+    };
 
+    if (
+      !data.levelMultipliers ||
+      typeof data.levelMultipliers !== "object" ||
+      Array.isArray(data.levelMultipliers)
+    ) {
+      throw new Error("得点倍率データがありません。");
+    }
+
+    for (let level = 1; level <= 5; level++) {
       if (
-        values.length !== 48 ||
-        !values.every(value =>
-          Number.isFinite(value) && value > 0
-        )
+        data.levelMultipliers[level] !==
+        expectedMultipliers[level]
       ) {
-        throw new Error("星座バーサイズは48星座分の正しい数値が必要です。");
+        throw new Error(
+          `LV${level} の得点倍率が不正です。`
+        );
       }
+    }
 
-      barSizeData = data;
+    // 全項目の検証が終わったら採用
+    settingsData = data;
 
-      console.log("星座バーサイズ設定の読み込み完了");
-    })
-    .catch(error => {
-
-      console.error("星座バーサイズ設定エラー:", error);
-
-      throw error;
-    });
-
-
-  // ============================
-  // 星座レベルを取得
-  // ============================
-
-  function getLevel(constellationId) {
-
-    return CONSTELLATION_LEVELS[constellationId] ?? null;
+    console.log(
+      "星座バー設定JSON読み込み完了:",
+      sizeIds.length,
+      "星座"
+    );
   }
 
+  // ============================
+  // 初期化完了待ち
+  // ============================
+
+  const ready = loadSettings();
 
   // ============================
-  // 得点倍率を取得
+  // 得点レベル取得
   // ============================
 
-  function getScoreMultiplier(constellationId) {
+  function getLevel(id) {
+    if (!settingsData || !id) {
+      return null;
+    }
 
-    const level = getLevel(constellationId);
+    const level = settingsData.levels[id];
+
+    if (
+      level === 1 ||
+      level === 2 ||
+      level === 3 ||
+      level === 4 ||
+      level === 5
+    ) {
+      return level;
+    }
+
+    return null;
+  }
+
+  // ============================
+  // 得点倍率取得
+  // ============================
+
+  function getScoreMultiplier(id) {
+    if (!settingsData) {
+      return null;
+    }
+
+    const level = getLevel(id);
 
     if (level === null) {
       return null;
     }
 
-    return LEVEL_MULTIPLIERS[level] ?? null;
+    return settingsData.levelMultipliers[level];
   }
 
-
   // ============================
-  // 星座バーサイズを取得
+  // 星座バーサイズ取得
   // ============================
 
   function getBarSize(constellation) {
-
-    if (
-      !barSizeData ||
-      !constellation ||
-      !constellation.id
-    ) {
+    if (!settingsData || !constellation) {
       return null;
     }
 
-    const percent =
-      barSizeData.sizes[constellation.id];
+    const id = constellation.id;
 
-    if (!Number.isFinite(percent)) {
+    const size = settingsData.sizes[id];
+
+    if (!Number.isFinite(size)) {
+      console.error(
+        `星座バーサイズが見つかりません: ${id}`
+      );
+
       return null;
     }
 
-    const maxPercent = Math.max(
-      ...Object.values(barSizeData.sizes)
+    // 48星座の中で最大のサイズを取得
+    const maxSize = Math.max(
+      ...Object.values(settingsData.sizes)
     );
 
-    const cellWidth = GameMap.CELL_WIDTH;
+    // 最大サイズを520pxとして換算
+    const gameWidth =
+      size / maxSize * MAX_BAR_WIDTH_PX;
 
-    if (!Number.isFinite(cellWidth) || cellWidth <= 0) {
-      return null;
-    }
-
-    // JSONの最大サイズを520pxに換算
-    const widthPx =
-      percent / maxPercent * MAX_BAR_WIDTH_PX;
-
-    // game-main.js がマス単位で扱うため、
-    // ピクセル幅をマス単位に変換して返す
-    return widthPx / cellWidth;
+    // ゲームのマス数に変換
+    return gameWidth / GameMap.CELL_WIDTH;
   }
 
-
   // ============================
-  // 外部公開
+  // 公開
   // ============================
 
   window.GameBalance = {
-
     ready,
     getLevel,
     getScoreMultiplier,
     getBarSize
-
   };
 
 })();
