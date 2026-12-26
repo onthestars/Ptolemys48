@@ -171,49 +171,60 @@
   // 最初の起動音を再生したか
   let startTonePlayed = false;
 
-  // 48星座データと星座バーサイズ設定の読み込み
-Promise.all([
-  GameConstellationBar.load(),
-  GameBalance.ready
-])
-  .then(([data]) => {
 
-    if (!data || data.length !== 48) {
-      throw new Error("48星座の読み込みに失敗しました。");
-    }
+  // 48星座データ・星座バーサイズ設定・フォントの読み込み
+  Promise.all([
+    GameConstellationBar.load(),
+    GameBalance.ready,
 
-    // 星座名の五十音順に並べ替え
-    const collator = new Intl.Collator("ja", {
-      usage: "sort",
-      sensitivity: "base"
+    // 星座リールで使用するDotGothic16を先に読み込む
+    document.fonts.load(
+      '36px "DotGothic16"',
+      "あいうえお"
+    )
+  ])
+    .then(([data]) => {
+
+      if (!data || data.length !== 48) {
+        throw new Error("48星座の読み込みに失敗しました。");
+      }
+
+      // 星座名の五十音順に並べ替え
+      const collator = new Intl.Collator("ja", {
+        usage: "sort",
+        sensitivity: "base"
+      });
+
+      CONSTELLATIONS = [...data].sort(
+        (a, b) => collator.compare(a.name, b.name)
+      );
+
+      // リールの初期位置をランダムに設定
+      rouletteIndex = Math.floor(
+        Math.random() * CONSTELLATIONS.length
+      );
+
+      constellationDataReady = true;
+
+      console.log(
+        "48星座データ・星座バーサイズ設定・フォントの準備が完了しました。"
+      );
+
+      // すべての読み込みが完了してからゲームを初期化
+      initializeGame();
+
+    })
+    .catch(error => {
+
+      constellationDataReady = false;
+
+      console.error(
+        "ゲームデータまたはフォントの読み込みに失敗しました。",
+        error
+      );
+
     });
 
-    CONSTELLATIONS = [...data].sort(
-      (a, b) => collator.compare(a.name, b.name)
-    );
-
-    // リールの初期位置をランダムに設定
-    rouletteIndex = Math.floor(
-      Math.random() * CONSTELLATIONS.length
-    );
-
-    constellationDataReady = true;
-
-    console.log(
-      "48星座データと星座バーサイズ設定の準備が完了しました。"
-    );
-
-  })
-  .catch(error => {
-
-    constellationDataReady = false;
-
-    console.error(
-      "ゲームデータの読み込みに失敗しました。",
-      error
-    );
-
-  });
 
   // リールの現在の選択位置
   let rouletteIndex = 0;
@@ -2757,8 +2768,5 @@ Promise.all([
       paddleRotationAnimating = true;
     });
   }
-
-  // ゲーム開始
-  initializeGame();
 
 })();
