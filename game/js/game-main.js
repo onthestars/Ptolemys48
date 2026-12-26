@@ -121,7 +121,7 @@
 
   // リールの星座切り替え間隔（秒）
   const ROULETTE_SPIN_INTERVAL = 0.12;
-  const ROULETTE_STOP_INTERVAL_INCREMENT = 0.05;
+  const ROULETTE_STOP_INTERVAL_INCREMENT = 0.10;
   const ROULETTE_MAX_STOP_INTERVAL = 0.60;
 
   // 星座バーがフレームインする時間（秒）
@@ -165,6 +165,9 @@
   // 抽選対象となる48星座データ
   let CONSTELLATIONS = [];
 
+  // ルーレットの抽選対象（48星座＋ノーマルバー3枠）
+  let ROULETTE_ENTRIES = [];
+
   // 星座データの読み込み状態
   let constellationDataReady = false;
 
@@ -176,6 +179,7 @@
   Promise.all([
     GameConstellationBar.load(),
     GameBalance.ready,
+    GameNormalBar.load(),
 
     // 星座リールで使用するDotGothic16を先に読み込む
     document.fonts.load(
@@ -199,9 +203,39 @@
         (a, b) => collator.compare(a.name, b.name)
       );
 
+      // ルーレットの51枠を作成
+      ROULETTE_ENTRIES = [];
+
+      CONSTELLATIONS.forEach((constellation, index) => {
+
+        // 星座を登録
+        ROULETTE_ENTRIES.push({
+          type: "constellation",
+          name: constellation.name,
+          constellation
+        });
+
+        // 16星座ごとにノーマルバーを1枠挿入
+        if (
+          index === 15 ||
+          index === 31 ||
+          index === 47
+        ) {
+          const normalNumber =
+            Math.floor(index / 16) + 1;
+
+          ROULETTE_ENTRIES.push({
+            type: "normal",
+            name: "ノーマルバー",
+            id: `normal-${normalNumber}`
+          });
+        }
+
+      });
+
       // リールの初期位置をランダムに設定
       rouletteIndex = Math.floor(
-        Math.random() * CONSTELLATIONS.length
+        Math.random() * ROULETTE_ENTRIES.length
       );
 
       constellationDataReady = true;
@@ -225,7 +259,6 @@
 
     });
 
-
   // リールの現在の選択位置
   let rouletteIndex = 0;
   // リール回転中の経過時間
@@ -234,6 +267,12 @@
   let rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
   // リールの上下移動量（ピクセル）
   let rouletteOffsetY = 0;
+
+  // 選択中のバーの種類
+  // "constellation"：星座バー
+  // "normal"：ノーマルバー
+  let selectedBarType = null;
+
   // 抽選で選ばれた星座
   let selectedConstellation = null;
 
@@ -525,11 +564,53 @@
     );
   }
 
-  // 回転後の星座線が左右の壁に収まるか確認
+  // 回転後のバーが壁に収まるか確認
   function canRotatePaddle(rotationDegrees) {
 
+    // ============================
+    // ノーマルバーの場合
+    // ============================
+    if (selectedBarType === "normal") {
+
+      const barWidth = GameNormalBar.getWidth();
+      const barHeight = GameNormalBar.getHeight();
+
+      const radians = rotationDegrees * Math.PI / 180;
+
+      // 回転後の外接範囲を計算
+      const rotatedWidth =
+        Math.abs(barWidth * Math.cos(radians)) +
+        Math.abs(barHeight * Math.sin(radians));
+
+      const rotatedHeight =
+        Math.abs(barWidth * Math.sin(radians)) +
+        Math.abs(barHeight * Math.cos(radians));
+
+      const centerX = paddle.x;
+      const centerY = paddle.y + paddle.height / 2;
+
+      const minX = centerX - rotatedWidth / 2;
+      const maxX = centerX + rotatedWidth / 2;
+      const minY = centerY - rotatedHeight / 2;
+
+      const leftLimit = GameMap.SIDE_WALL_WIDTH;
+      const rightLimit =
+        GameMap.MAP_WIDTH - GameMap.SIDE_WALL_WIDTH;
+      const topLimit = GameMap.TOP_WALL_HEIGHT;
+
+      return (
+        minX >= leftLimit &&
+        maxX <= rightLimit &&
+        minY >= topLimit
+      );
+    }
+
+    // 星座バーが選択されていない場合
     if (!selectedConstellation) return true;
 
+    // ============================
+    // 星座バーの場合（従来の判定）
+    // ============================
     const points = selectedConstellation.points;
 
     const xs = points.map(point => point.x);
@@ -1312,6 +1393,108 @@
     }
   }
 
+  // ============================
+  // ノーマルバーとの衝突判定
+  // ============================
+  function checkNormalBarCollision(
+    ball,
+    paddleX0,
+    paddleX1,
+    rotation,
+    stepDeltaTime
+  ) {
+
+    if (
+      !ball ||
+      !ball.active ||
+      !Number.isFinite(stepDeltaTime) ||
+      stepDeltaTime <= 0
+    ) {
+      return;
+    }
+
+    const centerY =
+      paddle.y + paddle.height / 2;
+
+    // ノーマルバーとボールの衝突を判定
+    const collision = GameNormalBar.checkCollision(
+      ball,
+      paddleX1,
+      centerY,
+      rotation
+    );
+
+    if (!collision) return;
+
+    const normalX = collision.normalX;
+    const normalY = collision.normalY;
+
+    // ノーマルバーの左右移動速度
+    const paddleVx =
+      (paddleX1 - paddleX0) / stepDeltaTime;
+
+    // ボールとバーの相対速度
+    const relativeVx = ball.vx - paddleVx;
+    const relativeVy = ball.vy;
+
+    const approachSpeed =
+      relativeVx * normalX +
+      relativeVy * normalY;
+
+    // 相対的に接近していない場合は反射させない
+    if (approachSpeed >= -0.000001) return;
+
+    // バーからボールを押し戻す
+    ball.x += normalX * collision.penetration;
+    ball.y += normalY * collision.penetration;
+
+    const incomingVx = ball.vx;
+
+    // 相対速度を反射させる
+    ball.vx = relativeVx;
+    ball.vy = relativeVy;
+
+    GameBall.reflectBall(
+      ball,
+      normalX,
+      normalY
+    );
+
+    // バーの移動速度を戻す
+    ball.vx += paddleVx;
+
+    // 反射後の速度を更新
+    ball.speed = Math.hypot(
+      ball.vx,
+      ball.vy
+    );
+
+    // 衝突時の点灯
+    GameNormalBar.registerHit();
+
+    // 衝突音
+    GameSound.playPaddleHit();
+
+    // 上面に下から接近した衝突だけスピンを適用
+    if (
+      relativeVy > 0 &&
+      normalY < -Math.abs(normalX)
+    ) {
+
+      const spinDirection = applyPaddleSpin(
+        ball,
+        incomingVx
+      );
+
+      if (spinDirection === 1) {
+        GameBall.increaseSpinSpeed(ball);
+
+      } else if (spinDirection === -1) {
+        GameBall.decreaseSpinSpeed(ball);
+      }
+    }
+  }
+
   // ブロックとの衝突判定
   function checkBlockCollision(ball) {
 
@@ -1677,14 +1860,28 @@
       }
 
       // 自機バーとの衝突判定
-      checkPaddleCollision(
-        ball,
-        previousBallX,
-        previousBallY,
-        paddleSegments0,
-        paddleSegments1,
-        stepDeltaTime
-      );
+      if (selectedBarType === "normal") {
+
+        checkNormalBarCollision(
+          ball,
+          paddleX0,
+          paddleX1,
+          paddleRotation1,
+          stepDeltaTime
+        );
+
+      } else {
+
+        checkPaddleCollision(
+          ball,
+          previousBallX,
+          previousBallY,
+          paddleSegments0,
+          paddleSegments1,
+          stepDeltaTime
+        );
+
+      }
 
       // 外壁との衝突を判定
       GameBall.checkWallCollision(
@@ -1836,6 +2033,9 @@
     // ボールの影を描画（外壁・自機バーを除外）
     GameBall.drawBallShadow(ctx, ball, paddle);
 
+    // ボール本体を描画
+    GameBall.drawBall(ctx, ball);
+
     // 星座線そのものを自機バーとして描画
     if (
       selectedConstellation &&
@@ -1953,55 +2153,92 @@
       }
     }
 
-    // ボール本体を描画
-    GameBall.drawBall(ctx, ball);
+    // ============================
+    // ノーマルバーを描画
+    // ============================
+    if (selectedBarType === "normal") {
 
-    // ブロック破壊時の獲得ポイントを描画
-    drawBlockScorePopups();
+      // ノーマルバーの画像サイズを取得
+      const barHeight = GameNormalBar.getHeight();
 
-    // 残機アイコンを描画
-    drawLives();
+      if (barHeight !== null) {
 
-    // 選択中の星座名と得点倍率を右下に表示
-    if (selectedConstellation) {
+        // バーの描画位置（中央）
+        const targetCenterY =
+          paddle.y + paddle.height / 2;
 
-      const scoreMultiplier =
-        GameBalance.getScoreMultiplier(
-          selectedConstellation.id
-        );
+        let drawCenterY = targetCenterY;
 
-      if (scoreMultiplier !== null) {
+        // ----------------------------
+        // 登場アニメーション
+        // ----------------------------
+        if (gameState.phase === "constellation-bar-entering") {
 
-        const rightX =
-          GameMap.MAP_WIDTH -
-          GameMap.SIDE_WALL_WIDTH - 12;
+          const progress = Math.min(
+            gameState.constellationBarEnterTime /
+            CONSTELLATION_BAR_ENTER_TIME,
+            1
+          );
 
-        const bottomY =
-          GameMap.MAP_HEIGHT - 18;
+          const easedProgress =
+            1 - Math.pow(1 - progress, 3);
 
+          const startCenterY =
+            canvas.height + barHeight / 2;
+
+          drawCenterY =
+            startCenterY +
+            (targetCenterY - startCenterY) * easedProgress;
+        }
+
+        // ----------------------------
+        // ミス時のフェードアウト
+        // ----------------------------
+        let opacity = 1;
+
+        if (gameState.phase === "constellation-bar-wilting") {
+
+          const wiltTime =
+            gameState.constellationBarWiltTime;
+
+          if (wiltTime > CONSTELLATION_BAR_WILT_TIME) {
+
+            opacity = 1 - Math.min(
+              (
+                wiltTime - CONSTELLATION_BAR_WILT_TIME
+              ) / CONSTELLATION_BAR_WILT_FADE_TIME,
+              1
+            );
+          }
+        }
+
+        // ----------------------------
+        // 揺れ演出
+        // ----------------------------
         ctx.save();
 
-        ctx.textAlign = "right";
-        ctx.textBaseline = "bottom";
+        if (paddleShakeTime >= 0) {
 
-        // 星座名
-        ctx.font = '18px "Meiryo"';
-        ctx.fillStyle = "#FFFFFF";
+          const progress =
+            paddleShakeTime / PADDLE_SHAKE_DURATION;
 
-        ctx.fillText(
-          selectedConstellation.name,
-          rightX,
-          bottomY - 28
-        );
+          const amplitude =
+            PADDLE_SHAKE_AMPLITUDE * (1 - progress);
 
-        // 得点補正率
-        ctx.font = '16px "PressStart2P"';
-        ctx.fillStyle = "#F5D98B";
+          const shakeX =
+            Math.sin(progress * Math.PI * 12) * amplitude;
 
-        ctx.fillText(
-          `PTS ${Math.round(scoreMultiplier * 100)}%`,
-          rightX,
-          bottomY
+          ctx.translate(shakeX, 0);
+        }
+
+        ctx.globalAlpha = opacity;
+
+        // ノーマルバーを描画
+        GameNormalBar.draw(
+          ctx,
+          paddle.x,
+          drawCenterY,
+          paddleRotation
         );
 
         ctx.restore();
@@ -2032,33 +2269,33 @@
 
       // 前後2つずつの星座を循環して取得
       const upper2Index =
-        (rouletteIndex + 2) % CONSTELLATIONS.length;
+        (rouletteIndex + 2) % ROULETTE_ENTRIES.length;
 
       const upper1Index =
-        (rouletteIndex + 1) % CONSTELLATIONS.length;
+        (rouletteIndex + 1) % ROULETTE_ENTRIES.length;
 
       const lower1Index =
-        (rouletteIndex - 1 + CONSTELLATIONS.length) %
-        CONSTELLATIONS.length;
+        (rouletteIndex - 1 + ROULETTE_ENTRIES.length) %
+        ROULETTE_ENTRIES.length;
 
       const lower2Index =
-        (rouletteIndex - 2 + CONSTELLATIONS.length) %
-        CONSTELLATIONS.length;
+        (rouletteIndex - 2 + ROULETTE_ENTRIES.length) %
+        ROULETTE_ENTRIES.length;
 
       const upper2Constellation =
-        CONSTELLATIONS[upper2Index];
+        ROULETTE_ENTRIES[upper2Index];
 
       const upper1Constellation =
-        CONSTELLATIONS[upper1Index];
+        ROULETTE_ENTRIES[upper1Index];
 
       const currentConstellation =
-        CONSTELLATIONS[rouletteIndex];
+        ROULETTE_ENTRIES[rouletteIndex];
 
       const lower1Constellation =
-        CONSTELLATIONS[lower1Index];
+        ROULETTE_ENTRIES[lower1Index];
 
       const lower2Constellation =
-        CONSTELLATIONS[lower2Index];
+        ROULETTE_ENTRIES[lower2Index];
 
       ctx.save();
 
@@ -2387,8 +2624,7 @@
 
         rouletteOffsetY -= 48;
 
-        rouletteIndex =
-          (rouletteIndex + 1) % CONSTELLATIONS.length;
+        rouletteIndex = (rouletteIndex + 1) % ROULETTE_ENTRIES.length;
 
         // 星座が切り替わるたびに機械音を鳴らす
         GameSound.playRouletteClick();
@@ -2410,15 +2646,35 @@
 
             rouletteOffsetY = 0;
 
-            // 抽選で選ばれた星座を保存
-            selectedConstellation = CONSTELLATIONS[rouletteIndex];
+            // 抽選で選ばれたバーを取得
+            const selectedEntry =
+              ROULETTE_ENTRIES[rouletteIndex];
 
-            // 星座バーのサイズを取得
-            const barSize =
-              GameBalance.getBarSize(selectedConstellation);
+            // バーの種類を保存
+            selectedBarType = selectedEntry.type;
 
-            // バー幅をマス単位からピクセル単位に変換
-            paddle.width = GameMap.CELL_WIDTH * barSize;
+            if (selectedBarType === "constellation") {
+
+              // 星座バーの場合
+              selectedConstellation =
+                selectedEntry.constellation;
+
+              // 星座バーのサイズを取得
+              const barSize =
+                GameBalance.getBarSize(selectedConstellation);
+
+              // バー幅をマス単位からピクセル単位に変換
+              paddle.width = GameMap.CELL_WIDTH * barSize;
+
+            } else {
+
+              // ノーマルバーの場合
+              selectedConstellation = null;
+
+              // 初期幅を3マス（240px）に設定
+              paddle.width = GameNormalBar.getWidth();
+
+            }
 
             // 停止後の表示時間を初期化
             gameState.rouletteStopDisplayTime = 0;
@@ -2507,6 +2763,7 @@
           CONSTELLATION_BAR_WILT_FADE_TIME;
 
         selectedConstellation = null;
+        selectedBarType = null;
 
         paddleRotation = 0;
         previousPaddleRotation = 0;
@@ -2690,14 +2947,28 @@
       Math.min(1, (clientX - rect.left) / rect.width)
     );
 
+    // バーの左右方向の半分の幅を取得
+    let paddleHalfWidth = paddle.width / 2;
+
+    // ノーマルバーの場合は回転後の外形サイズを使用
+    if (selectedBarType === "normal") {
+
+      const rotatedSize =
+        GameNormalBar.getRotatedSize(paddleRotation);
+
+      if (rotatedSize) {
+        paddleHalfWidth = rotatedSize.width / 2;
+      }
+    }
+
     // バーが左右の壁に接触しない範囲に制限
     const leftLimit =
-      GameMap.SIDE_WALL_WIDTH + paddle.width / 2;
+      GameMap.SIDE_WALL_WIDTH + paddleHalfWidth;
 
     const rightLimit =
       GameMap.MAP_WIDTH -
       GameMap.SIDE_WALL_WIDTH -
-      paddle.width / 2;
+      paddleHalfWidth;
 
     // 移動前のバーの位置を記録
     const previousX = paddle.x;
@@ -2817,7 +3088,8 @@
       highScoreValue.style.opacity = "1";
     }
 
-    // 星座バーを初期化
+    // バーを初期化
+    selectedBarType = null;
     selectedConstellation = null;
 
     // 自機を初期状態に戻す
@@ -2838,7 +3110,7 @@
 
     // リールを初期化
     rouletteIndex = Math.floor(
-      Math.random() * CONSTELLATIONS.length
+      Math.random() * ROULETTE_ENTRIES.length
     );
     rouletteSpinTime = 0;
     rouletteStopping = false;
@@ -2973,9 +3245,9 @@
   if (rotateLeftButton) {
     rotateLeftButton.addEventListener("click", () => {
 
-      // 星座バー選択後から回転操作音を鳴らす
+      // バー選択後から回転操作音を鳴らす
       if (
-        selectedConstellation &&
+        selectedBarType &&
         window.GameSound
       ) {
         GameSound.playPaddleRotate();
@@ -3015,9 +3287,9 @@
   if (rotateRightButton) {
     rotateRightButton.addEventListener("click", () => {
 
-      // 星座バー選択後から回転操作音を鳴らす
+      // バー選択後から回転操作音を鳴らす
       if (
-        selectedConstellation &&
+        selectedBarType &&
         window.GameSound
       ) {
         GameSound.playPaddleRotate();
