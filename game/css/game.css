@@ -298,8 +298,7 @@ body {
     inset 0 3px 7px rgba(80, 60, 6, 0.3);
 }
 
-
-/* 赤色ボタン（ショット） */
+/* 青色ボタン（ショット） */
 #game-action-buttons #shot-button {
   position: relative;
   width: 62px;
@@ -309,12 +308,12 @@ body {
   border: 9px solid transparent;
   border-radius: 50%;
 
-  /* 赤いドーナツ状の外周 */
+  /* 青いドーナツ状の外周 */
   background:
     linear-gradient(145deg,
-      #D52A2A 0%,
-      #B71919 55%,
-      #650606 100%) border-box;
+      #164A9C 0%,
+      #0B2868 55%,
+      #061438 100%) border-box;
 
   box-shadow:
     0 3px 5px rgba(0, 0, 0, 0.8);
@@ -324,7 +323,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 中央の赤い丸 */
+/* 中央の青い丸 */
 #game-action-buttons #shot-button::before {
   content: "";
   position: absolute;
@@ -334,9 +333,9 @@ body {
   /* 中央の窪み */
   background:
     radial-gradient(circle at 50% 50%,
-      #751313 0%,
-      #A51D1D 65%,
-      #C52A2A 100%);
+      #061438 0%,
+      #0A2055 65%,
+      #123C83 100%);
 
   /* ドーナツ内側に落ちる円形の影 */
   box-shadow:
@@ -358,8 +357,8 @@ body {
   transform: translateY(0px) scale(0.98);
 
   box-shadow:
-    0 0 2px 2px rgba(20, 6, 6, 0.9),
-    inset 0 3px 7px rgba(80, 6, 6, 0.3);
+    0 0 2px 2px rgba(0, 5, 20, 0.9),
+    inset 0 3px 7px rgba(0, 5, 25, 0.5);
 }
 
 /* レバー表面の自然なひび割れ */
