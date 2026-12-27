@@ -3304,10 +3304,16 @@
   // スライダー操作
   if (paddleTrack) {
 
-    let dragging = false;
+    // 移動レバーを操作している指のID
+    let paddleActivePointerId = null;
 
     paddleTrack.addEventListener("pointerdown", (event) => {
-      dragging = true;
+
+      // すでに別の指で操作中なら受け付けない
+      if (paddleActivePointerId !== null) return;
+
+      paddleActivePointerId = event.pointerId;
+
       paddleTrack.setPointerCapture(event.pointerId);
 
       // 移動速度の計測を初期化
@@ -3318,18 +3324,37 @@
     });
 
     paddleTrack.addEventListener("pointermove", (event) => {
-      if (!dragging) return;
+
+      // 操作を開始した指以外は無視
+      if (event.pointerId !== paddleActivePointerId) return;
 
       movePaddle(event.clientX, event.timeStamp);
     });
 
-    paddleTrack.addEventListener("pointerup", () => {
-      dragging = false;
+    paddleTrack.addEventListener("pointerup", (event) => {
+
+      // 別の指の終了イベントは無視
+      if (event.pointerId !== paddleActivePointerId) return;
+
+      paddleActivePointerId = null;
       paddleVelocityX = 0;
     });
 
-    paddleTrack.addEventListener("pointercancel", () => {
-      dragging = false;
+    paddleTrack.addEventListener("pointercancel", (event) => {
+
+      // 別の指のキャンセルイベントは無視
+      if (event.pointerId !== paddleActivePointerId) return;
+
+      paddleActivePointerId = null;
+      paddleVelocityX = 0;
+    });
+
+    paddleTrack.addEventListener("lostpointercapture", (event) => {
+
+      // 操作中の指のキャプチャが失われた場合のみ解除
+      if (event.pointerId !== paddleActivePointerId) return;
+
+      paddleActivePointerId = null;
       paddleVelocityX = 0;
     });
   }
@@ -3545,7 +3570,7 @@
   const ROTATION_REPEAT_INTERVAL = 0.4;
 
   // 高速回転の間隔（秒）
-const ROTATION_FAST_INTERVAL = 0.06;
+  const ROTATION_FAST_INTERVAL = 0.06;
 
   // 星座バーを90度回転
   function handlePaddleRotate(direction, angle = 90) {
