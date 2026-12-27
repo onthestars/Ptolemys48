@@ -529,8 +529,9 @@
   function getBlocks() {
     return blocks;
   }
+ 
   // ブロックにダメージを与える
-  function damageBlock(block, round = 1) {
+  function damageBlock(block, round = 1, damage = 1) {
 
     if (!block || !block.active) {
       return {
@@ -540,8 +541,8 @@
       };
     }
 
-    // 耐久力を1減らす
-    block.durability--;
+    // ダメージ量を耐久力から減算
+    block.durability -= damage;
 
     // まだ耐久力が残っている場合
     if (block.durability > 0) {
@@ -558,7 +559,7 @@
       };
     }
 
-    // 耐久力が0になったら破壊
+    // 耐久力が0以下になったら破壊
     block.durability = 0;
     block.active = false;
 

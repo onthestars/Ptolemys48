@@ -14,7 +14,7 @@
 
     // 基本速度
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 4.5, // 初期最高速度(基本速度の何倍か)
+    MAX_SPEED_RATE: 3.5, // 初期最高速度(基本速度の何倍か)
     MIN_SPEED_RATE: 0.7, // 最低速度(基本速度の何倍か)
 
     // 通常の加速・減速
@@ -68,6 +68,11 @@
       "倍率", rate,
       "現在の上限", currentMaxSpeed.toFixed(2)
     );
+  }
+
+  // 現在の最高速度上限を取得
+  function getCurrentMaxSpeed() {
+    return currentMaxSpeed;
   }
 
   // ボールを加速する
@@ -416,6 +421,7 @@
   window.GameBall = {
     BALL_CONFIG,
     createBall,
+    getCurrentMaxSpeed,
     moveBall,
     checkWallCollision,
     drawBall,

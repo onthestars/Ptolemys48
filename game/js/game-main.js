@@ -83,6 +83,193 @@
   // 満タン時の明滅経過時間
   let rotationBlinkElapsed = 0;
 
+  // ============================
+  // 流星アタックの状態
+  // ============================
+
+  // 流星アタックが発動中か
+  let meteorActive = false;
+
+  // 発動前の通常ボール速度
+  let meteorSavedSpeed = 0;
+
+  // 流星弾の固定速度
+  let meteorSpeed = 0;
+
+  // 流星弾の壁衝突回数
+  let meteorWallHitCount = 0;
+
+  // 流星弾が現在接触しているブロック
+  let meteorOverlappingBlocks = new Set();
+
+  // ============================
+  // 流星アタック発動
+  // ============================
+  function activateMeteorAttack(ball) {
+
+    if (
+      !ball ||
+      !ball.active ||
+      meteorActive
+    ) {
+      return;
+    }
+
+    // 発動前の通常ボール速度を保存
+    meteorSavedSpeed = ball.speed;
+
+    // 現在の最高速度上限の2倍
+    meteorSpeed =
+      GameBall.getCurrentMaxSpeed() * 2;
+
+    // 真上を中心に左右30度の範囲でランダム発射
+    const angle =
+      -Math.PI / 2 +
+      (Math.random() * 60 - 30) * Math.PI / 180;
+
+    // 流星弾の速度と方向を設定
+    ball.vx = Math.cos(angle) * meteorSpeed;
+    ball.vy = Math.sin(angle) * meteorSpeed;
+    ball.speed = meteorSpeed;
+
+    // 流星アタック開始
+    meteorActive = true;
+    meteorWallHitCount = 0;
+    meteorOverlappingBlocks = new Set();
+
+    // Rotationメーターを初期化
+    rotationButtonHeld = false;
+    rotationHoldElapsed = 0;
+    rotationMeterCharge = 0;
+    rotationShortFlashElapsed = 0;
+    rotationFastMode = false;
+    rotationBlinkElapsed = 0;
+    rotationRepeatElapsed = 0;
+
+    console.log(
+      "流星アタック発動！",
+      "速度:", meteorSpeed.toFixed(2),
+      "通常速度:", meteorSavedSpeed.toFixed(2)
+    );
+  }
+
+  // ============================
+  // 流星アタック終了
+  // ============================
+  function endMeteorAttack(ball) {
+
+    if (!meteorActive || !ball) return;
+
+    // 流星アタックを終了
+    meteorActive = false;
+
+    // 発動前の通常速度に戻す
+    const currentSpeed = Math.hypot(ball.vx, ball.vy);
+
+    if (currentSpeed > 0) {
+      ball.vx =
+        ball.vx / currentSpeed * meteorSavedSpeed;
+
+      ball.vy =
+        ball.vy / currentSpeed * meteorSavedSpeed;
+    }
+
+    ball.speed = meteorSavedSpeed;
+
+    console.log(
+      "流星アタック終了",
+      "通常速度:", meteorSavedSpeed.toFixed(2)
+    );
+
+    // 流星状態を初期化
+    meteorSavedSpeed = 0;
+    meteorSpeed = 0;
+    meteorWallHitCount = 0;
+    meteorOverlappingBlocks = new Set();
+  }
+
+  // ============================
+  // 流星弾の壁衝突処理
+  // ============================
+  function checkMeteorWallCollision(ball) {
+
+    if (!ball || !ball.active || !meteorActive) return;
+
+    const leftLimit =
+      GameMap.SIDE_WALL_WIDTH + ball.radius;
+
+    const rightLimit =
+      GameMap.MAP_WIDTH -
+      GameMap.SIDE_WALL_WIDTH -
+      ball.radius;
+
+    const topLimit =
+      GameMap.TOP_WALL_HEIGHT + ball.radius;
+
+    // 上壁
+    if (ball.y < topLimit) {
+
+      ball.y = topLimit;
+
+      GameBall.reflectBall(ball, 0, 1);
+
+      meteorWallHitCount++;
+
+      GameSound.playWallHit();
+    }
+
+    // 3回目の反射で通常ボールに戻す
+    if (meteorWallHitCount >= 3) {
+      endMeteorAttack(ball);
+      return;
+    }
+
+    // 左壁
+    if (ball.x < leftLimit) {
+
+      ball.x = leftLimit;
+
+      GameBall.reflectBall(ball, 1, 0);
+
+      meteorWallHitCount++;
+
+      GameSound.playWallHit();
+    }
+
+    if (meteorWallHitCount >= 3) {
+      endMeteorAttack(ball);
+      return;
+    }
+
+    // 右壁
+    if (ball.x > rightLimit) {
+
+      ball.x = rightLimit;
+
+      GameBall.reflectBall(ball, -1, 0);
+
+      meteorWallHitCount++;
+
+      GameSound.playWallHit();
+    }
+
+    if (meteorWallHitCount >= 3) {
+      endMeteorAttack(ball);
+      return;
+    }
+
+    // 流星弾の速度を一定に保つ
+    if (meteorActive) {
+      ball.speed = meteorSpeed;
+    }
+
+    console.log(
+      "流星弾の壁反射:",
+      meteorWallHitCount,
+      "/ 3"
+    );
+  }
+
   // 星座バーの揺れ演出（回転ボタン押下時、壁に接する場合）
   const PADDLE_SHAKE_DURATION = 0.25;
   const PADDLE_SHAKE_AMPLITUDE = 5;
@@ -138,7 +325,6 @@
 
   // バーの移動速度を記録する
   let paddleVelocityX = 0;
-  let lastPaddleMoveTime = 0;
   let previousPaddleMoveTime = 0;
 
   // 自機の前回位置を記録
@@ -1267,6 +1453,9 @@
 
     if (!earliestCollision) return;
 
+    // 衝突前から流星アタック中だったか記録
+    const wasMeteorActive = meteorActive;
+
     const normalLength = Math.hypot(
       earliestCollision.normalX,
       earliestCollision.normalY
@@ -1429,8 +1618,25 @@
       }
     }
 
-    // 最低速度・最高速度を保証
-    GameBall.enforceSpeedLimits(ball);
+    // 流星アタック中に星座バーへ衝突した場合
+    if (wasMeteorActive) {
+
+      // 反射方向を維持して通常速度に戻す
+      endMeteorAttack(ball);
+
+    } else {
+
+      // 最低速度・最高速度を保証
+      GameBall.enforceSpeedLimits(ball);
+
+      // Rotation満タン時、星座バー反射で流星アタック発動
+      if (
+        rotationFastMode &&
+        paddleShakeTime < 0
+      ) {
+        activateMeteorAttack(ball);
+      }
+    }
   }
 
   // ============================
@@ -1534,8 +1740,20 @@
       }
     }
 
-    // 最低速度・最高速度を保証
-    GameBall.enforceSpeedLimits(ball);
+    // 流星アタック中にノーマルバーへ衝突した場合
+    if (meteorActive) {
+      endMeteorAttack(ball);
+    } else {
+      GameBall.enforceSpeedLimits(ball);
+
+      // Rotationメーター満タン時は流星アタックを発動
+      if (
+        rotationFastMode &&
+        paddleShakeTime < 0
+      ) {
+        activateMeteorAttack(ball);
+      }
+    }
   }
 
   // ブロックとの衝突判定
@@ -1711,6 +1929,129 @@
     }
   }
 
+  // ============================
+  // 流星弾専用ブロック衝突処理
+  // ============================
+  function checkMeteorBlockCollision(ball) {
+
+    if (
+      !ball ||
+      !ball.active ||
+      !meteorActive
+    ) {
+      return;
+    }
+
+    const blocks = GameBlock.getBlocks();
+
+    // 今回の判定で接触しているブロック
+    const currentOverlappingBlocks = new Set();
+
+    for (const block of blocks) {
+
+      if (!block.active) continue;
+
+      // ボールとブロックの最も近い位置を取得
+      const closestX = Math.max(
+        block.x,
+        Math.min(ball.x, block.x + block.width)
+      );
+
+      const closestY = Math.max(
+        block.y,
+        Math.min(ball.y, block.y + block.height)
+      );
+
+      const distanceX = ball.x - closestX;
+      const distanceY = ball.y - closestY;
+
+      // 円と四角形の衝突判定
+      if (
+        distanceX * distanceX +
+        distanceY * distanceY >
+        ball.radius * ball.radius
+      ) {
+        continue;
+      }
+
+      // 接触中のブロックとして記録
+      currentOverlappingBlocks.add(block);
+
+      // 前の判定でも接触していた場合は再ダメージを与えない
+      if (meteorOverlappingBlocks.has(block)) {
+        continue;
+      }
+
+      // 流星弾のブロック別ダメージ量
+      const meteorDamage =
+        block.type === "unbreakable" ? 50 : 256;
+
+      // ブロックにダメージを与える
+      const result = GameBlock.damageBlock(
+        block,
+        gameState.round,
+        meteorDamage
+      );
+
+      if (!result.damaged) continue;
+
+      // ブロック破壊時の得点加算
+      if (result.destroyed) {
+
+        // 通常ブロックの破壊音
+        if (block.type.startsWith("normal")) {
+          GameSound.playSoftBreakTone();
+        }
+
+        // 選択中の星座の得点倍率を取得
+        const scoreMultiplier =
+          GameBalance.getScoreMultiplier(
+            selectedConstellation?.id
+          );
+
+        // 得点倍率を適用して得点を加算
+        const awardedScore = Math.round(
+          result.score * (scoreMultiplier ?? 1)
+        );
+
+        gameState.score += awardedScore;
+        updateScoreDisplay();
+
+        // 獲得ポイントを記録
+        blockScorePopups.push({
+          x: block.x + block.width / 2,
+          y: block.y + block.height / 2,
+          score: awardedScore,
+          elapsed: 0
+        });
+      }
+    }
+
+    // 今回の接触状態を次回判定用に保存
+    meteorOverlappingBlocks = currentOverlappingBlocks;
+
+    // 破壊可能なブロックがすべてなくなったか確認
+    const remainingBlocks = GameBlock.getBlocks().some(
+      block => block.active && block.type !== "unbreakable"
+    );
+
+    if (
+      !remainingBlocks &&
+      gameState.phase !== "clear-wait"
+    ) {
+
+      // 流星アタックを終了
+      endMeteorAttack(ball);
+
+      gameState.clearWaitTime = 0;
+
+      // ステージクリア音の再生状態を初期化
+      gameState.stageClearSoundPlayed = false;
+
+      gameState.phase = "clear-wait";
+    }
+  }
+
   // 自機の回転アニメーションを更新
   function updatePaddleRotationAnimation(deltaTime) {
 
@@ -1863,6 +2204,11 @@
         // ミス時の効果音
         GameSound.playMissTone();
 
+        // 流星アタック中なら終了処理
+        if (meteorActive) {
+          endMeteorAttack(ball);
+        }
+
         // ボールを停止する
         ball.active = false;
 
@@ -1923,13 +2269,31 @@
       }
 
       // 外壁との衝突を判定
-      GameBall.checkWallCollision(
-        ball,
-        gameState.round
-      );
+      if (meteorActive) {
+
+        // 流星弾専用の壁衝突処理
+        checkMeteorWallCollision(ball);
+
+      } else {
+
+        // 通常ボールの壁衝突処理
+        GameBall.checkWallCollision(
+          ball,
+          gameState.round
+        );
+      }
 
       // ブロックとの衝突判定
-      checkBlockCollision(ball);
+      if (meteorActive) {
+
+        // 流星弾はブロックを貫通
+        checkMeteorBlockCollision(ball);
+
+      } else {
+
+        // 通常ボールは従来どおり反射
+        checkBlockCollision(ball);
+      }
 
       // クリア演出に入ったら移動処理を終了
       if (gameState.phase !== "playing") {
@@ -3102,10 +3466,6 @@
       paddleVelocityX = (paddle.x - previousX) / elapsed;
     }
 
-    if (paddle.x !== previousX) {
-      lastPaddleMoveTime = eventTime;
-    }
-
     previousPaddleMoveTime = eventTime;
 
     // つまみの位置を更新
@@ -3225,7 +3585,7 @@
       // 長押し時間を加算
       rotationHoldElapsed += deltaTime;
 
-      // 2.5秒経過したら高速回転開始
+      // 2.0秒経過したら高速回転開始
       if (
         !rotationFastMode &&
         rotationHoldElapsed >= ROTATION_CHARGE_DURATION
@@ -3416,7 +3776,6 @@
     paddleVelocityX = 0;
     previousPaddleX = paddle.x;
     previousPaddleRotation = 0;
-    lastPaddleMoveTime = 0;
     previousPaddleMoveTime = 0;
 
     // リールを初期化
@@ -3427,6 +3786,13 @@
     rouletteStopping = false;
     rouletteCurrentInterval = ROULETTE_SPIN_INTERVAL;
     rouletteOffsetY = 0;
+
+    // 流星アタックの状態を初期化
+    meteorActive = false;
+    meteorSavedSpeed = 0;
+    meteorSpeed = 0;
+    meteorWallHitCount = 0;
+    meteorOverlappingBlocks = new Set();
 
     // ボールを初期位置に戻す
     ball = createLaunchBall();
@@ -3560,6 +3926,9 @@
   // 現在押されているポインター
   let rotationActivePointerId = null;
 
+  // キーボードで押されているCtrlキー
+  let rotationKeyboardCode = null;
+
   // 長押し中の回転方向
   let rotationButtonDirection = 0;
 
@@ -3602,15 +3971,8 @@
   }
 
 
-  // 回転ボタンを押したとき
-  function startRotationButtonHold(event, direction) {
-
-    event.preventDefault();
-
-    // すでに別のボタンを押している場合は無視
-    if (rotationActivePointerId !== null) return;
-
-    rotationActivePointerId = event.pointerId;
+  // 回転操作を開始したときの共通処理
+  function beginRotationHold(direction) {
 
     // 長押し蓄積を初期化
     rotationButtonHeld = true;
@@ -3625,21 +3987,39 @@
     // 既存の90度回転を1回実行
     handlePaddleRotate(direction);
 
+    updateRotationMeterDisplay();
+  }
+
+  // 画面上の回転ボタンを押したとき
+  function startRotationButtonHold(event, direction) {
+
+    event.preventDefault();
+
+    // すでに別の操作で回転中なら無視
+    if (
+      rotationActivePointerId !== null ||
+      rotationKeyboardCode !== null
+    ) return;
+
+    rotationActivePointerId = event.pointerId;
+
+    beginRotationHold(direction);
+
     // 指をボタンから外しても押下状態を追跡
     if (event.currentTarget.setPointerCapture) {
       event.currentTarget.setPointerCapture(
         event.pointerId
       );
     }
-
-    updateRotationMeterDisplay();
   }
-
 
   // 回転ボタンを離したとき
   function endRotationButtonHold(event) {
 
-    if (rotationActivePointerId === null) return;
+    if (
+      rotationActivePointerId === null &&
+      rotationKeyboardCode === null
+    ) return;
 
     // 別のポインターからのイベントは無視
     if (
@@ -3713,9 +4093,68 @@
 
 
   // ウィンドウからフォーカスが外れたとき
-  window.addEventListener(
-    "blur",
-    endRotationButtonHold
-  );
+  window.addEventListener("blur", () => {
+
+    endRotationButtonHold();
+
+    rotationKeyboardCode = null;
+
+  });
+
+
+  // ============================
+  // PCキーボードによる回転操作
+  // ============================
+
+  window.addEventListener("keydown", (event) => {
+
+    // 左右Ctrlキー以外は無視
+    if (
+      event.code !== "ControlLeft" &&
+      event.code !== "ControlRight"
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+
+    // 連続したkeydownイベントは無視
+    if (rotationKeyboardCode !== null) return;
+
+    // マウスの回転ボタン操作中は無視
+    if (rotationActivePointerId !== null) return;
+
+    // 回転できない演出中は無視
+    if (
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "congratulations"
+    ) {
+      return;
+    }
+
+    rotationKeyboardCode = event.code;
+
+    // 左Ctrl：左回転、右Ctrl：右回転
+    const direction =
+      event.code === "ControlLeft" ? -1 : 1;
+
+    beginRotationHold(direction);
+
+  });
+
+  window.addEventListener("keyup", (event) => {
+
+    // 押しているCtrlキーが離された場合だけ処理
+    if (event.code !== rotationKeyboardCode) return;
+
+    event.preventDefault();
+
+    // 回転終了処理を先に実行
+    endRotationButtonHold();
+
+    // キーボード操作を解除
+    rotationKeyboardCode = null;
+
+  });
 
 })();
