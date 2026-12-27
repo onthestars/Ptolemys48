@@ -507,6 +507,47 @@
   }
 
   // ============================
+  // 流星アタック発動音
+  // 「ヒュイーーーーーーン！」
+  // 約2秒の長い上昇音
+  // ============================
+
+  function playMeteorAttack() {
+    if (!audioContext || audioContext.state !== "running") {
+      return;
+    }
+
+    // メインの滑らかな上昇音
+    playSweep(
+      100,
+      2200,
+      2.0,
+      0.18,
+      "triangle"
+    );
+
+    // 高速感を加える高音
+    playSweep(
+      300,
+      3000,
+      1.8,
+      0.07,
+      "square",
+      0.08
+    );
+
+    // 最後に高音の余韻
+    playSweep(
+      2200,
+      1800,
+      0.35,
+      0.06,
+      "triangle",
+      1.75
+    );
+  }
+
+  // ============================
   // ステージクリア音
   // 明るく元気な8bitファンファーレ
   // 「やったー！やりましたー！」
@@ -795,6 +836,7 @@
     playGameOver,
     playStageClear,
     playPaddleRotate,
+    playMeteorAttack,
     playBonusCoin
   };
 

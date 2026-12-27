@@ -65,6 +65,9 @@
   // 満タン時の明滅間隔（秒）
   const ROTATION_BLINK_INTERVAL = 0.12;
 
+  // 流星アタック用Rotationメーターの蓄積許可
+  let rotationChargeEnabled = false;
+
   // 回転ボタンが押されているか
   let rotationButtonHeld = false;
 
@@ -103,6 +106,30 @@
   let meteorOverlappingBlocks = new Set();
 
   // ============================
+  // 流星アタックのチリ
+  // ============================
+  let meteorParticles = [];
+
+  // チリの発生間隔
+  const METEOR_PARTICLE_INTERVAL = 0.018;
+
+  // チリの最大同時表示数
+  const METEOR_PARTICLE_MAX = 80;
+
+  // チリの色
+  const METEOR_PARTICLE_COLORS = [
+    "#FF4545",
+    "#4C9FFF",
+    "#50E878",
+    "#FFE45C",
+    "#C77DFF",
+    "#55E8FF",
+    "#FFFFFF"
+  ];
+
+  let meteorParticleSpawnElapsed = 0;
+
+  // ============================
   // 流星アタック発動
   // ============================
   function activateMeteorAttack(ball) {
@@ -134,6 +161,14 @@
 
     // 流星アタック開始
     meteorActive = true;
+
+    // 流星アタック発動音
+    GameSound.playMeteorAttack();
+
+    // チリの発生タイマーを初期化
+    meteorParticles = [];
+    meteorParticleSpawnElapsed = 0;
+
     meteorWallHitCount = 0;
     meteorOverlappingBlocks = new Set();
 
@@ -162,6 +197,10 @@
 
     // 流星アタックを終了
     meteorActive = false;
+
+    // チリをすべて消去
+    meteorParticles = [];
+    meteorParticleSpawnElapsed = 0;
 
     // 発動前の通常速度に戻す
     const currentSpeed = Math.hypot(ball.vx, ball.vy);
@@ -1499,23 +1538,6 @@
       );
     }
 
-    // 接触点における星座線の移動速度
-    const segmentVx = (
-      (paddleSegments1[
-        paddleSegments0.indexOf(paddleSegments0.find(
-          (s, i) => s === paddleSegments0[i]
-        ))
-      ]?.ax ?? 0)
-    );
-
-    // 対応する線分の端点移動量から速度を計算
-    const segmentIndex = paddleSegments0.findIndex(
-      (s, i) =>
-        s === paddleSegments0[i] &&
-        paddleSegments0[i] &&
-        paddleSegments1[i]
-    );
-
     // 実際に衝突した線分を特定
     let hitIndex = -1;
 
@@ -2052,6 +2074,145 @@
     }
   }
 
+  // ============================
+  // 流星アタックのチリを更新
+  // ============================
+  function updateMeteorParticles(deltaTime) {
+
+    // 流星アタックが終了したら粒子も消去
+    if (!meteorActive || !ball || !ball.active) {
+      meteorParticles = [];
+      meteorParticleSpawnElapsed = 0;
+      return;
+    }
+
+    // 発生タイマーを更新
+    meteorParticleSpawnElapsed += deltaTime;
+
+    const speed = Math.hypot(ball.vx, ball.vy);
+
+    if (speed > 0) {
+
+      // ボールの進行方向
+      const directionX = ball.vx / speed;
+      const directionY = ball.vy / speed;
+
+      // 後方へ向かう方向
+      const backX = -directionX;
+      const backY = -directionY;
+
+      // 後方に対する左右方向
+      const sideX = -directionY;
+      const sideY = directionX;
+
+      // 発生間隔ごとに粒子を生成
+      while (
+        meteorParticleSpawnElapsed >= METEOR_PARTICLE_INTERVAL
+      ) {
+
+        meteorParticleSpawnElapsed -=
+          METEOR_PARTICLE_INTERVAL;
+
+        if (meteorParticles.length >= METEOR_PARTICLE_MAX) {
+          break;
+        }
+
+        // 後方への速度
+        const backSpeed = 45 + Math.random() * 90;
+
+        // 左右への散らばり
+        const sideSpeed = (Math.random() - 0.5) * 140;
+
+        // 発生位置を少し後方へずらす
+        const offset = ball.radius * 1.2;
+
+        meteorParticles.push({
+
+          x:
+            ball.x +
+            backX * offset +
+            sideX * (Math.random() - 0.5) * 8,
+
+          y:
+            ball.y +
+            backY * offset +
+            sideY * (Math.random() - 0.5) * 8,
+
+          vx:
+            backX * backSpeed +
+            sideX * sideSpeed,
+
+          vy:
+            backY * backSpeed +
+            sideY * sideSpeed,
+
+          size: 2 + Math.random() * 3,
+
+          life: 0,
+
+          maxLife: 0.28 + Math.random() * 0.27,
+
+          color:
+            METEOR_PARTICLE_COLORS[
+            Math.floor(
+              Math.random() * METEOR_PARTICLE_COLORS.length
+            )
+            ]
+
+        });
+      }
+    }
+
+    // 粒子の移動・寿命更新
+    for (let i = meteorParticles.length - 1; i >= 0; i--) {
+
+      const particle = meteorParticles[i];
+
+      particle.life += deltaTime;
+
+      particle.x += particle.vx * deltaTime;
+      particle.y += particle.vy * deltaTime;
+
+      // 寿命が尽きた粒子を削除
+      if (particle.life >= particle.maxLife) {
+        meteorParticles.splice(i, 1);
+      }
+    }
+  }
+
+  // ============================
+  // 流星アタックのチリを描画
+  // ============================
+  function drawMeteorParticles(ctx) {
+
+    if (meteorParticles.length === 0) return;
+
+    ctx.save();
+
+    for (const particle of meteorParticles) {
+
+      // 寿命に応じて透明にする
+      const progress =
+        particle.life / particle.maxLife;
+
+      const opacity = 1 - progress;
+
+      ctx.globalAlpha = opacity;
+
+      ctx.fillStyle = particle.color;
+
+      // 小さな四角いドット
+      ctx.fillRect(
+        particle.x - particle.size / 2,
+        particle.y - particle.size / 2,
+        particle.size,
+        particle.size
+      );
+    }
+
+    ctx.restore();
+  }
+
   // 自機の回転アニメーションを更新
   function updatePaddleRotationAnimation(deltaTime) {
 
@@ -2214,6 +2375,18 @@
 
         // ボールの速度を基本速度に戻す
         GameBall.resetSpeed(ball);
+
+        // Rotationメーターの蓄積を禁止
+        rotationChargeEnabled = false;
+
+        // メーターと高速回転状態を初期化
+        rotationHoldElapsed = 0;
+        rotationMeterCharge = 0;
+        rotationFastMode = false;
+        rotationBlinkElapsed = 0;
+        rotationShortFlashElapsed = 0;
+
+        updateRotationMeterDisplay();
 
         // 30秒タイマーをリセットする
         gameState.roundAccelerationTime = 0;
@@ -2498,6 +2671,9 @@
 
     // ブロックを描画
     GameBlock.drawBlocks(ctx);
+
+    // 流星アタックのチリを描画
+    drawMeteorParticles(ctx);
 
     // ボールの影を描画（外壁・自機バーを除外）
     GameBall.drawBallShadow(ctx, ball, paddle);
@@ -3264,6 +3440,16 @@
         // ボールを自機側に再配置
         ball = createLaunchBall();
 
+        // Rotationメーターの蓄積を禁止
+        rotationChargeEnabled = false;
+
+        // メーターを初期化
+        rotationHoldElapsed = 0;
+        rotationMeterCharge = 0;
+        rotationFastMode = false;
+        rotationBlinkElapsed = 0;
+        rotationShortFlashElapsed = 0;
+
         // ROUND開始演出を開始
         gameState.roundIntroTime = 0;
         gameState.phase = "round-intro";
@@ -3372,6 +3558,9 @@
 
     // ゲーム状態を更新
     updateGame(deltaTime);
+
+    // 流星アタックのチリを更新
+    updateMeteorParticles(deltaTime);
 
     // 画面を描画
     renderGame();
@@ -3574,6 +3763,7 @@
 
     });
   }
+
   // ============================
   // Rotationメーターの蓄積更新
   // ============================
@@ -3582,59 +3772,64 @@
     // 回転ボタンを押している間
     if (rotationButtonHeld) {
 
-      // 長押し時間を加算
-      rotationHoldElapsed += deltaTime;
+      // 蓄積が許可されている場合だけ蓄積時間を加算
+      if (rotationChargeEnabled) {
 
-      // 2.0秒経過したら高速回転開始
-      if (
-        !rotationFastMode &&
-        rotationHoldElapsed >= ROTATION_CHARGE_DURATION
-      ) {
-        rotationMeterCharge = ROTATION_METER_CELLS;
-        rotationFastMode = true;
-        rotationBlinkElapsed = 0;
+        // 長押し時間を加算
+        rotationHoldElapsed += deltaTime;
 
-        // 高速モード開始時に回転タイマーをリセット
-        rotationRepeatElapsed = 0;
-      }
+        // 2.0秒経過したら高速回転開始
+        if (
+          !rotationFastMode &&
+          rotationHoldElapsed >= ROTATION_CHARGE_DURATION
+        ) {
+          rotationMeterCharge = ROTATION_METER_CELLS;
+          rotationFastMode = true;
+          rotationBlinkElapsed = 0;
 
-      // 高速モードでなければメーターを蓄積
-      if (!rotationFastMode) {
+          // 高速モード開始時に回転タイマーをリセット
+          rotationRepeatElapsed = 0;
+        }
 
-        rotationMeterCharge = Math.min(
-          ROTATION_METER_CELLS,
-          Math.floor(
-            rotationHoldElapsed /
-            ROTATION_CHARGE_DURATION *
-            ROTATION_METER_CELLS
-          )
-        );
-      }
+        // 高速モードでなければメーターを蓄積
+        if (!rotationFastMode) {
 
-      // 回転間隔を選択
-      const repeatInterval = rotationFastMode
-        ? ROTATION_FAST_INTERVAL
-        : ROTATION_REPEAT_INTERVAL;
-
-      // 連続回転の時間を計測
-      rotationRepeatElapsed += deltaTime;
-
-      if (
-        rotationRepeatElapsed >= repeatInterval
-      ) {
-        rotationRepeatElapsed -= repeatInterval;
-
-        if (!paddleRotationAnimating) {
-          handlePaddleRotate(
-            rotationButtonDirection,
-            90
+          rotationMeterCharge = Math.min(
+            ROTATION_METER_CELLS,
+            Math.floor(
+              rotationHoldElapsed /
+              ROTATION_CHARGE_DURATION *
+              ROTATION_METER_CELLS
+            )
           );
+        }
+
+        // 発射後だけ長押しによる連続回転を許可
+        const repeatInterval =
+          rotationFastMode
+            ? ROTATION_FAST_INTERVAL
+            : ROTATION_REPEAT_INTERVAL;
+
+        // 連続回転の時間を計測
+        rotationRepeatElapsed += deltaTime;
+
+        if (
+          rotationRepeatElapsed >= repeatInterval
+        ) {
+          rotationRepeatElapsed -= repeatInterval;
+
+          if (!paddleRotationAnimating) {
+            handlePaddleRotate(
+              rotationButtonDirection,
+              90
+            );
+          }
         }
       }
     }
 
     // 高速回転中の明滅時間を更新
-    if (rotationFastMode) {
+    if (rotationFastMode && rotationChargeEnabled) {
       rotationBlinkElapsed += deltaTime;
     }
 
@@ -3794,6 +3989,18 @@
     meteorWallHitCount = 0;
     meteorOverlappingBlocks = new Set();
 
+    // Rotationメーターの蓄積を禁止
+    rotationChargeEnabled = false;
+
+    // Rotationメーターの状態を初期化
+    rotationButtonHeld = false;
+    rotationHoldElapsed = 0;
+    rotationMeterCharge = 0;
+    rotationShortFlashElapsed = 0;
+    rotationFastMode = false;
+    rotationBlinkElapsed = 0;
+    rotationRepeatElapsed = 0;
+
     // ボールを初期位置に戻す
     ball = createLaunchBall();
     GameBall.resetSpeed(ball);
@@ -3905,6 +4112,19 @@
 
       // ゲーム開始
       gameState.phase = "playing";
+
+      // Rotationメーターの蓄積を解禁
+      rotationChargeEnabled = true;
+
+      // 発射前から回転ボタンを押していた場合も
+      // ここから新たに蓄積を開始
+      rotationHoldElapsed = 0;
+      rotationMeterCharge = 0;
+      rotationFastMode = false;
+      rotationBlinkElapsed = 0;
+      rotationShortFlashElapsed = 0;
+
+      updateRotationMeterDisplay();
 
       // ショット音
       if (window.GameSound) {
