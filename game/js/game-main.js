@@ -1998,8 +1998,8 @@
 
     ctx.save();
 
-    // 大きく見やすい白文字
-    ctx.font = '28px "Meiryo", sans-serif';
+    // SCOREと同じドット風フォント
+    ctx.font = '28px "PressStart2P", monospace';
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -2067,7 +2067,7 @@
     if (!isNormalBar) {
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = '27px "Meiryo", sans-serif';
+      ctx.font = '27px "DotGothic16", sans-serif';
 
       ctx.fillText(
         selectedConstellation.name,
@@ -2078,10 +2078,10 @@
 
     // 得点補正率：金色24px
     ctx.fillStyle = "#F5D98B";
-    ctx.font = '24px "Meiryo", sans-serif';
+    ctx.font = '24px "PressStart2P", monospace';
 
     ctx.fillText(
-      `PTS補正 ×${multiplier.toFixed(2)}`,
+      `PTS ×${multiplier.toFixed(2)}`,
       x,
       isNormalBar ? y + 17 : y + 33
     );
