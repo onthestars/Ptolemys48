@@ -28,6 +28,9 @@
   const normalImage = new Image();
   const lightingImage = new Image();
 
+  let normalShadowImage = null;
+  let lightingShadowImage = null;
+
   normalImage.src = "image/normal-bar.png";
   lightingImage.src = "image/normal-bar-lighting.png";
 
@@ -39,6 +42,44 @@
   // ============================
 
   let lightingUntil = 0;
+
+  // ============================
+  // 影専用の黒いシルエット画像を作成
+  // ============================
+
+  function createShadowImage(sourceImage) {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = sourceImage.naturalWidth;
+    canvas.height = sourceImage.naturalHeight;
+
+    const shadowCtx = canvas.getContext("2d");
+
+    if (!shadowCtx) return null;
+
+    // 元画像を描画
+    shadowCtx.drawImage(
+      sourceImage,
+      0,
+      0
+    );
+
+    // 画像の不透明部分だけを黒くする
+    shadowCtx.globalCompositeOperation = "source-in";
+    shadowCtx.fillStyle = "#000000";
+
+    shadowCtx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    shadowCtx.globalCompositeOperation = "source-over";
+
+    return canvas;
+  }
 
   // ============================
   // 画像読み込み
@@ -80,6 +121,13 @@
       loadImage(lightingImage)
     ])
       .then(() => {
+
+        // 影専用画像を作成
+        normalShadowImage =
+          createShadowImage(normalImage);
+
+        lightingShadowImage =
+          createShadowImage(lightingImage);
 
         loaded = true;
 
@@ -153,20 +201,21 @@
 
     if (!size) return null;
 
-    const angle = normalizeRotation(rotation);
+    const angle =
+      normalizeRotation(rotation) *
+      Math.PI / 180;
 
-    if (angle === 90 || angle === 270) {
-
-      return {
-        width: size.height,
-        height: size.width
-      };
-
-    }
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
 
     return {
-      width: size.width,
-      height: size.height
+      width:
+        size.width * cos +
+        size.height * sin,
+
+      height:
+        size.width * sin +
+        size.height * cos
     };
   }
 
@@ -199,17 +248,6 @@
     // 90°・270°：通常画像を左に90°回転
     // ----------------------------
 
-    const imageAngleDegrees =
-      angleDegrees === 90 || angleDegrees === 270
-        ? -90
-        : 0;
-
-    const imageAngle =
-      imageAngleDegrees * Math.PI / 180;
-
-    // バー本体の回転に対する画像の補正
-    const imageCorrection = imageAngle - angle;
-
     ctx.save();
 
     // ----------------------------
@@ -225,16 +263,24 @@
 
     ctx.rotate(angle);
 
-    ctx.globalAlpha = 0.8;
-    ctx.filter = "brightness(0)";
+    const shadowImage = now < lightingUntil
+      ? lightingShadowImage
+      : normalShadowImage;
 
-    ctx.drawImage(
-      image,
-      -size.width / 2,
-      -size.height / 2,
-      size.width,
-      size.height
-    );
+    ctx.globalAlpha = 0.8;
+    ctx.filter = "none";
+
+    if (shadowImage) {
+
+      ctx.drawImage(
+        shadowImage,
+        -size.width / 2,
+        -size.height / 2,
+        size.width,
+        size.height
+      );
+
+    }
 
     ctx.restore();
 
@@ -248,9 +294,6 @@
 
     // バー本体の向き
     ctx.rotate(angle);
-
-    // 画像の向きを補正
-    ctx.rotate(imageCorrection);
 
     ctx.filter = "none";
     ctx.globalAlpha = 1;
