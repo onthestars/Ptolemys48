@@ -2003,7 +2003,7 @@
 
       // 流星弾のブロック別ダメージ量
       const meteorDamage =
-        block.type === "unbreakable" ? 50 : 256;
+        block.type === "unbreakable" ? 125 : 256; //不死身ブロック : その他のブロック
 
       // ブロックにダメージを与える
       const result = GameBlock.damageBlock(
