@@ -49,6 +49,40 @@
   let paddleRotationElapsed = 0;
   let paddleRotationAnimating = false;
 
+  // ============================
+  // Rotationメーター・流星アタック
+  // ============================
+
+  // メーターのコマ数
+  const ROTATION_METER_CELLS = 10;
+
+  // 10コマ満タンまでの時間（秒）
+  const ROTATION_CHARGE_DURATION = 2.0;
+
+  // 短押し時の点灯時間（秒）
+  const ROTATION_SHORT_FLASH_DURATION = 0.18;
+
+  // 満タン時の明滅間隔（秒）
+  const ROTATION_BLINK_INTERVAL = 0.12;
+
+  // 回転ボタンが押されているか
+  let rotationButtonHeld = false;
+
+  // 長押しの経過時間
+  let rotationHoldElapsed = 0;
+
+  // メーターの蓄積数（0～10）
+  let rotationMeterCharge = 0;
+
+  // 短押し時の点灯経過時間
+  let rotationShortFlashElapsed = 0;
+
+  // 高速回転状態か
+  let rotationFastMode = false;
+
+  // 満タン時の明滅経過時間
+  let rotationBlinkElapsed = 0;
+
   // 星座バーの揺れ演出（回転ボタン押下時、壁に接する場合）
   const PADDLE_SHAKE_DURATION = 0.25;
   const PADDLE_SHAKE_AMPLITUDE = 5;
@@ -246,6 +280,9 @@
 
       // すべての読み込みが完了してからゲームを初期化
       initializeGame();
+
+      // Rotationメーターの初期配置
+      updateRotationMeterPosition();
 
     })
     .catch(error => {
@@ -2966,6 +3003,9 @@
       updatePaddleRotationAnimation(deltaTime);
     }
 
+    // Rotationメーターの蓄積・表示を更新
+    updateRotationMeter(deltaTime);
+
     // ゲーム状態を更新
     updateGame(deltaTime);
 
@@ -3085,6 +3125,175 @@
     paddleTrack.style.width =
       `${canvasWidth * 13 / 15}px`;
   }
+
+  // ============================
+  // 流星アタックRotationメーターの配置
+  // ============================
+
+  function updateRotationMeterPosition() {
+    const meter = document.getElementById("rotation-meter");
+    const stage = document.getElementById("game-stage");
+
+    if (!meter || !stage || !canvas) return;
+
+    const canvasRect = canvas.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+
+    if (!canvasRect.width || !canvasRect.height) return;
+
+    // Canvasの表示倍率
+    const scaleX = canvasRect.width / canvas.width;
+    const scaleY = canvasRect.height / canvas.height;
+
+    // ゲーム内部座標でのメーターサイズ
+    const meterWidth = 360 * scaleX;
+
+    // メーターの表示高さ
+    const meterHeight = 24;
+
+    // Canvasの中央に配置
+    const left =
+      canvasRect.left -
+      stageRect.left +
+      (canvasRect.width - meterWidth) / 2;
+
+    // 残機アイコンと同じ高さ（ゲーム座標Y=1140）
+    const top =
+      canvasRect.top -
+      stageRect.top +
+      1160 * scaleY;
+
+    meter.style.left = `${left}px`;
+    meter.style.top = `${top}px`;
+    meter.style.width = `${meterWidth}px`;
+    meter.style.height = `${meterHeight}px`;
+
+    // メーターを表示
+    meter.style.visibility = "visible";
+  }
+
+  // ============================
+  // Rotationメーターの表示更新
+  // ============================
+  function updateRotationMeterDisplay() {
+
+    const meter = document.getElementById("rotation-meter");
+
+    if (!meter) return;
+
+    const cells = meter.querySelectorAll(
+      ".rotation-meter-cell"
+    );
+
+    // 10コマの点灯状態を更新
+    cells.forEach((cell, index) => {
+
+      const isCharged =
+        index < rotationMeterCharge;
+
+      let isLit = isCharged;
+
+      // 満タン時は全体を明滅
+      if (rotationFastMode) {
+
+        isLit =
+          Math.floor(
+            rotationBlinkElapsed / ROTATION_BLINK_INTERVAL
+          ) % 2 === 0;
+      }
+
+      // 短押し時は左端だけ一瞬点灯
+      else if (
+        rotationShortFlashElapsed > 0 &&
+        index === 0
+      ) {
+        isLit = true;
+      }
+
+      cell.classList.toggle("is-lit", isLit);
+
+    });
+  }
+  // ============================
+  // Rotationメーターの蓄積更新
+  // ============================
+  function updateRotationMeter(deltaTime) {
+
+    // 回転ボタンを押している間
+    if (rotationButtonHeld) {
+
+      // 長押し時間を加算
+      rotationHoldElapsed += deltaTime;
+
+      // 2.5秒経過したら高速回転開始
+      if (
+        !rotationFastMode &&
+        rotationHoldElapsed >= ROTATION_CHARGE_DURATION
+      ) {
+        rotationMeterCharge = ROTATION_METER_CELLS;
+        rotationFastMode = true;
+        rotationBlinkElapsed = 0;
+
+        // 高速モード開始時に回転タイマーをリセット
+        rotationRepeatElapsed = 0;
+      }
+
+      // 高速モードでなければメーターを蓄積
+      if (!rotationFastMode) {
+
+        rotationMeterCharge = Math.min(
+          ROTATION_METER_CELLS,
+          Math.floor(
+            rotationHoldElapsed /
+            ROTATION_CHARGE_DURATION *
+            ROTATION_METER_CELLS
+          )
+        );
+      }
+
+      // 回転間隔を選択
+      const repeatInterval = rotationFastMode
+        ? ROTATION_FAST_INTERVAL
+        : ROTATION_REPEAT_INTERVAL;
+
+      // 連続回転の時間を計測
+      rotationRepeatElapsed += deltaTime;
+
+      if (
+        rotationRepeatElapsed >= repeatInterval
+      ) {
+        rotationRepeatElapsed -= repeatInterval;
+
+        if (!paddleRotationAnimating) {
+          handlePaddleRotate(
+            rotationButtonDirection,
+            90
+          );
+        }
+      }
+    }
+
+    // 高速回転中の明滅時間を更新
+    if (rotationFastMode) {
+      rotationBlinkElapsed += deltaTime;
+    }
+
+    // 短押し時の点灯時間を更新
+    if (rotationShortFlashElapsed > 0) {
+
+      rotationShortFlashElapsed -= deltaTime;
+
+      if (rotationShortFlashElapsed < 0) {
+        rotationShortFlashElapsed = 0;
+      }
+    }
+
+    // メーターの表示を更新
+    updateRotationMeterDisplay();
+  }
+
+  // 画面サイズ変更時にも配置を更新
+  window.addEventListener("resize", updateRotationMeterPosition);
 
   // 画面サイズ変更にも対応
   const resizeObserver = new ResizeObserver(updatePaddleTrackWidth);
@@ -3319,88 +3528,169 @@
     shotButton.addEventListener("click", handleShotButtonClick);
   }
 
-  // 左回転ボタン：1クリックにつき90度
+  // ============================
+  // 回転ボタン・Rotationメーター操作
+  // ============================
+
+  // 現在押されているポインター
+  let rotationActivePointerId = null;
+
+  // 長押し中の回転方向
+  let rotationButtonDirection = 0;
+
+  // 長押し中の回転間隔計測
+  let rotationRepeatElapsed = 0;
+
+  // 通常長押しの回転間隔（秒）
+  const ROTATION_REPEAT_INTERVAL = 0.4;
+
+  // 高速回転の間隔（秒）
+const ROTATION_FAST_INTERVAL = 0.06;
+
+  // 星座バーを90度回転
+  function handlePaddleRotate(direction, angle = 90) {
+
+    if (selectedBarType && window.GameSound) {
+      GameSound.playPaddleRotate();
+    }
+
+    if (paddleRotationAnimating) return;
+
+    if (
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "congratulations"
+    ) return;
+
+    const nextRotation =
+      paddleRotation + direction * angle;
+
+    if (!canRotatePaddle(nextRotation)) {
+      startPaddleShake();
+      renderGame();
+      return;
+    }
+
+    paddleRotationStart = paddleRotation;
+    paddleRotationTarget = nextRotation;
+    paddleRotationElapsed = 0;
+    paddleRotationAnimating = true;
+  }
+
+
+  // 回転ボタンを押したとき
+  function startRotationButtonHold(event, direction) {
+
+    event.preventDefault();
+
+    // すでに別のボタンを押している場合は無視
+    if (rotationActivePointerId !== null) return;
+
+    rotationActivePointerId = event.pointerId;
+
+    // 長押し蓄積を初期化
+    rotationButtonHeld = true;
+    rotationHoldElapsed = 0;
+    rotationButtonDirection = direction;
+    rotationRepeatElapsed = 0;
+    rotationMeterCharge = 0;
+    rotationFastMode = false;
+    rotationBlinkElapsed = 0;
+    rotationShortFlashElapsed = 0;
+
+    // 既存の90度回転を1回実行
+    handlePaddleRotate(direction);
+
+    // 指をボタンから外しても押下状態を追跡
+    if (event.currentTarget.setPointerCapture) {
+      event.currentTarget.setPointerCapture(
+        event.pointerId
+      );
+    }
+
+    updateRotationMeterDisplay();
+  }
+
+
+  // 回転ボタンを離したとき
+  function endRotationButtonHold(event) {
+
+    if (rotationActivePointerId === null) return;
+
+    // 別のポインターからのイベントは無視
+    if (
+      event &&
+      event.pointerId !== undefined &&
+      event.pointerId !== rotationActivePointerId
+    ) return;
+
+    const shortPress =
+      rotationHoldElapsed <
+      ROTATION_CHARGE_DURATION / ROTATION_METER_CELLS;
+
+    rotationActivePointerId = null;
+
+    rotationButtonHeld = false;
+
+    // 短押しなら左端を一瞬点灯
+    if (shortPress) {
+      rotationShortFlashElapsed =
+        ROTATION_SHORT_FLASH_DURATION;
+    }
+
+    // メーター・高速回転・連続回転をリセット
+    rotationHoldElapsed = 0;
+    rotationMeterCharge = 0;
+    rotationFastMode = false;
+    rotationBlinkElapsed = 0;
+
+    // 連続回転のタイマーと方向を初期化
+    rotationRepeatElapsed = 0;
+    rotationButtonDirection = 0;
+
+    updateRotationMeterDisplay();
+  }
+
+
+  // 左回転ボタン
   if (rotateLeftButton) {
-    rotateLeftButton.addEventListener("click", () => {
-
-      // バー選択後から回転操作音を鳴らす
-      if (
-        selectedBarType &&
-        window.GameSound
-      ) {
-        GameSound.playPaddleRotate();
+    rotateLeftButton.addEventListener(
+      "pointerdown",
+      (event) => {
+        startRotationButtonHold(event, -1);
       }
-
-      // 回転中は新しい操作を受け付けない
-      if (paddleRotationAnimating) {
-        return;
-      }
-
-      // クリア演出中は回転操作を受け付けない
-      if (
-        gameState.phase === "clear-wait" ||
-        gameState.phase === "congratulations"
-      ) {
-        return;
-      }
-
-      const nextRotation = paddleRotation - 90;
-
-      // 壁を越える場合は揺れで知らせる
-      if (!canRotatePaddle(nextRotation)) {
-        startPaddleShake();
-        renderGame();
-        return;
-      }
-
-      // 回転アニメーションを開始
-      paddleRotationStart = paddleRotation;
-      paddleRotationTarget = nextRotation;
-      paddleRotationElapsed = 0;
-      paddleRotationAnimating = true;
-    });
+    );
   }
 
-  // 右回転ボタン：1クリックにつき90度
+
+  // 右回転ボタン
   if (rotateRightButton) {
-    rotateRightButton.addEventListener("click", () => {
-
-      // バー選択後から回転操作音を鳴らす
-      if (
-        selectedBarType &&
-        window.GameSound
-      ) {
-        GameSound.playPaddleRotate();
+    rotateRightButton.addEventListener(
+      "pointerdown",
+      (event) => {
+        startRotationButtonHold(event, 1);
       }
-
-      // 回転中は新しい操作を受け付けない
-      if (paddleRotationAnimating) {
-        return;
-      }
-
-      // クリア演出中は回転操作を受け付けない
-      if (
-        gameState.phase === "clear-wait" ||
-        gameState.phase === "congratulations"
-      ) {
-        return;
-      }
-
-      const nextRotation = paddleRotation + 90;
-
-      // 壁を越える場合は揺れで知らせる
-      if (!canRotatePaddle(nextRotation)) {
-        startPaddleShake();
-        renderGame();
-        return;
-      }
-
-      // 回転アニメーションを開始
-      paddleRotationStart = paddleRotation;
-      paddleRotationTarget = nextRotation;
-      paddleRotationElapsed = 0;
-      paddleRotationAnimating = true;
-    });
+    );
   }
+
+
+  // ボタンを離したとき
+  window.addEventListener(
+    "pointerup",
+    endRotationButtonHold
+  );
+
+
+  // タッチ操作がキャンセルされたとき
+  window.addEventListener(
+    "pointercancel",
+    endRotationButtonHold
+  );
+
+
+  // ウィンドウからフォーカスが外れたとき
+  window.addEventListener(
+    "blur",
+    endRotationButtonHold
+  );
 
 })();
