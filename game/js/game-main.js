@@ -99,8 +99,8 @@
   // 流星弾の固定速度
   let meteorSpeed = 0;
 
-  // 流星弾の壁衝突回数
-  let meteorWallHitCount = 0;
+  // 流星アタック中の接触回数
+  let meteorContactCount = 0;
 
   // 流星弾が現在接触しているブロック
   let meteorOverlappingBlocks = new Set();
@@ -175,7 +175,7 @@
     meteorParticles = [];
     meteorParticleSpawnElapsed = 0;
 
-    meteorWallHitCount = 0;
+    meteorContactCount = 0;
     meteorOverlappingBlocks = new Set();
 
     // Rotationメーターを初期化
@@ -230,11 +230,36 @@
     // 流星状態を初期化
     meteorSavedSpeed = 0;
     meteorSpeed = 0;
-    meteorWallHitCount = 0;
+    meteorContactCount = 0;
     meteorOverlappingBlocks = new Set();
 
     // 破壊数をリセット
     meteorDestroyedBlockCount = 0;
+  }
+
+  // ============================
+  // 流星アタックの接触回数を加算
+  // ============================
+  function registerMeteorContact(ball, contactType) {
+
+    if (!meteorActive) return false;
+
+    meteorContactCount++;
+
+    console.log(
+      "流星アタック接触:",
+      contactType,
+      meteorContactCount,
+      "/ 3"
+    );
+
+    // 3回目の接触で流星アタック終了
+    if (meteorContactCount >= 3) {
+      endMeteorAttack(ball);
+      return false;
+    }
+
+    return true;
   }
 
   // ============================
@@ -262,15 +287,11 @@
 
       GameBall.reflectBall(ball, 0, 1);
 
-      meteorWallHitCount++;
-
       GameSound.playWallHit();
-    }
 
-    // 3回目の反射で通常ボールに戻す
-    if (meteorWallHitCount >= 3) {
-      endMeteorAttack(ball);
-      return;
+      if (!registerMeteorContact(ball, "外壁")) {
+        return;
+      }
     }
 
     // 左壁
@@ -280,14 +301,11 @@
 
       GameBall.reflectBall(ball, 1, 0);
 
-      meteorWallHitCount++;
-
       GameSound.playWallHit();
-    }
 
-    if (meteorWallHitCount >= 3) {
-      endMeteorAttack(ball);
-      return;
+      if (!registerMeteorContact(ball, "外壁")) {
+        return;
+      }
     }
 
     // 右壁
@@ -297,26 +315,17 @@
 
       GameBall.reflectBall(ball, -1, 0);
 
-      meteorWallHitCount++;
-
       GameSound.playWallHit();
-    }
 
-    if (meteorWallHitCount >= 3) {
-      endMeteorAttack(ball);
-      return;
+      if (!registerMeteorContact(ball, "外壁")) {
+        return;
+      }
     }
 
     // 流星弾の速度を一定に保つ
     if (meteorActive) {
       ball.speed = meteorSpeed;
     }
-
-    console.log(
-      "流星弾の壁反射:",
-      meteorWallHitCount,
-      "/ 3"
-    );
   }
 
   // 星座バーの揺れ演出（回転ボタン押下時、壁に接する場合）
@@ -1650,19 +1659,13 @@
     // 流星アタック中に星座バーへ衝突した場合
     if (wasMeteorActive) {
 
-      // 反射方向を維持して通常速度に戻す
-      endMeteorAttack(ball);
+      registerMeteorContact(ball, "星座バー");
 
     } else {
 
-      // 最低速度・最高速度を保証
       GameBall.enforceSpeedLimits(ball);
 
-      // Rotation満タン時、星座バー反射で流星アタック発動
-      if (
-        rotationFastMode &&
-        paddleShakeTime < 0
-      ) {
+      if (rotationFastMode && paddleShakeTime < 0) {
         activateMeteorAttack(ball);
       }
     }
@@ -1771,15 +1774,14 @@
 
     // 流星アタック中にノーマルバーへ衝突した場合
     if (meteorActive) {
-      endMeteorAttack(ball);
+
+      registerMeteorContact(ball, "ノーマルバー");
+
     } else {
+
       GameBall.enforceSpeedLimits(ball);
 
-      // Rotationメーター満タン時は流星アタックを発動
-      if (
-        rotationFastMode &&
-        paddleShakeTime < 0
-      ) {
+      if (rotationFastMode && paddleShakeTime < 0) {
         activateMeteorAttack(ball);
       }
     }
@@ -3996,7 +3998,7 @@
     meteorActive = false;
     meteorSavedSpeed = 0;
     meteorSpeed = 0;
-    meteorWallHitCount = 0;
+    meteorContactCount = 0;
     meteorOverlappingBlocks = new Set();
 
     // Rotationメーターの蓄積を禁止
