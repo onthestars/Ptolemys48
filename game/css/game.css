@@ -60,47 +60,6 @@ body {
   padding: 8px;
 }
 
-/* ============================
-   Rotationメーター
-   ============================ */
-
-#rotation-meter {
-  position: absolute;
-  z-index: 10;
-  width: 360px;
-  height: 24px;
-  box-sizing: border-box;
-  pointer-events: none;
-  visibility: hidden;
-}
-
-/* 10コマの配置 */
-#rotation-meter-track {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
-  gap: 5px;
-}
-
-/* 個々のメーターコマ */
-.rotation-meter-cell {
-  flex: 1;
-  height: 8px;
-  border: 1px solid rgba(180, 205, 230, 0.5);
-  border-radius: 1px;
-  background: rgba(10, 20, 40, 0.85);
-  box-sizing: border-box;
-}
-
-/* 点灯中のメーターコマ */
-.rotation-meter-cell.is-lit {
-  background: rgba(195, 225, 255, 0.95);
-  border-color: rgba(220, 240, 255, 1);
-  box-shadow: 0 0 5px rgba(160, 210, 255, 0.65);
-}
-
 /* ゲーム用Canvas */
 #game-canvas {
   display: block;
