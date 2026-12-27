@@ -105,9 +105,12 @@
   // 流星弾が現在接触しているブロック
   let meteorOverlappingBlocks = new Set();
 
+  // 流星アタック中の破壊ブロック数
+  let meteorDestroyedBlockCount = 0;
+
   // ============================
   // 流星アタックのチリ
-  // ============================
+  // =============================
   let meteorParticles = [];
 
   // チリの発生間隔
@@ -161,6 +164,9 @@
 
     // 流星アタック開始
     meteorActive = true;
+
+    // 流星アタック中の破壊数を初期化
+    meteorDestroyedBlockCount = 0;
 
     // 流星アタック発動音
     GameSound.playMeteorAttack();
@@ -217,7 +223,8 @@
 
     console.log(
       "流星アタック終了",
-      "通常速度:", meteorSavedSpeed.toFixed(2)
+      "通常速度:", meteorSavedSpeed.toFixed(2),
+      "破壊数:", meteorDestroyedBlockCount
     );
 
     // 流星状態を初期化
@@ -225,6 +232,9 @@
     meteorSpeed = 0;
     meteorWallHitCount = 0;
     meteorOverlappingBlocks = new Set();
+
+    // 破壊数をリセット
+    meteorDestroyedBlockCount = 0;
   }
 
   // ============================
@@ -1844,7 +1854,7 @@
           x: block.x + block.width / 2,
           y: block.y + block.height / 2,
           score: awardedScore,
-          elapsed: 0
+          elapsed: 0,
         });
       }
 
@@ -2003,7 +2013,7 @@
 
       // 流星弾のブロック別ダメージ量
       const meteorDamage =
-        block.type === "unbreakable" ? 125 : 256; //不死身ブロック : その他のブロック
+        block.type === "unbreakable" ? 125 : 256;
 
       // ブロックにダメージを与える
       const result = GameBlock.damageBlock(
@@ -2022,15 +2032,30 @@
           GameSound.playSoftBreakTone();
         }
 
+        // 今回の流星アタックで破壊したブロック数を加算
+        // ブロックの種類は問わない
+        meteorDestroyedBlockCount++;
+
+        // 破壊順に応じた流星倍率
+        // 1個目: 1.00倍
+        // 2個目: 1.25倍
+        // 3個目: 1.50倍
+        // 以降、1個増えるごとに0.25倍加算
+        const meteorMultiplier =
+          1 + (meteorDestroyedBlockCount - 1) * 0.25;
+
         // 選択中の星座の得点倍率を取得
         const scoreMultiplier =
           GameBalance.getScoreMultiplier(
             selectedConstellation?.id
           );
 
-        // 得点倍率を適用して得点を加算
+        // 星座倍率と流星倍率を両方適用
+        // 最後に一度だけ四捨五入
         const awardedScore = Math.round(
-          result.score * (scoreMultiplier ?? 1)
+          result.score *
+          (scoreMultiplier ?? 1) *
+          meteorMultiplier
         );
 
         gameState.score += awardedScore;
@@ -2041,8 +2066,19 @@
           x: block.x + block.width / 2,
           y: block.y + block.height / 2,
           score: awardedScore,
-          elapsed: 0
+          elapsed: 0,
+
+          // 1個目は白、2個目以降は黄色
+          meteorBonus: meteorDestroyedBlockCount >= 2
         });
+
+        console.log(
+          "流星アタック破壊ボーナス",
+          "破壊数:", meteorDestroyedBlockCount,
+          "流星倍率:", meteorMultiplier.toFixed(2),
+          "星座倍率:", scoreMultiplier ?? 1,
+          "獲得得点:", awardedScore
+        );
       }
     }
 
@@ -2569,7 +2605,6 @@
 
     // SCOREと同じドット風フォント
     ctx.font = '28px "PressStart2P", monospace';
-    ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -2580,6 +2615,10 @@
 
       // 徐々に透明にする
       ctx.globalAlpha = 1 - progress;
+
+      // 流星アタックの2個目以降は黄色
+      ctx.fillStyle =
+        popup.meteorBonus ? "#FFFF00" : "#FFFFFF";
 
       // 獲得ポイントを表示（数字のみ）
       ctx.fillText(
