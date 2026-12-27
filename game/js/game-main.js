@@ -506,9 +506,6 @@
       // すべての読み込みが完了してからゲームを初期化
       initializeGame();
 
-      // Rotationメーターの初期配置
-      updateRotationMeterPosition();
-
     })
     .catch(error => {
 
@@ -2386,8 +2383,6 @@
         rotationBlinkElapsed = 0;
         rotationShortFlashElapsed = 0;
 
-        updateRotationMeterDisplay();
-
         // 30秒タイマーをリセットする
         gameState.roundAccelerationTime = 0;
         gameState.autoShotElapsedTime = null;
@@ -2680,6 +2675,9 @@
 
     // ボール本体を描画
     GameBall.drawBall(ctx, ball);
+
+    // Rotationメーターを描画
+    drawRotationMeter(ctx);
 
     // 星座線そのものを自機バーとして描画
     if (
@@ -3676,92 +3674,71 @@
   }
 
   // ============================
-  // 流星アタックRotationメーターの配置
+  // RotationメーターのCanvas描画
   // ============================
+  function drawRotationMeter(ctx) {
 
-  function updateRotationMeterPosition() {
-    const meter = document.getElementById("rotation-meter");
-    const stage = document.getElementById("game-stage");
+    const meterWidth = 360;
+    const meterAreaHeight = 24;
+    const cellHeight = 8;
+    const gap = 5;
 
-    if (!meter || !stage || !canvas) return;
+    const meterX = (canvas.width - meterWidth) / 2;
+    const meterY = 1160;
 
-    const canvasRect = canvas.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
+    const cellWidth =
+      (meterWidth - gap * (ROTATION_METER_CELLS - 1)) /
+      ROTATION_METER_CELLS;
 
-    if (!canvasRect.width || !canvasRect.height) return;
+    ctx.save();
 
-    // Canvasの表示倍率
-    const scaleX = canvasRect.width / canvas.width;
-    const scaleY = canvasRect.height / canvas.height;
-
-    // ゲーム内部座標でのメーターサイズ
-    const meterWidth = 360 * scaleX;
-
-    // メーターの表示高さ
-    const meterHeight = 24;
-
-    // Canvasの中央に配置
-    const left =
-      canvasRect.left -
-      stageRect.left +
-      (canvasRect.width - meterWidth) / 2;
-
-    // 残機アイコンと同じ高さ（ゲーム座標Y=1140）
-    const top =
-      canvasRect.top -
-      stageRect.top +
-      1160 * scaleY;
-
-    meter.style.left = `${left}px`;
-    meter.style.top = `${top}px`;
-    meter.style.width = `${meterWidth}px`;
-    meter.style.height = `${meterHeight}px`;
-
-    // メーターを表示
-    meter.style.visibility = "visible";
-  }
-
-  // ============================
-  // Rotationメーターの表示更新
-  // ============================
-  function updateRotationMeterDisplay() {
-
-    const meter = document.getElementById("rotation-meter");
-
-    if (!meter) return;
-
-    const cells = meter.querySelectorAll(
-      ".rotation-meter-cell"
-    );
-
-    // 10コマの点灯状態を更新
-    cells.forEach((cell, index) => {
+    for (let index = 0; index < ROTATION_METER_CELLS; index++) {
 
       const isCharged =
         index < rotationMeterCharge;
 
       let isLit = isCharged;
 
-      // 満タン時は全体を明滅
       if (rotationFastMode) {
 
         isLit =
           Math.floor(
             rotationBlinkElapsed / ROTATION_BLINK_INTERVAL
           ) % 2 === 0;
-      }
 
-      // 短押し時は左端だけ一瞬点灯
-      else if (
+      } else if (
         rotationShortFlashElapsed > 0 &&
         index === 0
       ) {
+
         isLit = true;
       }
 
-      cell.classList.toggle("is-lit", isLit);
+      const x = meterX + index * (cellWidth + gap);
+      const y = meterY + (meterAreaHeight - cellHeight) / 2;
 
-    });
+      ctx.fillStyle = isLit
+        ? "rgba(195, 225, 255, 0.95)"
+        : "rgba(10, 20, 40, 0.85)";
+
+      ctx.strokeStyle = isLit
+        ? "rgba(220, 240, 255, 1)"
+        : "rgba(180, 205, 230, 0.5)";
+
+      ctx.lineWidth = 1;
+
+      if (isLit) {
+        ctx.shadowColor = "rgba(160, 210, 255, 0.65)";
+        ctx.shadowBlur = 5;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.fillRect(x, y, cellWidth, cellHeight);
+      ctx.strokeRect(x, y, cellWidth, cellHeight);
+    }
+
+    ctx.restore();
   }
 
   // ============================
@@ -3842,13 +3819,7 @@
         rotationShortFlashElapsed = 0;
       }
     }
-
-    // メーターの表示を更新
-    updateRotationMeterDisplay();
   }
-
-  // 画面サイズ変更時にも配置を更新
-  window.addEventListener("resize", updateRotationMeterPosition);
 
   // 画面サイズ変更にも対応
   const resizeObserver = new ResizeObserver(updatePaddleTrackWidth);
@@ -4124,8 +4095,6 @@
       rotationBlinkElapsed = 0;
       rotationShortFlashElapsed = 0;
 
-      updateRotationMeterDisplay();
-
       // ショット音
       if (window.GameSound) {
         GameSound.playShot();
@@ -4206,8 +4175,6 @@
 
     // 既存の90度回転を1回実行
     handlePaddleRotate(direction);
-
-    updateRotationMeterDisplay();
   }
 
   // 画面上の回転ボタンを押したとき
@@ -4271,8 +4238,6 @@
     // 連続回転のタイマーと方向を初期化
     rotationRepeatElapsed = 0;
     rotationButtonDirection = 0;
-
-    updateRotationMeterDisplay();
   }
 
 
