@@ -170,73 +170,105 @@
     };
   }
 
+
   // ============================
   // ノーマルバーの描画
   // ============================
-  
-function draw(ctx, centerX, centerY, rotation = 0) {
-  if (!loaded) return;
 
-  const now = Date.now();
-  const image = now < lightingUntil
-    ? lightingImage
-    : normalImage;
+  function draw(ctx, centerX, centerY, rotation = 0) {
 
-  const size = getSize();
-  if (!size) return;
+    if (!loaded) return;
 
-  const angle =
-    normalizeRotation(rotation) * Math.PI / 180;
+    const now = Date.now();
 
-  ctx.save();
+    // 通常画像・衝突時点灯画像を選択
+    const image = now < lightingUntil
+      ? lightingImage
+      : normalImage;
 
-  // ----------------------------
-  // 影を描画（常に右下方向）
-  // ----------------------------
-  ctx.save();
+    const size = getSize();
 
-  // 影の中心位置を右下へずらす
-  ctx.translate(
-    centerX + 15,
-    centerY + 20
-  );
+    if (!size) return;
 
-  // 影の形状はバー本体と同じ角度に回転
-  ctx.rotate(angle);
+    const angleDegrees = normalizeRotation(rotation);
+    const angle = angleDegrees * Math.PI / 180;
 
-  ctx.globalAlpha = 0.8;
-  ctx.filter = "brightness(0)";
+    // ----------------------------
+    // 画像自体の回転方向
+    //
+    // 0°・180°：元画像の向き
+    // 90°・270°：左に90°回転
+    // ----------------------------
 
-  ctx.drawImage(
-    image,
-    -size.width / 2,
-    -size.height / 2,
-    size.width,
-    size.height
-  );
+    const imageAngleDegrees =
+      angleDegrees === 90 || angleDegrees === 270
+        ? -90
+        : 0;
 
-  ctx.restore();
+    const imageAngle =
+      imageAngleDegrees * Math.PI / 180;
 
-  // ----------------------------
-  // ノーマルバー本体を描画
-  // ----------------------------
-  ctx.save();
+    // バー本体の回転に対する画像の補正角度
+    const imageCorrection = imageAngle - angle;
 
-  ctx.translate(centerX, centerY);
-  ctx.rotate(angle);
+    ctx.save();
 
-  ctx.drawImage(
-    image,
-    -size.width / 2,
-    -size.height / 2,
-    size.width,
-    size.height
-  );
+    // ----------------------------
+    // 影を描画（常に右下方向）
+    // ----------------------------
 
-  ctx.restore();
+    ctx.save();
 
-  ctx.restore();
-}
+    ctx.translate(
+      centerX + 15,
+      centerY + 20
+    );
+
+    ctx.rotate(angle);
+
+    ctx.globalAlpha = 0.8;
+    ctx.filter = "brightness(0)";
+
+    ctx.drawImage(
+      image,
+      -size.width / 2,
+      -size.height / 2,
+      size.width,
+      size.height
+    );
+
+    ctx.restore();
+
+    // ----------------------------
+    // ノーマルバー本体を描画
+    // ----------------------------
+
+    ctx.save();
+
+    ctx.translate(centerX, centerY);
+
+    // バー本体の向き
+    ctx.rotate(angle);
+
+    // 画像の陰影方向を補正
+    ctx.rotate(imageCorrection);
+
+    ctx.filter = "none";
+    ctx.globalAlpha = 1;
+
+    ctx.drawImage(
+      image,
+      -size.width / 2,
+      -size.height / 2,
+      size.width,
+      size.height
+    );
+
+    ctx.restore();
+
+    ctx.restore();
+  }
+
 
   // ============================
   // ボール衝突時の点灯
@@ -369,19 +401,19 @@ function draw(ctx, centerX, centerY, rotation = 0) {
       normalX * sin + normalY * cos;
 
     // 押し戻し量
-const isInside =
-  Math.abs(localX) <= halfWidth &&
-  Math.abs(localY) <= halfHeight;
+    const isInside =
+      Math.abs(localX) <= halfWidth &&
+      Math.abs(localY) <= halfHeight;
 
-const penetration = isInside
-  ? ball.radius + distance
-  : ball.radius - distance;
+    const penetration = isInside
+      ? ball.radius + distance
+      : ball.radius - distance;
 
-return {
-  normalX: worldNormalX,
-  normalY: worldNormalY,
-  penetration
-};
+    return {
+      normalX: worldNormalX,
+      normalY: worldNormalY,
+      penetration
+    };
 
   }
 
