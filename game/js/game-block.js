@@ -65,7 +65,7 @@
     unbreakable: {
       label: "不死身",
       durability: 256,
-      score: 500,
+      score: 1000,
       color: "#D4AF37"
     }
   };
