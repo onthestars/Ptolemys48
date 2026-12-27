@@ -134,10 +134,10 @@ body {
   user-select: none;
 }
 
-/* 赤い球形レバー */
+/* 赤い球形左右移動用レバー */
 #paddle-control-thumb {
   position: absolute;
-  top: 50%;
+  top: calc(50% - 10px);
   left: 50%;
   width: 36px;
   height: 36px;
