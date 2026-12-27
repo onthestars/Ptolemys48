@@ -3679,8 +3679,8 @@
   function drawRotationMeter(ctx) {
 
     const meterWidth = 360;
-    const meterAreaHeight = 24;
-    const cellHeight = 8;
+    const meterAreaHeight = 48; // メーターのサイズ
+    const cellHeight = 16; // メーターのサイズ
     const gap = 5;
 
     const meterX = (canvas.width - meterWidth) / 2;
