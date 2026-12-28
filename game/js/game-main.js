@@ -3595,6 +3595,9 @@
     // Rotationメーターの蓄積・表示を更新
     updateRotationMeter(deltaTime);
 
+    // キーボードの左右矢印キーによるバー移動
+    updateKeyboardPaddle(deltaTime, timestamp);
+
     // ゲーム状態を更新
     updateGame(deltaTime);
 
@@ -3702,6 +3705,72 @@
     }
 
     renderGame();
+  }
+
+  // 左右矢印キーを押している間、バーを一定速度で移動
+  const KEYBOARD_PADDLE_SPEED = 600; // ゲーム座標px/秒
+  let keyboardPaddleDirection = 0;
+
+  function updateKeyboardPaddle(deltaTime, timestamp) {
+
+    if (
+      keyboardPaddleDirection === 0 ||
+      deltaTime <= 0 ||
+      !paddleTrack
+    ) {
+      return;
+    }
+
+    // クリア演出中は移動しない
+    if (
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "congratulations"
+    ) {
+      return;
+    }
+
+    const rect = paddleTrack.getBoundingClientRect();
+    if (rect.width <= 0) return;
+
+    let paddleHalfWidth = paddle.width / 2;
+
+    // ノーマルバーは回転後の外形サイズを使用
+    if (selectedBarType === "normal") {
+      const rotatedSize =
+        GameNormalBar.getRotatedSize(paddleRotation);
+
+      if (rotatedSize) {
+        paddleHalfWidth = rotatedSize.width / 2;
+      }
+    }
+
+    const leftLimit =
+      GameMap.SIDE_WALL_WIDTH + paddleHalfWidth;
+
+    const rightLimit =
+      GameMap.MAP_WIDTH -
+      GameMap.SIDE_WALL_WIDTH -
+      paddleHalfWidth;
+
+    const nextX = Math.max(
+      leftLimit,
+      Math.min(
+        rightLimit,
+        paddle.x +
+          keyboardPaddleDirection *
+          KEYBOARD_PADDLE_SPEED *
+          deltaTime
+      )
+    );
+
+    const ratio =
+      (nextX - leftLimit) / (rightLimit - leftLimit);
+
+    // 既存の移動処理を利用し、つまみ・移動速度も同期
+    movePaddle(
+      rect.left + ratio * rect.width,
+      timestamp
+    );
   }
 
   function updatePaddleTrackWidth() {
@@ -4156,7 +4225,7 @@
   // 現在押されているポインター
   let rotationActivePointerId = null;
 
-  // キーボードで押されているCtrlキー
+  // キーボードで押されている回転キー（A / F）
   let rotationKeyboardCode = null;
 
   // 長押し中の回転方向
@@ -4324,28 +4393,71 @@
     endRotationButtonHold();
 
     rotationKeyboardCode = null;
+    keyboardPaddleDirection = 0;
+    paddleVelocityX = 0;
 
   });
 
 
   // ============================
-  // PCキーボードによる回転操作
+  // PCキーボード操作
+  // ← / →：バー移動 / A：左回転 / F：右回転 / Space：ショット
   // ============================
+
+  // 入力欄などで文字入力中はゲーム操作に使用しない
+  function isTextInputTarget(target) {
+    return target instanceof Element && Boolean(
+      target.closest(
+        'input, textarea, select, [contenteditable="true"], [contenteditable=""]'
+      )
+    );
+  }
 
   window.addEventListener("keydown", (event) => {
 
-    // 左右Ctrlキー以外は無視
+    if (event.defaultPrevented || isTextInputTarget(event.target)) {
+      return;
+    }
+
+    // 左右矢印キー：移動バー
     if (
-      event.code !== "ControlLeft" &&
-      event.code !== "ControlRight"
+      event.code === "ArrowLeft" ||
+      event.code === "ArrowRight"
     ) {
+      event.preventDefault();
+
+      if (!event.repeat) {
+        keyboardPaddleDirection =
+          event.code === "ArrowLeft" ? -1 : 1;
+
+        // キー操作開始時に移動速度の計測を初期化
+        paddleVelocityX = 0;
+        previousPaddleMoveTime = event.timeStamp;
+      }
+
+      return;
+    }
+
+    // 青色ボタン：スペースキーでクリックと同じ処理
+    if (event.code === "Space") {
+      event.preventDefault();
+
+      // キーリピートによる連続発射を防止
+      if (event.repeat) return;
+
+      handleShotButtonClick();
+      return;
+    }
+
+    // Aキー：左回転 / Fキー：右回転
+    if (event.code !== "KeyA" && event.code !== "KeyF") {
       return;
     }
 
     event.preventDefault();
 
-    // 連続したkeydownイベントは無視
-    if (rotationKeyboardCode !== null) return;
+    // 押しっぱなしによるkeydownの重複を無視
+    if (event.repeat || rotationKeyboardCode !== null) return;
 
     // マウスの回転ボタン操作中は無視
     if (rotationActivePointerId !== null) return;
@@ -4360,26 +4472,36 @@
 
     rotationKeyboardCode = event.code;
 
-    // 左Ctrl：左回転、右Ctrl：右回転
-    const direction =
-      event.code === "ControlLeft" ? -1 : 1;
-
+    const direction = event.code === "KeyA" ? -1 : 1;
     beginRotationHold(direction);
 
   });
 
   window.addEventListener("keyup", (event) => {
 
-    // 押しているCtrlキーが離された場合だけ処理
-    if (event.code !== rotationKeyboardCode) return;
+    // 左右矢印キーによるバー移動を解除
+    if (
+      event.code === "ArrowLeft" ||
+      event.code === "ArrowRight"
+    ) {
+      event.preventDefault();
+      keyboardPaddleDirection = 0;
+      paddleVelocityX = 0;
+      return;
+    }
 
-    event.preventDefault();
+    // A/Fキーの回転操作を解除
+    if (event.code === rotationKeyboardCode) {
+      event.preventDefault();
+      endRotationButtonHold();
+      rotationKeyboardCode = null;
+      return;
+    }
 
-    // 回転終了処理を先に実行
-    endRotationButtonHold();
-
-    // キーボード操作を解除
-    rotationKeyboardCode = null;
+    // Spaceキーによるページスクロールを防止
+    if (event.code === "Space" && !isTextInputTarget(event.target)) {
+      event.preventDefault();
+    }
 
   });
 
