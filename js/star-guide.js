@@ -979,6 +979,23 @@
 
       </div>
 
+                    <!-- ・・▼ -->
+              <div style="
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0px;
+                margin-top: -6px;
+                margin-bottom: 8px;
+                color: rgba(190,210,240,0.8);
+                font-size: 10px;
+                line-height: 0.5;
+              ">
+                <span>・</span>
+                <span>・</span>
+                <span style="margin-top:2px;">▼</span>
+              </div>
+
       <!-- 星空ガイド共有ボタン -->
       <div class="star-guide-share-row">
 
@@ -1383,8 +1400,8 @@
             aria-label="今日にもどる"
             title="今日にもどる"
           >
-            <span>今日に</span>
-            <span>もどる</span>
+            <span>今日を</span>
+            <span>表示</span>
           </button>
 
           <button
