@@ -548,3 +548,64 @@ body {
   background: transparent;
   color: inherit;
 }
+
+/* ============================
+   PC表示：操作キーの案内
+   ============================ */
+
+@media (min-width: 769px) {
+  /* 移動バー：左右矢印キー */
+  #paddle-control-track::before,
+  #paddle-control-track::after {
+    position: absolute;
+    top: -18px;
+    color: rgba(220, 230, 245, 0.78);
+    font-family: Meiryo, sans-serif;
+    font-size: 10px;
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  #paddle-control-track::before {
+    content: "[←]";
+    left: 0;
+  }
+
+  #paddle-control-track::after {
+    content: "[→]";
+    right: 0;
+  }
+
+  /* 回転・ショットボタン */
+  #game-action-buttons #rotate-left-button::after,
+  #game-action-buttons #shot-button::after,
+  #game-action-buttons #rotate-right-button::after {
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(220, 230, 245, 0.78);
+    font-family: Meiryo, sans-serif;
+    font-size: 10px;
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  #game-action-buttons #rotate-left-button::after {
+    content: "[A]";
+  }
+
+  #game-action-buttons #shot-button::after {
+    content: "[SPACE]";
+  }
+
+  #game-action-buttons #rotate-right-button::after {
+    content: "[F]";
+  }
+}
