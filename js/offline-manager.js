@@ -16,6 +16,7 @@
   let isOnline = navigator.onLine;
   let checkInProgress = false;
   let lastAppliedState = null;
+  let lastPrecacheRequest = 0;
 
   const banner = document.createElement("div");
   banner.id = bannerId;
@@ -38,6 +39,27 @@
     </span>
   `;
   document.body.appendChild(banner);
+
+  function requestOptionalCacheRetry() {
+    if (!isOnline || !("serviceWorker" in navigator)) return;
+
+    // 接続確認が頻繁に成功しても、再試行要求は30秒に1回まで。
+    const now = Date.now();
+    if (now - lastPrecacheRequest < 30000) return;
+    lastPrecacheRequest = now;
+
+    navigator.serviceWorker.getRegistration("./")
+      .then((registration) => {
+        if (registration && registration.active) {
+          registration.active.postMessage({
+            type: "PTO48_RETRY_OPTIONAL_CACHE"
+          });
+        }
+      })
+      .catch((error) => {
+        console.warn("Ptolemys48: optional cache retry request failed.", error);
+      });
+  }
 
   function updateHomeButtons() {
     for (const id of unavailableButtonIds) {
@@ -98,6 +120,8 @@
         detail: { online: isOnline }
       }));
     }
+
+    if (isOnline) requestOptionalCacheRetry();
   }
 
   async function probeEndpoint(url, timeoutMs = 3500) {
@@ -180,6 +204,9 @@
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./service-worker.js", {
         scope: "./"
+      }).then(() => {
+        // 登録後、オンラインなら未取得ファイルの再試行を依頼する。
+        requestOptionalCacheRetry();
       }).catch((error) => {
         console.error("Ptolemys48: Service Worker registration failed.", error);
       });
