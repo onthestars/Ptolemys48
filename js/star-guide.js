@@ -973,7 +973,7 @@
           class="datetime-now guide-planetarium-button"
         >
           <span class="guide-button-label">
-            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:1.0em;">(${["日", "月", "火", "水", "木", "金", "土"][today.getDay()]})</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span><span style="font-size:0.8em;">を</span>見る
+            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:1.0em;">(${["日", "月", "火", "水", "木", "金", "土"][today.getDay()]})</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span><span style="font-size:0.8em;">を</span><span style="font-size:1.2em;">見る</span>
           </span>
         </button>
 
@@ -1435,6 +1435,44 @@
       </div>
     `;
   }
+
+  // =================================
+  // 日付ボタンの文字幅自動調整
+  // =================================
+
+  function adjustDateButtonFontSize() {
+
+    const button = document.getElementById("showSelectedDateBtn");
+    if (!button) return;
+
+    const label = button.querySelector(".guide-button-label");
+    if (!label) return;
+
+    // ボタンが非表示の場合は計測しない
+    if (button.clientWidth <= 0) return;
+
+    // 文字サイズを初期状態に戻す
+    label.style.fontSize = "";
+
+    // ボタン幅の95%を上限にする
+    const availableWidth = button.clientWidth * 0.95;
+
+    // 文字の実際の横幅を取得
+    const actualWidth = label.scrollWidth;
+
+    // 95%を超える場合だけ文字サイズを縮小
+    if (actualWidth > availableWidth) {
+
+      const scale = availableWidth / actualWidth;
+
+      label.style.fontSize = `${scale * 100}%`;
+    }
+  }
+
+  // 画面幅変更時にも文字サイズを再調整
+  window.addEventListener("resize", function () {
+    requestAnimationFrame(adjustDateButtonFontSize);
+  });
 
   // ▼ 上部の日付ボタンをフラッシュ
 
@@ -2207,6 +2245,9 @@
         meteorMessage,
       });
 
+      // 日付ボタンの文字幅を自動調整
+      adjustDateButtonFontSize();
+
       initializeStarGuideEvents(content, today);
     } catch (error) {
       console.error("月の情報の取得に失敗しました:", error);
@@ -2294,6 +2335,10 @@
       window.bringPanelToFront(panel);
 
       // 共通アニメーションを再実行
+
+      // パネル表示後に日付ボタンの文字幅を再調整
+      requestAnimationFrame(adjustDateButtonFontSize);
+
       panel.classList.remove("panel-fade-in");
       void panel.offsetWidth;
       panel.classList.add("panel-fade-in");
