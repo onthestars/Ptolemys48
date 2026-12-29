@@ -1,17 +1,17 @@
 /* =========================================
    service-worker.js
-   Ptolemys48 オフラインキャッシュ管理
+   Ptolemys48 オフラインキャッシュ管理 v4
 ========================================= */
 
 "use strict";
 
 const CACHE_PREFIX = "pto48-offline-";
 // キャッシュ内容を変更するときは、必ず末尾の番号を上げる。
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 
-// 星空ガイドとプラネタリウムの表示に必要なファイル。
-// ゲーム関連ファイルは事前キャッシュにも実行時キャッシュにも保存しない。
-const PRECACHE_FILES = [
+// 必須ファイル：アプリの基本表示・操作に必要なHTML/CSS/JavaScript。
+// ここで失敗した場合だけ、新しいService Workerのinstallを失敗させる。
+const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
@@ -67,14 +67,17 @@ const PRECACHE_FILES = [
   "./js/keyboard-controls.js",
   "./js/offline-manager.js",
 
-  // 星図ページ
+  // 星図ページ本体
   "./star-chart/index.html",
   "./star-chart/css/star-chart.css",
   "./star-chart/js/star-style.js",
   "./star-chart/js/star-chart-common.js",
   "./star-chart/js/star-chart.js",
-  "./star-chart/js/star-warp.js",
+  "./star-chart/js/star-warp.js"
+];
 
+// 追加ファイル：一部の取得に失敗しても、ほかのファイルの保存を続ける。
+const OPTIONAL_FILES = [
   // 星図が実際に読み込むJSONデータ
   "./star-chart/data/stars-hyg-v42.json",
   "./star-chart/data/deep-sky-objects.json",
@@ -99,7 +102,7 @@ const PRECACHE_FILES = [
   "./image/common/moon6-half.png",
   "./image/common/moon-harvest.png",
 
-  // 星空ガイドの月齢画像
+  // 星空ガイドの月齢画像16枚
   ...Array.from({ length: 16 }, (_, i) =>
     `./image/common/moon-phase-${String(i + 1).padStart(2, "0")}.png`
   ),
@@ -137,43 +140,110 @@ const PRECACHE_FILES = [
   "./image/icon/icon-512.png"
 ];
 
-async function installPrecache() {
-  const cache = await caches.open(CACHE_NAME);
-  const urls = PRECACHE_FILES.map((path) =>
-    new URL(path, self.registration.scope).toString()
-  );
+const ALL_CACHE_FILES = [...CORE_FILES, ...OPTIONAL_FILES];
+const SCOPE_URL = self.registration.scope;
+const CACHE_PATHS = new Set(
+  ALL_CACHE_FILES.map((path) => new URL(path, SCOPE_URL).pathname)
+);
+const OPTIONAL_URLS = OPTIONAL_FILES.map((path) =>
+  new URL(path, SCOPE_URL).toString()
+);
 
-  // 404/500も失敗として扱う。各バッチの処理完了後に失敗を判定するため、
-  // 途中でキャッシュ削除と書き込みが競合しない。
+async function fetchAndCache(cache, url, attempts = 2) {
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(url, { cache: "reload" });
+      if (!response || !response.ok) {
+        throw new Error(
+          `Cache fetch failed: ${response ? response.status : "no response"} ${url}`
+        );
+      }
+      await cache.put(url, response.clone());
+      return true;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  console.warn("Ptolemys48: file could not be cached yet.", url, lastError);
+  return false;
+}
+
+async function cacheCoreFiles() {
+  const cache = await caches.open(CACHE_NAME);
+  const urls = CORE_FILES.map((path) => new URL(path, SCOPE_URL).toString());
   const batchSize = 8;
 
-  try {
-    for (let start = 0; start < urls.length; start += batchSize) {
-      const batch = urls.slice(start, start + batchSize);
-      const results = await Promise.allSettled(batch.map(async (url) => {
-        const response = await fetch(url, { cache: "reload" });
+  for (let start = 0; start < urls.length; start += batchSize) {
+    const batch = urls.slice(start, start + batchSize);
+    const results = await Promise.allSettled(
+      batch.map((url) => fetchAndCache(cache, url, 2))
+    );
 
-        if (!response || !response.ok) {
-          throw new Error(`Precache failed: ${response ? response.status : "no response"} ${url}`);
-        }
-
-        await cache.put(url, response.clone());
-      }));
-
-      const failed = results.find((result) => result.status === "rejected");
-      if (failed) throw failed.reason;
+    const failed = results.find(
+      (result) => result.status === "rejected" || result.value !== true
+    );
+    if (failed) {
+      throw failed.status === "rejected"
+        ? failed.reason
+        : new Error("必須ファイルの取得に失敗しました。");
     }
-  } catch (error) {
-    // 新キャッシュだけを破棄。稼働中の旧キャッシュには触れない。
-    await caches.delete(CACHE_NAME);
-    throw error;
+  }
+}
+
+// 追加ファイルは個別に処理する。失敗してもキャッシュ全体を削除しない。
+async function cacheOptionalFiles({ onlyMissing = false } = {}) {
+  const cache = await caches.open(CACHE_NAME);
+  const batchSize = 4;
+  let saved = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (let start = 0; start < OPTIONAL_URLS.length; start += batchSize) {
+    const batch = OPTIONAL_URLS.slice(start, start + batchSize);
+
+    const results = await Promise.all(batch.map(async (url) => {
+      if (onlyMissing) {
+        const existing = await cache.match(url);
+        if (existing) return "skipped";
+      }
+
+      const success = await fetchAndCache(cache, url, 2);
+      return success ? "saved" : "failed";
+    }));
+
+    for (const result of results) {
+      if (result === "saved") saved++;
+      else if (result === "skipped") skipped++;
+      else failed++;
+    }
+  }
+
+  if (failed > 0) {
+    console.warn(
+      `Ptolemys48: optional cache finished. saved=${saved}, skipped=${skipped}, failed=${failed}`
+    );
+  } else {
+    console.info(
+      `Ptolemys48: optional cache finished. saved=${saved}, skipped=${skipped}, failed=0`
+    );
   }
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    await installPrecache();
-    await self.skipWaiting();
+    try {
+      // 必須ファイルを確保してから、追加ファイルの取得に進む。
+      await cacheCoreFiles();
+      await cacheOptionalFiles();
+      await self.skipWaiting();
+    } catch (error) {
+      // 新キャッシュだけを破棄。稼働中の旧キャッシュには触れない。
+      await caches.delete(CACHE_NAME);
+      throw error;
+    }
   })());
 });
 
@@ -181,7 +251,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
 
-    // 新バージョンのinstallが成功してactivateした後にだけ旧版を整理する。
+    // v4のinstall成功後に旧版を整理する。
     await Promise.all(
       keys
         .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
@@ -192,25 +262,33 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+// オンライン復帰時などに、未取得の追加ファイルだけを再試行する。
+self.addEventListener("message", (event) => {
+  if (!event.data || event.data.type !== "PTO48_RETRY_OPTIONAL_CACHE") return;
+
+  event.waitUntil((async () => {
+    try {
+      await cacheOptionalFiles({ onlyMissing: true });
+    } catch (error) {
+      console.warn("Ptolemys48: optional cache retry did not finish.", error);
+    }
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-
   if (request.method !== "GET") return;
 
   const requestUrl = new URL(request.url);
-
   // 外部サイトへの通信や別オリジンのリソースには介入しない。
   if (requestUrl.origin !== self.location.origin) return;
 
-  // ゲーム関連ファイルはオンライン時にネットワークから取得するが、
-  // 事前キャッシュ・実行時キャッシュのどちらにも保存しない。
-  // オフライン時は503を返し、ゲームを利用できない仕様を維持する。
-  const gamePath = new URL("./game/", self.registration.scope).pathname;
+  // ゲーム関連ファイルはネットワークのみ。キャッシュには保存しない。
+  const gamePath = new URL("./game/", SCOPE_URL).pathname;
   if (requestUrl.pathname.startsWith(gamePath)) {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
-        return response;
+        return await fetch(request);
       } catch (networkError) {
         return new Response("オフラインのため、ゲームは利用できません。", {
           status: 503,
@@ -224,19 +302,21 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    const isAllowedCachePath = CACHE_PATHS.has(requestUrl.pathname);
 
     try {
       // オンライン時はネットワークを優先する。
       const response = await fetch(request);
 
-      // HTTP 404/500も「通信失敗」と同様にキャッシュを探す。
       if (!response || !response.ok) {
-        const cachedErrorFallback = await cache.match(request, { ignoreSearch: true });
-        if (cachedErrorFallback) return cachedErrorFallback;
+        const cachedFallback = await cache.match(request, { ignoreSearch: true });
+        if (cachedFallback) return cachedFallback;
         return response;
       }
 
-      if (response.type !== "opaque") {
+      // 明示したオフライン対象だけを実行時キャッシュに保存する。
+      // 星座カード専用画像など、対象外ファイルの蓄積を防ぐ。
+      if (isAllowedCachePath && response.type !== "opaque") {
         try {
           await cache.put(request, response.clone());
         } catch (cacheError) {
@@ -246,13 +326,12 @@ self.addEventListener("fetch", (event) => {
 
       return response;
     } catch (networkError) {
-      // オフライン時は保存済みファイルを返す。
       const cached = await cache.match(request, { ignoreSearch: true });
       if (cached) return cached;
 
       if (request.mode === "navigate") {
         const fallback = await cache.match(
-          new URL("./index.html", self.registration.scope).toString()
+          new URL("./index.html", SCOPE_URL).toString()
         );
         if (fallback) return fallback;
       }
