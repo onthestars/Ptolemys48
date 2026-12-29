@@ -602,8 +602,8 @@
   font-weight: normal;
   line-height: 1.8;
 
-  background: rgba(15,25,55,0.95);
-  border: 1px solid rgba(180,200,230,0.45);
+  background: rgba(15, 25, 55, 0.95);
+  border: 1px solid rgba(180, 200, 230, 0.45);
   border-radius: 6px;
 
   white-space: nowrap;
@@ -615,4 +615,20 @@
 #star-guide-panel .star-guide-action-button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+/* =================================
+   日付・夜空を見るボタンの文字幅
+================================= */
+
+#showSelectedDateBtn {
+  overflow: hidden;
+}
+
+#showSelectedDateBtn .guide-button-label {
+  display: inline-block;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
