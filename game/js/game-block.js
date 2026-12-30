@@ -237,7 +237,7 @@
     // const MAX_ATTEMPTS = 1000;
 
     // テスト用の一時的な少数配置
-    const ROWS = 5; //行
+    const ROWS = 10; //行
     const COLS = 11; //列
     const MAX_ATTEMPTS = 1000;
 
