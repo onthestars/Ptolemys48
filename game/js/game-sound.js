@@ -815,6 +815,61 @@
   }
 
 
+
+  // ============================
+  // 1UPファンファーレ
+  // 残機増加時の短い明るい8bit音
+  // ============================
+
+  function playOneUpFanfare() {
+    if (!audioContext) {
+      initialize();
+    }
+
+    if (!audioContext) return;
+
+    if (audioContext.state !== "running") {
+      resume().then(() => {
+        if (audioContext && audioContext.state === "running") {
+          playOneUpFanfare();
+        }
+      });
+
+      return;
+    }
+
+    const now = audioContext.currentTime;
+    // 「ちろりろりろりーん！」をイメージした、上昇して華やかに伸びる7音
+    const notes = [
+      { frequency: 1174.66, time: 0.00, duration: 0.09 },
+      { frequency: 1396.91, time: 0.10, duration: 0.09 },
+      { frequency: 1567.98, time: 0.20, duration: 0.09 },
+      { frequency: 1760.00, time: 0.30, duration: 0.09 },
+      { frequency: 1567.98, time: 0.40, duration: 0.09 },
+      { frequency: 1760.00, time: 0.50, duration: 0.09 },
+      { frequency: 2093.00, time: 0.60, duration: 0.34 }
+    ];
+
+    notes.forEach(note => {
+      const startTime = now + note.time;
+      const endTime = startTime + note.duration;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(note.frequency, startTime);
+
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(0.12, startTime + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, endTime);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(startTime);
+      oscillator.stop(endTime);
+    });
+  }
+
   // ============================
   // 公開する機能
   // ============================
@@ -823,6 +878,7 @@
     initialize,
     resume,
     playHighScoreFanfare,
+    playOneUpFanfare,
     playTone,
     playMissTone,
     playShot,

@@ -18,55 +18,55 @@
       label: "オレンジ",
       durability: 1,
       score: 60,
-      color: "#FF8C32"
+      color: "#ff9900"
     },
     normalCyan: {
       label: "シアン",
       durability: 1,
       score: 70,
-      color: "#32D6E6"
+      color: "#00ccff"
     },
     normalGreen: {
       label: "緑",
       durability: 1,
       score: 80,
-      color: "#42B85A"
+      color: "#00cc00"
     },
     normalRed: {
       label: "赤",
       durability: 1,
       score: 90,
-      color: "#E34B4B"
+      color: "#ff0000"
     },
     normalBlue: {
       label: "青",
       durability: 1,
       score: 100,
-      color: "#3978E8"
+      color: "#0066ff"
     },
     normalMagenta: {
       label: "マゼンタ",
       durability: 1,
       score: 110,
-      color: "#D34BCB"
+      color: "#ff33ff"
     },
     normalYellow: {
       label: "黄色",
       durability: 1,
       score: 120,
-      color: "#F0D33D"
+      color: "#ffff00"
     },
     hard: {
       label: "ハード",
       durability: 2,
       score: 50,
-      color: "#AEB8C4"
+      color: "#999999"
     },
     unbreakable: {
       label: "不死身",
       durability: 256,
       score: 1000,
-      color: "#D4AF37"
+      color: "#cc9900"
     }
   };
 

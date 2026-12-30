@@ -114,10 +114,10 @@
   let meteorParticles = [];
 
   // チリの発生間隔
-  const METEOR_PARTICLE_INTERVAL = 0.018;
+  const METEOR_PARTICLE_INTERVAL = 0.006;
 
   // チリの最大同時表示数
-  const METEOR_PARTICLE_MAX = 80;
+  const METEOR_PARTICLE_MAX = 240;
 
   // チリの色
   const METEOR_PARTICLE_COLORS = [
@@ -613,6 +613,34 @@
 
   // 保存されているハイスコアを読み込む
   let highScore = 0;
+
+  // 1UPの累積得点条件（5,000 / 10,000 / 20,000以降10,000点ごと）
+  let nextExtraLifeScore = 5000;
+
+  // ワンアップで増えた残機アイコンを約3秒間明滅させる開始時刻
+  let oneUpBlinkStart = 0;
+
+  // 累積得点の節目を超えたら残機を追加（最大6機）
+  function checkExtraLife() {
+    while (
+      gameState.score >= nextExtraLifeScore &&
+      gameState.lives < 6
+    ) {
+      gameState.lives++;
+      oneUpBlinkStart = performance.now();
+
+      // 残機増加ファンファーレ
+      GameSound.playOneUpFanfare();
+
+      if (nextExtraLifeScore === 5000) {
+        nextExtraLifeScore = 10000;
+      } else if (nextExtraLifeScore === 10000) {
+        nextExtraLifeScore = 20000;
+      } else {
+        nextExtraLifeScore += 10000;
+      }
+    }
+  }
 
   try {
     const savedHighScore =
@@ -1849,6 +1877,7 @@
         );
 
         gameState.score += awardedScore;
+        checkExtraLife();
         updateScoreDisplay();
 
         // 破壊されたブロックの位置に獲得ポイントを記録
@@ -2061,6 +2090,7 @@
         );
 
         gameState.score += awardedScore;
+        checkExtraLife();
         updateScoreDisplay();
 
         // 獲得ポイントを記録
@@ -2536,6 +2566,17 @@
       const y = centerY;
 
       ctx.save();
+
+      // ワンアップした最後の残機だけ、約3秒間はっきり明滅
+      if (i === gameState.lives - 1 && oneUpBlinkStart > 0) {
+        const elapsed = performance.now() - oneUpBlinkStart;
+        if (elapsed < 3000) {
+          const blinkPhase = Math.floor(elapsed / 250);
+          ctx.globalAlpha = blinkPhase % 2 === 0 ? 0.05 : 1;
+        } else {
+          oneUpBlinkStart = 0;
+        }
+      }
 
       ctx.translate(x, y);
       ctx.scale(1.8, 1.8); // 残機アイコンサイズ
@@ -3546,6 +3587,7 @@
 
           gameState.clearBonusAdded += BONUS_SCORE_STEP;
           gameState.score += BONUS_SCORE_STEP;
+          checkExtraLife();
 
           // ボーナス加算時のコイン音
           GameSound.playBonusCoin();
@@ -3757,9 +3799,9 @@
       Math.min(
         rightLimit,
         paddle.x +
-          keyboardPaddleDirection *
-          KEYBOARD_PADDLE_SPEED *
-          deltaTime
+        keyboardPaddleDirection *
+        KEYBOARD_PADDLE_SPEED *
+        deltaTime
       )
     );
 
@@ -4007,6 +4049,7 @@
     // スコアと残機を初期化
     gameState.score = 0;
     gameState.lives = GameConfig.INITIAL_LIVES;
+    nextExtraLifeScore = 5000;
     gameState.round = 1;
 
     // ゲーム進行状態を初期化
