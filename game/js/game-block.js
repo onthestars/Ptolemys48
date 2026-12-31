@@ -227,61 +227,147 @@
     };
   }
 
-  // ブロックをランダムに初期配置する
+  // // ブロックをランダムに初期配置する
+  // function initializeBlocks() {
+
+  //   blocks = [];
+
+  //   // const ROWS = 15;
+  //   // const COLS = 13;
+  //   // const MAX_ATTEMPTS = 1000;
+
+  //   // テスト用の一時的な少数配置
+  //   const ROWS = 10; //行
+  //   const COLS = 11; //列
+  //   const MAX_ATTEMPTS = 1000;
+
+  //   let layout = null;
+
+  //   // 閉じ込めが発生しない配置を抽選
+  //   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+
+  //     const candidate = Array.from(
+  //       { length: ROWS },
+  //       () => Array.from(
+  //         { length: COLS },
+  //         () => getRandomBlockType()
+  //       )
+  //     );
+
+  //     if (hasNoTrappedBreakableBlocks(candidate)) {
+  //       layout = candidate;
+  //       break;
+  //     }
+  //   }
+
+  //   // 1000回で条件を満たさなければ安全な配置にする
+  //   if (!layout) {
+
+  //     console.warn(
+  //       "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
+  //     );
+
+  //     layout = Array.from(
+  //       { length: ROWS },
+  //       () => Array(COLS).fill("normalWhite")
+  //     );
+  //   }
+
+  //   // 抽選した配置を実際のブロックに変換
+  //   for (let row = 0; row < ROWS; row++) {
+
+  //     for (let col = 0; col < COLS; col++) {
+
+  //       const block = createBlock(
+  //         col + 2, //左から何列目から配置するか 
+  //         row + 5, //上から何行目から配置するか
+  //         layout[row][col]
+  //       );
+
+  //       if (block) {
+  //         blocks.push(block);
+  //       }
+  //     }
+  //   }
+
+  //   console.log(
+  //     "ランダムブロック配置完了:",
+  //     blocks.length,
+  //     "個"
+  //   );
+  // }
+
+    // Excelの固定配置でブロックを初期配置する
   function initializeBlocks() {
 
     blocks = [];
 
-    // const ROWS = 15;
-    // const COLS = 13;
-    // const MAX_ATTEMPTS = 1000;
+    // 配置記号
+    // Y = 黄色
+    // R = 赤
+    // G = 金（不死身）
+    // H = ハード
+    // . = 空欄
+    //
+    // B～N列、2～30行
+    // A列・O列は外壁のため配置対象外
 
-    // テスト用の一時的な少数配置
-    const ROWS = 10; //行
-    const COLS = 11; //列
-    const MAX_ATTEMPTS = 1000;
+    const layout = [
+      ".............", // 2
+      ".............", // 3
+      "...Y.....Y...", // 4
+      "...Y.....Y...", // 5
+      "....Y...Y....", // 6
+      "....Y...Y....", // 7
+      "...HHHHHHH...", // 8
+      "...HHHHHHH...", // 9
+      "..HGHHHHHGH..", // 10
+      "..HHRHHHRHH..", // 11
+      ".HHHHGHGHHHH.", // 12
+      ".HHHHHHHHHHH.", // 13
+      ".HHHHHHHHHHH.", // 14
+      ".H.HHHHHHH.H.", // 15
+      ".H.H.....H.H.", // 16
+      ".H.H.....H.H.", // 17
+      "....HH.HH....", // 18
+      "....HH.HH...."  // 19
+    ];
 
-    let layout = null;
+    const TYPE_MAP = {
+      Y: "normalYellow",
+      R: "normalRed",
+      G: "unbreakable",
+      H: "hard"
+    };
 
-    // 閉じ込めが発生しない配置を抽選
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    // ExcelのB列～N列は、ゲーム座標の1～13
+    const START_COL = 1;
 
-      const candidate = Array.from(
-        { length: ROWS },
-        () => Array.from(
-          { length: COLS },
-          () => getRandomBlockType()
-        )
-      );
+    // Excelの2行目は、ゲーム座標の1
+    const START_ROW = 1;
 
-      if (hasNoTrappedBreakableBlocks(candidate)) {
-        layout = candidate;
-        break;
-      }
-    }
+    for (let row = 0; row < layout.length; row++) {
 
-    // 1000回で条件を満たさなければ安全な配置にする
-    if (!layout) {
+      for (let col = 0; col < layout[row].length; col++) {
 
-      console.warn(
-        "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
-      );
+        const symbol = layout[row][col];
 
-      layout = Array.from(
-        { length: ROWS },
-        () => Array(COLS).fill("normalWhite")
-      );
-    }
+        // 空欄は配置しない
+        if (symbol === ".") {
+          continue;
+        }
 
-    // 抽選した配置を実際のブロックに変換
-    for (let row = 0; row < ROWS; row++) {
+        const type = TYPE_MAP[symbol];
 
-      for (let col = 0; col < COLS; col++) {
+        if (!type) {
+          console.error("不明な配置記号です:", symbol);
+          continue;
+        }
 
         const block = createBlock(
-          col + 2, //左から何列目から配置するか 
-          row + 5, //上から何行目から配置するか
-          layout[row][col]
+          START_COL + col,
+          START_ROW + row,
+          type
         );
 
         if (block) {
@@ -291,7 +377,7 @@
     }
 
     console.log(
-      "ランダムブロック配置完了:",
+      "固定ブロック配置完了:",
       blocks.length,
       "個"
     );
