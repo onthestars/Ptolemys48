@@ -3266,7 +3266,8 @@
       ctx.fillStyle = "#F5D98B";
 
       ctx.fillText(
-        "CONGRATULATIONS!",
+        "HAPPY NEW YEAR!",
+        // "CONGRATULATIONS!",
         centerX,
         centerY - 24
       );
