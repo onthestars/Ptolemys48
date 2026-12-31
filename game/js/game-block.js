@@ -236,8 +236,8 @@
     // =====================================
     if (round === 1) {
 
-      const ROWS = 1; // 行
-      const COLS = 1   ; // 列
+      const ROWS = 5; // 行
+      const COLS = 11; // 列
       const MAX_ATTEMPTS = 1000;
 
       let layout = null;
