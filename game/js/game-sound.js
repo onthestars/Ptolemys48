@@ -258,8 +258,8 @@
         startTime
       );
 
-      gain.gain.setValueAtTime(0.0867, startTime);
-      gain.gain.setValueAtTime(0.0867, startTime + duration);
+      gain.gain.setValueAtTime(0.065, startTime);
+      gain.gain.setValueAtTime(0.065, startTime + duration);
 
       oscillator.connect(gain);
       gain.connect(audioContext.destination);
