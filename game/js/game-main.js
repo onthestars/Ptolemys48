@@ -2416,17 +2416,25 @@
       const paddleRotation1 =
         previousPaddleRotation + rotationDelta * t1;
 
-      // このステップの開始時点の星座線分を取得
-      const paddleSegments0 = getPaddleSegments(
-        paddleX0,
-        paddleRotation0
-      );
+      // 星座バーの場合だけ星座線分を取得
+      let paddleSegments0 = null;
+      let paddleSegments1 = null;
 
-      // このステップの終了時点の星座線分を取得
-      const paddleSegments1 = getPaddleSegments(
-        paddleX1,
-        paddleRotation1
-      );
+      if (selectedBarType !== "normal") {
+
+        // このステップの開始時点の星座線分を取得
+        paddleSegments0 = getPaddleSegments(
+          paddleX0,
+          paddleRotation0
+        );
+
+        // このステップの終了時点の星座線分を取得
+        paddleSegments1 = getPaddleSegments(
+          paddleX1,
+          paddleRotation1
+        );
+
+      }
 
       // 移動前のボール座標を保存
       const previousBallX = ball.x;
