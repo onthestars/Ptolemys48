@@ -77,3 +77,14 @@
     }
 
 }
+
+/* =================================
+   スマホ：Android ChromeのURL欄表示に追従
+   ================================= */
+
+@media (max-width: 767px) {
+    #moon-special-viewer {
+        height: 100vh;
+        height: 100dvh;
+    }
+}
