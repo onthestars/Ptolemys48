@@ -394,6 +394,10 @@
   // ROUND開始演出の表示時間（秒）
   const ROUND_INTRO_DISPLAY_TIME = 1.5;
 
+  // ROUND移行アニメーション
+  const ROUND_TRANSITION_EXIT_TIME = 1.2;
+  const ROUND_TRANSITION_WAIT_TIME = 0.5;
+
   // リール回転中の自動停止時間（秒）
   const AUTO_SHOT_DELAY = 15;
 
@@ -583,6 +587,9 @@
     clearWaitTime: 0,
     congratulationsTime: 0,
 
+    // ROUNDクリア時のボール明滅
+    roundClearBlinkTime: 0,
+
     // クリアボーナスの加算管理
     clearBonusAwarded: false,
     clearBonusAdded: 0,
@@ -608,7 +615,9 @@
     highScoreCelebrationTime: 0,
 
     // ラウンド
-    round: 1
+    round: 1,
+    roundTransitionTime: 0,
+    roundTransitionWaitTime: 0,
   };
 
   // 保存されているハイスコアを読み込む
@@ -1815,6 +1824,26 @@
     }
   }
 
+  // ROUNDクリア時の処理
+  function handleRoundClear() {
+
+    // すでに移行処理またはクリア処理中なら何もしない
+    if (
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "round-transition-exit" ||
+      gameState.phase === "round-transition-wait" ||
+      gameState.phase === "round-clear-blinking"
+    ) {
+      return;
+    }
+
+    // ボールの明滅演出を開始
+    gameState.roundClearBlinkTime = 0;
+
+    // 明滅中の専用フェーズへ
+    gameState.phase = "round-clear-blinking";
+  }
+
   // ブロックとの衝突判定
   function checkBlockCollision(ball) {
 
@@ -1894,16 +1923,8 @@
         block => block.active && block.type !== "unbreakable"
       );
 
-      if (
-        !remainingBlocks &&
-        gameState.phase !== "clear-wait"
-      ) {
-        gameState.clearWaitTime = 0;
-
-        // ステージクリア音の再生状態を初期化
-        gameState.stageClearSoundPlayed = false;
-
-        gameState.phase = "clear-wait";
+      if (!remainingBlocks) {
+        handleRoundClear();
       }
 
       // 衝突位置から最も近い面を判定
@@ -2122,20 +2143,9 @@
       block => block.active && block.type !== "unbreakable"
     );
 
-    if (
-      !remainingBlocks &&
-      gameState.phase !== "clear-wait"
-    ) {
-
-      // 流星アタックを終了
+    if (!remainingBlocks) {
       endMeteorAttack(ball);
-
-      gameState.clearWaitTime = 0;
-
-      // ステージクリア音の再生状態を初期化
-      gameState.stageClearSoundPlayed = false;
-
-      gameState.phase = "clear-wait";
+      handleRoundClear();
     }
   }
 
@@ -2752,11 +2762,33 @@
     // 流星アタックのチリを描画
     drawMeteorParticles(ctx);
 
-    // ボールの影を描画（外壁・自機バーを除外）
-    GameBall.drawBallShadow(ctx, ball, paddle);
+    // ボールの影を描画（ROUNDクリア後は非表示）
+    if (gameState.roundClearBlinkTime < 1.0) {
+      GameBall.drawBallShadow(ctx, ball, paddle);
+    }
+
+    // ROUNDクリア時のボール明滅
+    let ballVisible = true;
+
+    if (gameState.roundClearBlinkTime > 0) {
+
+      const blinkInterval = 0.25;
+
+      ballVisible =
+        Math.floor(
+          gameState.roundClearBlinkTime / blinkInterval
+        ) % 2 === 0;
+
+      // 1秒経過後はボール本体を非表示
+      if (gameState.roundClearBlinkTime >= 1.0) {
+        ballVisible = false;
+      }
+    }
 
     // ボール本体を描画
-    GameBall.drawBall(ctx, ball);
+    if (ballVisible) {
+      GameBall.drawBall(ctx, ball);
+    }
 
     // Rotationメーターを描画
     drawRotationMeter(ctx);
@@ -2811,6 +2843,23 @@
           drawY =
             startY +
             (targetY - startY) * easedProgress;
+        }
+
+        // ROUND移行時は画面下へ退場
+        if (gameState.phase === "round-transition-exit") {
+
+          const progress = Math.min(
+            gameState.roundTransitionTime /
+            ROUND_TRANSITION_EXIT_TIME,
+            1
+          );
+
+          // 徐々に加速して画面下へ移動
+          const easedProgress =
+            progress * progress * (3 - 2 * progress);
+
+          drawY =
+            targetY + canvas.height * easedProgress;
         }
 
         // 星座バーのしおれ演出の進行度
@@ -2914,6 +2963,25 @@
           drawCenterY =
             startCenterY +
             (targetCenterY - startCenterY) * easedProgress;
+        }
+
+        // ----------------------------
+        // ROUND移行時の退場アニメーション
+        // ----------------------------
+        if (gameState.phase === "round-transition-exit") {
+
+          const progress = Math.min(
+            gameState.roundTransitionTime /
+            ROUND_TRANSITION_EXIT_TIME,
+            1
+          );
+
+          // 徐々に加速して画面下へ移動
+          const easedProgress =
+            progress * progress * (3 - 2 * progress);
+
+          drawCenterY =
+            targetCenterY + canvas.height * easedProgress;
         }
 
         // ----------------------------
@@ -3275,6 +3343,40 @@
     gameState.deltaTime = deltaTime;
     gameState.elapsedTime += deltaTime;
 
+    // ROUNDクリア時のボール明滅時間を更新
+    if (
+      gameState.phase === "round-clear-blinking" &&
+      gameState.roundClearBlinkTime < 1.0
+    ) {
+      gameState.roundClearBlinkTime = Math.min(
+        gameState.roundClearBlinkTime + deltaTime,
+        1.0
+      );
+    }
+
+    // ボールの明滅終了後、次の処理へ移行
+    if (
+      gameState.phase === "round-clear-blinking" &&
+      gameState.roundClearBlinkTime >= 1.0
+    ) {
+
+      if (gameState.round === 1) {
+
+        // ROUND 2への移行準備
+        gameState.roundTransitionTime = 0;
+        gameState.roundTransitionWaitTime = 0;
+        gameState.phase = "round-transition-wait";
+
+      } else {
+
+        // 最終クリア処理へ
+        gameState.clearWaitTime = 0;
+        gameState.stageClearSoundPlayed = false;
+        gameState.phase = "clear-wait";
+
+      }
+    }
+
     // 獲得ポイント表示の時間を更新
     updateBlockScorePopups(deltaTime);
 
@@ -3330,6 +3432,82 @@
 
       if (paddleShakeTime >= PADDLE_SHAKE_DURATION) {
         paddleShakeTime = -1;
+      }
+    }
+
+    // ROUND移行前の待機時間を管理
+    if (gameState.phase === "round-transition-wait") {
+
+      gameState.roundTransitionWaitTime += deltaTime;
+
+      // 0.5秒経過したらバーの退場を開始
+      if (
+        gameState.roundTransitionWaitTime >=
+        ROUND_TRANSITION_WAIT_TIME
+      ) {
+
+        gameState.roundTransitionWaitTime =
+          ROUND_TRANSITION_WAIT_TIME;
+
+        gameState.roundTransitionTime = 0;
+        gameState.phase = "round-transition-exit";
+      }
+    }
+
+    // ROUND移行アニメーションの時間管理
+    else if (gameState.phase === "round-transition-exit") {
+
+      gameState.roundTransitionTime += deltaTime;
+
+      // バーの退場が完了したらROUND 2へ移行
+      if (
+        gameState.roundTransitionTime >=
+        ROUND_TRANSITION_EXIT_TIME
+      ) {
+
+        gameState.roundTransitionTime =
+          ROUND_TRANSITION_EXIT_TIME;
+
+        // ROUND 2に切り替え
+        gameState.round = 2;
+
+        // ROUND 2の固定配置を読み込む
+        GameBlock.initializeBlocks(gameState.round);
+
+        // 前のROUNDのバー情報を初期化
+        selectedConstellation = null;
+        selectedBarType = null;
+
+        paddleRotation = 0;
+        previousPaddleRotation = 0;
+
+        // ボールを初期位置に戻す
+        ball = createLaunchBall();
+
+        // ROUNDごとの速度上昇時間をリセット
+        gameState.roundAccelerationTime = 0;
+
+        // 自動ショット時間を初期化
+        gameState.autoShotElapsedTime = null;
+
+        // Rotationメーターを初期化
+        rotationChargeEnabled = false;
+        rotationHoldElapsed = 0;
+        rotationMeterCharge = 0;
+        rotationFastMode = false;
+        rotationBlinkElapsed = 0;
+        rotationShortFlashElapsed = 0;
+
+        // 流星アタックの残留エフェクトを消去
+        meteorParticles = [];
+
+        // ROUND 2開始演出へ
+        gameState.roundIntroTime = 0;
+
+        // ボール本体と影を再表示
+        gameState.roundClearBlinkTime = 0;
+
+        gameState.phase = "round-intro";
       }
     }
 
@@ -3661,7 +3839,7 @@
     lastFrameTime = 0;
 
     // ブロックを初期配置
-    GameBlock.initializeBlocks();
+    GameBlock.initializeBlocks(gameState.round);
 
     // ボールをH20中央に仮配置
     ball = createLaunchBall();
@@ -3683,10 +3861,13 @@
   // スライダーの移動に合わせて仮バーを左右に動かす
   function movePaddle(clientX, eventTime) {
 
-    // クリア演出中は自機を操作できない
+    // クリア演出・ROUND移行中は自機を操作できない
     if (
+      gameState.phase === "round-clear-blinking" ||
       gameState.phase === "clear-wait" ||
-      gameState.phase === "congratulations"
+      gameState.phase === "congratulations" ||
+      gameState.phase === "round-transition-exit" ||
+      gameState.phase === "round-transition-wait"
     ) {
       return;
     }
@@ -3763,10 +3944,13 @@
       return;
     }
 
-    // クリア演出中は移動しない
+    // クリア演出・ROUND移行中は移動しない
     if (
+      gameState.phase === "round-clear-blinking" ||
       gameState.phase === "clear-wait" ||
-      gameState.phase === "congratulations"
+      gameState.phase === "congratulations" ||
+      gameState.phase === "round-transition-exit" ||
+      gameState.phase === "round-transition-wait"
     ) {
       return;
     }
@@ -3897,6 +4081,11 @@
   // Rotationメーターの蓄積更新
   // ============================
   function updateRotationMeter(deltaTime) {
+
+    // ROUNDクリア時のボール明滅中はメーターを更新しない
+    if (gameState.phase === "round-clear-blinking") {
+      return;
+    }
 
     // 回転ボタンを押している間
     if (rotationButtonHeld) {
@@ -4041,7 +4230,8 @@
   function restartGame() {
 
     // ブロックを初期配置に戻す
-    GameBlock.initializeBlocks();
+    gameState.round = 1;
+    GameBlock.initializeBlocks(gameState.round);
 
     // 獲得ポイント表示を初期化
     blockScorePopups = [];
@@ -4067,6 +4257,7 @@
     gameState.clearWaitTime = 0;
     gameState.congratulationsTime = 0;
     gameState.clearBonusAwarded = false;
+    gameState.roundClearBlinkTime = 0;
 
     // ハイスコア更新・お祝い演出の状態を初期化
     gameState.newHighScore = false;
@@ -4293,6 +4484,7 @@
     if (paddleRotationAnimating) return;
 
     if (
+      gameState.phase === "round-clear-blinking" ||
       gameState.phase === "clear-wait" ||
       gameState.phase === "congratulations"
     ) return;
@@ -4334,6 +4526,15 @@
   function startRotationButtonHold(event, direction) {
 
     event.preventDefault();
+
+    // ボール明滅中・クリア演出中は回転操作を受け付けない
+    if (
+      gameState.phase === "round-clear-blinking" ||
+      gameState.phase === "clear-wait" ||
+      gameState.phase === "congratulations"
+    ) {
+      return;
+    }
 
     // すでに別の操作で回転中なら無視
     if (
@@ -4507,6 +4708,7 @@
 
     // 回転できない演出中は無視
     if (
+      gameState.phase === "round-clear-blinking" ||
       gameState.phase === "clear-wait" ||
       gameState.phase === "congratulations"
     ) {

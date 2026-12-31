@@ -226,81 +226,81 @@
       flashStartTime: null
     };
   }
-
-  // // ブロックをランダムに初期配置する
-  // function initializeBlocks() {
-
-  //   blocks = [];
-
-  //   // const ROWS = 15;
-  //   // const COLS = 13;
-  //   // const MAX_ATTEMPTS = 1000;
-
-  //   // テスト用の一時的な少数配置
-  //   const ROWS = 10; //行
-  //   const COLS = 11; //列
-  //   const MAX_ATTEMPTS = 1000;
-
-  //   let layout = null;
-
-  //   // 閉じ込めが発生しない配置を抽選
-  //   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-
-  //     const candidate = Array.from(
-  //       { length: ROWS },
-  //       () => Array.from(
-  //         { length: COLS },
-  //         () => getRandomBlockType()
-  //       )
-  //     );
-
-  //     if (hasNoTrappedBreakableBlocks(candidate)) {
-  //       layout = candidate;
-  //       break;
-  //     }
-  //   }
-
-  //   // 1000回で条件を満たさなければ安全な配置にする
-  //   if (!layout) {
-
-  //     console.warn(
-  //       "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
-  //     );
-
-  //     layout = Array.from(
-  //       { length: ROWS },
-  //       () => Array(COLS).fill("normalWhite")
-  //     );
-  //   }
-
-  //   // 抽選した配置を実際のブロックに変換
-  //   for (let row = 0; row < ROWS; row++) {
-
-  //     for (let col = 0; col < COLS; col++) {
-
-  //       const block = createBlock(
-  //         col + 2, //左から何列目から配置するか 
-  //         row + 5, //上から何行目から配置するか
-  //         layout[row][col]
-  //       );
-
-  //       if (block) {
-  //         blocks.push(block);
-  //       }
-  //     }
-  //   }
-
-  //   console.log(
-  //     "ランダムブロック配置完了:",
-  //     blocks.length,
-  //     "個"
-  //   );
-  // }
-
-    // Excelの固定配置でブロックを初期配置する
-  function initializeBlocks() {
+  // ブロックを初期配置する
+  function initializeBlocks(round = 1) {
 
     blocks = [];
+
+    // =====================================
+    // ROUND 1：ランダム配置
+    // =====================================
+    if (round === 1) {
+
+      const ROWS = 1; // 行
+      const COLS = 1   ; // 列
+      const MAX_ATTEMPTS = 1000;
+
+      let layout = null;
+
+      // 閉じ込めが発生しない配置を抽選
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+
+        const candidate = Array.from(
+          { length: ROWS },
+          () => Array.from(
+            { length: COLS },
+            () => getRandomBlockType()
+          )
+        );
+
+        if (hasNoTrappedBreakableBlocks(candidate)) {
+          layout = candidate;
+          break;
+        }
+      }
+
+      // 1000回で条件を満たさなければ安全な配置にする
+      if (!layout) {
+
+        console.warn(
+          "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
+        );
+
+        layout = Array.from(
+          { length: ROWS },
+          () => Array(COLS).fill("normalWhite")
+        );
+      }
+
+      // 抽選した配置を実際のブロックに変換
+      for (let row = 0; row < ROWS; row++) {
+
+        for (let col = 0; col < COLS; col++) {
+
+          const block = createBlock(
+            col + 2, // 左から何列目から配置するか
+            row + 5, // 上から何行目から配置するか
+            layout[row][col]
+          );
+
+          if (block) {
+            blocks.push(block);
+          }
+        }
+      }
+
+      console.log(
+        "ROUND 1 ランダムブロック配置完了:",
+        blocks.length,
+        "個"
+      );
+
+      return;
+    }
+
+    // =====================================
+    // ROUND 2：Excelの固定配置
+    // =====================================
 
     // 配置記号
     // Y = 黄色
@@ -377,7 +377,7 @@
     }
 
     console.log(
-      "固定ブロック配置完了:",
+      "ROUND 2 固定ブロック配置完了:",
       blocks.length,
       "個"
     );
@@ -440,7 +440,7 @@
     ctx.lineTo(x + 2, y + height - radius);
 
     ctx.strokeStyle = isGold ? "#FFF2B5" : "#FFFFFF";
-    ctx.lineWidth = 5; //高さ表現
+    ctx.lineWidth = 5; // 高さ表現
     ctx.stroke();
 
     // 右下の暗い縁
@@ -451,7 +451,7 @@
     ctx.lineTo(x + width - 3, y + height - radius);
 
     ctx.strokeStyle = isGold ? "#765315" : "#59636F";
-    ctx.lineWidth = 5; //高さ表現
+    ctx.lineWidth = 5; // 高さ表現
     ctx.stroke();
   }
 
@@ -559,7 +559,7 @@
 
       // ブロックのドロップシャドー
       const rightWallX = GameMap.getCellRect(14, 2).x;
-      const shadowX = block.x + 25; //影のX位置
+      const shadowX = block.x + 25; // 影のX位置
       const shadowWidth = Math.max(
         0,
         Math.min(
@@ -568,10 +568,10 @@
         )
       );
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.5)"; //影の色
+      ctx.fillStyle = "rgba(0, 0, 0, 0.5)"; // 影の色
       ctx.fillRect(
         shadowX,
-        block.y + 30, //影のY位置
+        block.y + 30, // 影のY位置
         shadowWidth,
         block.height - 4
       );
@@ -615,7 +615,7 @@
   function getBlocks() {
     return blocks;
   }
- 
+
   // ブロックにダメージを与える
   function damageBlock(block, round = 1, damage = 1) {
 
