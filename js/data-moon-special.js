@@ -343,21 +343,21 @@ const moonData = [
     location: "",
     photographer: "ちひろさん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic054.jpg",
     caption: "スマート天体望遠鏡 Seestar S30 で撮影（月齢19.1）",
     date: "2026年12月28日",
     location: "",
     photographer: "塚本たかしさん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic055.jpg",
     caption: "スーパームーンと大観覧車（月齢15.1）",
     date: "2026年12月24日",
     location: "大阪府吹田市",
     photographer: "ちひろさん",
   },
-    {
+  {
     image: "image/moon/Special/Moon-pic056.jpg",
     caption: "スーパームーン（月齢15.1）",
     date: "2026年12月24日",
