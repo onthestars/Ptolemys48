@@ -3207,11 +3207,11 @@
       ctx.fillStyle = "#FFFFFF";
 
       // ROUND番号
-      // ctx.fillText(
-      //   `ROUND ${gameState.round}`,
-      //   centerX,
-      //   centerY - 20
-      // );
+      ctx.fillText(
+        `ROUND ${gameState.round}`,
+        centerX,
+        centerY - 20
+      );
 
       // READY
       ctx.fillText(
