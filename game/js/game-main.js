@@ -148,9 +148,10 @@
     // 発動前の通常ボール速度を保存
     meteorSavedSpeed = ball.speed;
 
-    // 現在の最高速度上限の1.25倍
+    // 現在の最高速度上限の指定数倍
     meteorSpeed =
-      GameBall.getCurrentMaxSpeed() * 1.25;
+      GameBall.getCurrentMaxSpeed() *
+      GameBall.BALL_CONFIG.METEOR_SPEED_RATE;
 
     // 真上を中心に左右30度の範囲でランダム発射
     const angle =

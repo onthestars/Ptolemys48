@@ -7,32 +7,121 @@
 (() => {
   "use strict";
 
+  // ============================
   // ボールの基本設定
+  // ============================
+
   const BALL_CONFIG = {
+
+    // ----------------------------
     // ボールの大きさ
-    RADIUS: 8,
+    // ----------------------------
 
-    // 基本速度
+    RADIUS: 10,
+
+    // ----------------------------
+    // 基本速度・速度制限
+    // ----------------------------
+
+    // 基本速度（px/s）
     INITIAL_SPEED: 300,
-    MAX_SPEED_RATE: 3.5, // 初期最高速度(基本速度の何倍か)
-    MIN_SPEED_RATE: 0.7, // 最低速度(基本速度の何倍か)
 
+    // 最低速度（基本速度の何倍か）
+    MIN_SPEED_RATE: 0.5,
+
+    // 初期最高速度（基本速度の何倍か）
+    MAX_SPEED_RATE: 2.5,
+
+    // ----------------------------
+    // 最高速度上限の時間経過による上昇
+    // ----------------------------
+
+    // 上限を引き上げる間隔（秒）
+    MAX_SPEED_GROWTH_INTERVAL: 30,
+
+    // 上限を引き上げる倍率
+    MAX_SPEED_GROWTH_RATE: 1.05,
+
+    // ----------------------------
+    // 流星アタック
+    // ----------------------------
+
+    // 通常の最高速度上限に対する倍率
+    METEOR_SPEED_RATE: 1.25,
+
+    // ----------------------------
     // 通常の加速・減速
+    // ----------------------------
+
     SPEED_UP_RATE: 1.05,
     SPEED_DOWN_RATE: 0.95,
 
+    // ----------------------------
     // スピンによる加速・減速
+    // ----------------------------
+
     SPIN_SPEED_UP_RATE: 1.10,
     SPIN_SPEED_DOWN_RATE: 0.90,
 
+    // ----------------------------
     // 反射時のランダム角度（度）
+    // ----------------------------
+
     REFLECTION_RANDOM_ANGLE: 1
   };
+
+
+  // ============================
+  // 速度管理
+  // ============================
 
   // 現在の最高速度上限
   let currentMaxSpeed =
     BALL_CONFIG.INITIAL_SPEED *
     BALL_CONFIG.MAX_SPEED_RATE;
+
+
+  // 現在の最低速度を取得
+  function getCurrentMinSpeed() {
+
+    return (
+      BALL_CONFIG.INITIAL_SPEED *
+      BALL_CONFIG.MIN_SPEED_RATE
+    );
+  }
+
+
+  // 現在の最高速度上限を取得
+  function getCurrentMaxSpeed() {
+
+    return currentMaxSpeed;
+  }
+
+
+  // 速度を最低・最高速度の範囲内に収める
+  function clampSpeed(speed) {
+
+    return Math.max(
+      getCurrentMinSpeed(),
+      Math.min(speed, currentMaxSpeed)
+    );
+  }
+
+
+  // 速度を設定して移動ベクトルを更新
+  function setBallSpeed(ball, speed) {
+
+    if (!ball || !Number.isFinite(speed)) return;
+
+    ball.speed = clampSpeed(speed);
+
+    updateVelocity(ball);
+  }
+
+
+  // ============================
+  // ボールの生成
+  // ============================
 
   // ボールを生成する
   function createBall(x, y, angle = -Math.PI / 2) {
@@ -56,8 +145,15 @@
     };
   }
 
+
+  // ============================
+  // 最高速度上限の管理
+  // ============================
+
   // 最高速度上限を引き上げる
-  function increaseMaxSpeedLimit(rate = 1.05) {
+  function increaseMaxSpeedLimit(
+    rate = BALL_CONFIG.MAX_SPEED_GROWTH_RATE
+  ) {
 
     if (!Number.isFinite(rate) || rate <= 1) return;
 
@@ -70,23 +166,22 @@
     );
   }
 
-  // 現在の最高速度上限を取得
-  function getCurrentMaxSpeed() {
-    return currentMaxSpeed;
-  }
+
+  // ============================
+  // 加速・減速
+  // ============================
 
   // ボールを加速する
   function increaseSpeed(ball) {
 
     if (!ball || !ball.active) return;
 
-    ball.speed = Math.min(
-      ball.speed * BALL_CONFIG.SPEED_UP_RATE,
-      currentMaxSpeed
+    setBallSpeed(
+      ball,
+      ball.speed * BALL_CONFIG.SPEED_UP_RATE
     );
-
-    updateVelocity(ball);
   }
+
 
   // ROUNDに応じた衝突加速
   function increaseCollisionSpeed(ball, baseRate, round = 1) {
@@ -101,20 +196,69 @@
     const accelerationRate =
       1 + baseRate * roundRate;
 
-    ball.speed = Math.min(
-      ball.speed * accelerationRate,
-      currentMaxSpeed
+    setBallSpeed(
+      ball,
+      ball.speed * accelerationRate
     );
 
-    updateVelocity(ball);
-
     console.log(
-      "壁衝突加速:",
+      "衝突加速:",
       "ROUND", round,
       "加速率", (accelerationRate * 100).toFixed(2) + "%",
       "現在速度", ball.speed.toFixed(2)
     );
   }
+
+
+  // ボールを減速する
+  function decreaseSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    setBallSpeed(
+      ball,
+      ball.speed * BALL_CONFIG.SPEED_DOWN_RATE
+    );
+  }
+
+
+  // 順スピンによる加速
+  function increaseSpinSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    setBallSpeed(
+      ball,
+      ball.speed * BALL_CONFIG.SPIN_SPEED_UP_RATE
+    );
+  }
+
+
+  // 逆スピンによる減速
+  function decreaseSpinSpeed(ball) {
+
+    if (!ball || !ball.active) return;
+
+    setBallSpeed(
+      ball,
+      ball.speed * BALL_CONFIG.SPIN_SPEED_DOWN_RATE
+    );
+  }
+
+
+  // ============================
+  // 速度制限・リセット
+  // ============================
+
+  // ボールの最低速度・最高速度を保証する
+  function enforceSpeedLimits(ball) {
+
+    if (!ball || !ball.active) return;
+
+    // 現在の速度を制限範囲内に収める
+    setBallSpeed(ball, ball.speed);
+  }
+
 
   // ボールの速度と最高速度上限を初期状態に戻す
   function resetSpeed(ball) {
@@ -127,85 +271,43 @@
     if (!ball) return;
 
     // ボールの速度を基本速度に戻す
-    ball.speed = BALL_CONFIG.INITIAL_SPEED;
-
-    updateVelocity(ball);
-  }
-
-  // ボールの最低速度・最高速度を保証する
-  function enforceSpeedLimits(ball) {
-
-    if (!ball || !ball.active) return;
-
-    const minSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MIN_SPEED_RATE;
-
-    ball.speed = Math.max(
-      minSpeed,
-      Math.min(ball.speed, currentMaxSpeed)
+    ball.speed = clampSpeed(
+      BALL_CONFIG.INITIAL_SPEED
     );
 
     updateVelocity(ball);
   }
 
-  // ボールの速度を減速する
-  function decreaseSpeed(ball) {
 
-    if (!ball || !ball.active) return;
-
-    const minSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MIN_SPEED_RATE;
-
-    ball.speed = Math.max(
-      ball.speed * BALL_CONFIG.SPEED_DOWN_RATE,
-      minSpeed
-    );
-
-    updateVelocity(ball);
-  }
-
-  // 順スピンによる加速
-  function increaseSpinSpeed(ball) {
-
-    if (!ball || !ball.active) return;
-
-    ball.speed = Math.min(
-      ball.speed * BALL_CONFIG.SPIN_SPEED_UP_RATE,
-      currentMaxSpeed
-    );
-
-    updateVelocity(ball);
-  }
-
-  // 逆スピンによる減速
-  function decreaseSpinSpeed(ball) {
-
-    if (!ball || !ball.active) return;
-
-    const minSpeed =
-      BALL_CONFIG.INITIAL_SPEED *
-      BALL_CONFIG.MIN_SPEED_RATE;
-
-    ball.speed = Math.max(
-      ball.speed * BALL_CONFIG.SPIN_SPEED_DOWN_RATE,
-      minSpeed
-    );
-
-    updateVelocity(ball);
-  }
+  // ============================
+  // 速度ベクトルの更新
+  // ============================
 
   // 速度と進行方向から移動量を更新する
   function updateVelocity(ball) {
 
-    const currentSpeed = Math.hypot(ball.vx, ball.vy);
+    if (!ball) return;
 
+    const currentSpeed = Math.hypot(
+      ball.vx,
+      ball.vy
+    );
+
+    // 進行方向が失われている場合は更新しない
     if (currentSpeed === 0) return;
 
-    ball.vx = ball.vx / currentSpeed * ball.speed;
-    ball.vy = ball.vy / currentSpeed * ball.speed;
+    // 進行方向を維持して速度を変更
+    ball.vx =
+      ball.vx / currentSpeed * ball.speed;
+
+    ball.vy =
+      ball.vy / currentSpeed * ball.speed;
   }
+
+
+  // ============================
+  // ボールの反射
+  // ============================
 
   // 物理法則に基づく反射と微小なランダム変化
   function reflectBall(ball, normalX, normalY) {
@@ -229,8 +331,8 @@
     if (dot >= 0) return;
 
     // 入射角と反射角が等しくなるように反射
-    let vx = ball.vx - 2 * dot * normalX;
-    let vy = ball.vy - 2 * dot * normalY;
+    const vx = ball.vx - 2 * dot * normalX;
+    const vy = ball.vy - 2 * dot * normalY;
 
     // ごくわずかなランダム角度を加える
     const maxAngle =
@@ -246,6 +348,7 @@
     ball.vx = vx * cos - vy * sin;
     ball.vy = vx * sin + vy * cos;
   }
+
 
   // 左右の壁で反射した後、水平に近すぎる角度を補正
   function correctSideWallAngle(ball) {
@@ -275,6 +378,11 @@
       verticalDirection * currentSpeed * Math.sin(minAngle);
   }
 
+
+  // ============================
+  // ボールの移動
+  // ============================
+
   // ボールを指定時間だけ移動する
   function moveBall(ball, deltaTime) {
 
@@ -283,6 +391,11 @@
     ball.x += ball.vx * deltaTime;
     ball.y += ball.vy * deltaTime;
   }
+
+
+  // ============================
+  // 外壁との衝突
+  // ============================
 
   // 外壁との衝突を判定して反射する
   function checkWallCollision(ball, round = 1) {
@@ -347,6 +460,11 @@
     }
   }
 
+
+  // ============================
+  // ボールの描画
+  // ============================
+
   // ボールの影を描画する
   function drawBallShadow(ctx, ball, paddle) {
 
@@ -379,6 +497,7 @@
 
     ctx.restore();
   }
+
 
   // ボール本体を描画する
   function drawBall(ctx, ball) {
@@ -417,22 +536,36 @@
     ctx.fill();
   }
 
-  // 他のゲーム処理から参照できるように公開
+
+  // ============================
+  // 外部への公開
+  // ============================
+
   window.GameBall = {
+
     BALL_CONFIG,
+
     createBall,
+
+    getCurrentMinSpeed,
     getCurrentMaxSpeed,
+
     moveBall,
     checkWallCollision,
+
     drawBall,
     drawBallShadow,
+
     increaseSpeed,
     increaseCollisionSpeed,
     increaseMaxSpeedLimit,
+
     reflectBall,
+
     decreaseSpeed,
     increaseSpinSpeed,
     decreaseSpinSpeed,
+
     resetSpeed,
     enforceSpeedLimits
   };
