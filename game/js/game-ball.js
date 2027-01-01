@@ -40,14 +40,14 @@
     MAX_SPEED_GROWTH_INTERVAL: 30,
 
     // 上限を引き上げる倍率
-    MAX_SPEED_GROWTH_RATE: 1.10,
+    MAX_SPEED_GROWTH_RATE: 1.20,
 
     // ----------------------------
     // 流星アタック
     // ----------------------------
 
     // 通常の最高速度上限に対する倍率
-    METEOR_SPEED_RATE: 1.50,
+    METEOR_SPEED_RATE: 1.25,
 
     // ----------------------------
     // 通常の加速・減速
