@@ -11,6 +11,14 @@
     // 初期残機
     INITIAL_LIVES: 3,
 
+    // ROUNDの進行順
+    // 配列の順番を変更するだけでROUNDの順序を変更できる
+    ROUND_ORDER: [
+      "round-1",
+      "round-2",
+      "round-3"
+    ],
+
     // 1フレームあたりの最大時間差（秒）
     MAX_DELTA_TIME: 0.05
 

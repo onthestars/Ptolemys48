@@ -629,11 +629,10 @@
   // ワンアップで増えた残機アイコンを約3秒間明滅させる開始時刻
   let oneUpBlinkStart = 0;
 
-  // 累積得点の節目を超えたら残機を追加（最大6機）
+  // 累積得点の節目を超えたら残機を追加
   function checkExtraLife() {
     while (
-      gameState.score >= nextExtraLifeScore &&
-      gameState.lives < 6
+      gameState.score >= nextExtraLifeScore
     ) {
       gameState.lives++;
       oneUpBlinkStart = performance.now();
@@ -2561,7 +2560,10 @@
 
   }
 
-  // 残機アイコンを描画
+  // ============================
+  // 残機表示
+  // ============================
+
   function drawLives() {
 
     // B30付近を基準に配置
@@ -2576,9 +2578,13 @@
     // 残機アイコンの間隔
     const iconSpacing = 54;
 
+    // 6機以上の場合はアイコンを1個だけ表示
+    const iconCount =
+      gameState.lives >= 6 ? 1 : gameState.lives;
+
     ctx.save();
 
-    for (let i = 0; i < gameState.lives; i++) {
+    for (let i = 0; i < iconCount; i++) {
 
       const x = startX + i * iconSpacing;
       const y = centerY;
@@ -2586,8 +2592,9 @@
       ctx.save();
 
       // ワンアップした最後の残機だけ、約3秒間はっきり明滅
-      if (i === gameState.lives - 1 && oneUpBlinkStart > 0) {
+      if (i === iconCount - 1 && oneUpBlinkStart > 0) {
         const elapsed = performance.now() - oneUpBlinkStart;
+
         if (elapsed < 3000) {
           const blinkPhase = Math.floor(elapsed / 250);
           ctx.globalAlpha = blinkPhase % 2 === 0 ? 0.05 : 1;
@@ -2597,7 +2604,7 @@
       }
 
       ctx.translate(x, y);
-      ctx.scale(1.8, 1.8); // 残機アイコンサイズ
+      ctx.scale(1.8, 1.8);
 
       // 星座線
       ctx.beginPath();
@@ -2619,7 +2626,6 @@
       ctx.lineTo(5, 20.5);
       ctx.lineTo(4, 18);
       ctx.lineTo(2, 17);
-      ctx.lineTo(4, 16);
       ctx.closePath();
 
       ctx.fillStyle = "#FFFFFF";
@@ -2650,6 +2656,26 @@
       ctx.lineTo(18, 12.5);
       ctx.closePath();
       ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 6機以上の場合は残機数を数字で表示
+    if (gameState.lives >= 6) {
+
+      ctx.save();
+
+      ctx.font = '24px "Press Start 2P"';
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      // アイコンの右側に残機数を表示
+      ctx.fillText(
+        `= ${gameState.lives}`,
+        startX + 54,
+        centerY + 15
+      );
 
       ctx.restore();
     }
@@ -3369,9 +3395,9 @@
       gameState.roundClearBlinkTime >= 1.0
     ) {
 
-      if (gameState.round === 1) {
+      if (gameState.round < GameConfig.ROUND_ORDER.length) {
 
-        // ROUND 2への移行準備
+        // 次のROUNDへの移行準備
         gameState.roundTransitionTime = 0;
         gameState.roundTransitionWaitTime = 0;
         gameState.phase = "round-transition-wait";
@@ -3477,10 +3503,13 @@
         gameState.roundTransitionTime =
           ROUND_TRANSITION_EXIT_TIME;
 
-        // ROUND 2に切り替え
-        gameState.round = 2;
+        // ROUNDクリアによる残機ボーナス
+        gameState.lives++;
 
-        // ROUND 2の固定配置を読み込む
+        // 次のROUNDに切り替え
+        gameState.round++;
+
+        // 次のROUNDのブロック配置を読み込む
         GameBlock.initializeBlocks(gameState.round);
 
         // 前のROUNDのバー情報を初期化

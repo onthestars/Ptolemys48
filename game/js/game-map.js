@@ -54,8 +54,8 @@
   const BLOCK_AREA = {
     left: COL.B,
     right: COL.N,
-    top: 3,
-    bottom: 17
+    top: 2,
+    bottom: 19
   };
 
   // 星座バー移動範囲

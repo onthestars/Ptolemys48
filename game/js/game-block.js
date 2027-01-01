@@ -89,6 +89,23 @@
     "unbreakable"
   ];
 
+  // =====================================
+  // 全ROUND共通：ブロック記号とタイプの対応表
+  // =====================================
+
+  const BLOCK_TYPE_MAP = {
+    W: "normalWhite",
+    O: "normalOrange",
+    C: "normalCyan",
+    G: "normalGreen",
+    R: "normalRed",
+    B: "normalBlue",
+    M: "normalMagenta",
+    Y: "normalYellow",
+    H: "hard",
+    U: "unbreakable"
+  };
+
   // ブロック種類をランダムに抽選
   function getRandomBlockType() {
 
@@ -226,161 +243,255 @@
       flashStartTime: null
     };
   }
+
   // ブロックを初期配置する
   function initializeBlocks(round = 1) {
 
     blocks = [];
 
+    // ROUND番号から配置IDを取得
+    const roundId = GameConfig.ROUND_ORDER[round - 1];
+
     // =====================================
-    // ROUND 1：ランダム配置
+    // ROUNDごとの配置データ
     // =====================================
-    if (round === 1) {
 
-      const ROWS = 5; // 行
-      const COLS = 11; // 列
-      const MAX_ATTEMPTS = 1000;
+    let layout = [];
 
-      let layout = null;
+    // ROUND 1
+    if (roundId === "round-1") {
 
-      // 閉じ込めが発生しない配置を抽選
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      layout = [
+        "...........",
+        "...........",
+        ".DDDDDDDDDDD",
+        ".DDDDDDDDDDD",
+        ".DDDDDDDDDDD",
+        ".DDDDDDDDDDD"
+      ];
 
-        const candidate = Array.from(
-          { length: ROWS },
-          () => Array.from(
-            { length: COLS },
-            () => getRandomBlockType()
-          )
-        );
+    }
 
-        if (hasNoTrappedBreakableBlocks(candidate)) {
-          layout = candidate;
-          break;
-        }
-      }
+    // ROUND 2
+    else if (roundId === "round-2") {
 
-      // 1000回で条件を満たさなければ安全な配置にする
-      if (!layout) {
+      layout = [
+        ".............",
+        ".............",
+        "...Y.....Y...",
+        "...Y.....Y...",
+        "....Y...Y....",
+        "....Y...Y....",
+        "...HHHHHHH...",
+        "...H.....H...",
+        "..HU.....UH..",
+        "..H.R...R.H..",
+        ".H...RGR...H.",
+        ".H....G....H.",
+        ".H....G....H.",
+        ".H....B....H.",
+        ".H.........H.",
+        ".H.........H.",
+        "....H...H....",
+        "....HH.HH...."
+      ];
 
-        console.warn(
-          "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
-        );
+    }
 
-        layout = Array.from(
-          { length: ROWS },
-          () => Array(COLS).fill("normalWhite")
-        );
-      }
+    // ROUND 3
+    else if (roundId === "round-3") {
 
-      // 抽選した配置を実際のブロックに変換
-      for (let row = 0; row < ROWS; row++) {
+      layout = [
+        ".............",
+        "..HHHH.......",
+        ".OWWWWO......",
+        "OOWWWWOOHH...",
+        "OOWHHWOOWWHH.",
+        "OWHWWHWOWWWWH",
+        "HWWWWWWHWWWWW",
+        "HWRWWWRWHWWWH",
+        "HWRWWWRWHWWW.",
+        "WWRWHWRWWWWH.",
+        "WWWWWWWWWWWH.",
+        "WHHWWHHWWWWH.",
+        "WWWHHWWWWWWH.",
+        "HWWWWWWWWWWH.",
+        ".HWWWWWWWWWH.",
+        "..HWWH.HHHWH.",
+        "..H..H....H.."
+      ];
 
-        for (let col = 0; col < COLS; col++) {
+    }
 
-          const block = createBlock(
-            col + 2, // 左から何列目から配置するか
-            row + 5, // 上から何行目から配置するか
-            layout[row][col]
-          );
+    // 未登録ROUND
+    else {
 
-          if (block) {
-            blocks.push(block);
-          }
-        }
-      }
-
-      console.log(
-        "ROUND 1 ランダムブロック配置完了:",
-        blocks.length,
-        "個"
+      console.error(
+        "ROUNDの配置データが登録されていません:",
+        round,
+        roundId
       );
 
       return;
     }
 
     // =====================================
-    // ROUND 2：Excelの固定配置
+    // 配置位置の設定
     // =====================================
 
-    // 配置記号
-    // Y = 黄色
-    // R = 赤
-    // G = 金（不死身）
-    // H = ハード
-    // . = 空欄
-    //
-    // B～N列、2～30行
-    // A列・O列は外壁のため配置対象外
+    let startCol = 1;
+    let startRow = 1;
 
-    const layout = [
-      ".............", // 2
-      ".............", // 3
-      "...Y.....Y...", // 4
-      "...Y.....Y...", // 5
-      "....Y...Y....", // 6
-      "....Y...Y....", // 7
-      "...HHHHHHH...", // 8
-      "...HHHHHHH...", // 9
-      "..HGHHHHHGH..", // 10
-      "..HHRHHHRHH..", // 11
-      ".HHHHGHGHHHH.", // 12
-      ".HHHHHHHHHHH.", // 13
-      ".HHHHHHHHHHH.", // 14
-      ".H.HHHHHHH.H.", // 15
-      ".H.H.....H.H.", // 16
-      ".H.H.....H.H.", // 17
-      "....HH.HH....", // 18
-      "....HH.HH...."  // 19
-    ];
+    // =====================================
+    // ランダム配置
+    // =====================================
 
-    const TYPE_MAP = {
-      Y: "normalYellow",
-      R: "normalRed",
-      G: "unbreakable",
-      H: "hard"
-    };
+    // ROUND 1は従来どおり閉じ込め防止を行う
+    if (roundId === "round-1") {
 
-    // ExcelのB列～N列は、ゲーム座標の1～13
-    const START_COL = 1;
+      const MAX_ATTEMPTS = 1000;
 
-    // Excelの2行目は、ゲーム座標の1
-    const START_ROW = 1;
+      let resolvedLayout = null;
 
-    for (let row = 0; row < layout.length; row++) {
+      for (
+        let attempt = 0;
+        attempt < MAX_ATTEMPTS;
+        attempt++
+      ) {
 
-      for (let col = 0; col < layout[row].length; col++) {
+        const candidate = layout.map(row =>
 
-        const symbol = layout[row][col];
+          Array.from(row, symbol =>
 
-        // 空欄は配置しない
-        if (symbol === ".") {
-          continue;
-        }
+            symbol === "D"
+              ? getRandomBlockType()
+              : BLOCK_TYPE_MAP[symbol]
 
-        const type = TYPE_MAP[symbol];
+          )
 
-        if (!type) {
-          console.error("不明な配置記号です:", symbol);
-          continue;
-        }
-
-        const block = createBlock(
-          START_COL + col,
-          START_ROW + row,
-          type
         );
 
-        if (block) {
-          blocks.push(block);
+        if (hasNoTrappedBreakableBlocks(candidate)) {
+
+          resolvedLayout = candidate;
+          break;
+
         }
+
       }
+
+      // 安全な配置を生成できなかった場合
+      if (!resolvedLayout) {
+
+        console.warn(
+          "安全なランダム配置を生成できなかったため、通常ブロックのみ配置します。"
+        );
+
+        resolvedLayout = layout.map(row =>
+          Array.from(row, () => "normalWhite")
+        );
+
+      }
+
+      // ブロック生成
+      for (
+        let row = 0;
+        row < resolvedLayout.length;
+        row++
+      ) {
+
+        for (
+          let col = 0;
+          col < resolvedLayout[row].length;
+          col++
+        ) {
+
+          const block = createBlock(
+            startCol + col,
+            startRow + row,
+            resolvedLayout[row][col]
+          );
+
+          if (block) {
+            blocks.push(block);
+          }
+
+        }
+
+      }
+
+    }
+
+    // =====================================
+    // ROUND 2以降：固定配置
+    // =====================================
+
+    else {
+
+      for (let row = 0; row < layout.length; row++) {
+
+        for (let col = 0; col < layout[row].length; col++) {
+
+          const symbol = layout[row][col];
+
+          // 空白
+          if (symbol === ".") {
+            continue;
+          }
+
+          // ランダム抽選
+          let type;
+
+          if (symbol === "D") {
+
+            type = getRandomBlockType();
+
+          }
+
+          // 固定タイプ
+          else {
+
+            type = BLOCK_TYPE_MAP[symbol];
+
+          }
+
+          // 不明な記号
+          if (!type) {
+
+            console.error(
+              "不明な配置記号です:",
+              symbol,
+              "ROUND:",
+              round
+            );
+
+            continue;
+
+          }
+
+          const block = createBlock(
+            startCol + col,
+            startRow + row,
+            type
+          );
+
+          if (block) {
+            blocks.push(block);
+          }
+
+        }
+
+      }
+
     }
 
     console.log(
-      "ROUND 2 固定ブロック配置完了:",
+      "ROUND配置完了:",
+      roundId,
       blocks.length,
       "個"
     );
+
   }
 
   // 角をわずかに丸めたブロックの輪郭を描く
