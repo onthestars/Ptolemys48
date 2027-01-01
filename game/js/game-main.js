@@ -3287,7 +3287,7 @@
       ctx.restore();
     }
 
-    // GAME OVER表示
+    // GAME OVER / GAME CLEAR表示
     if (gameState.phase === "game-over") {
 
       const areaLeft = GameMap.getCellRect(1, 19);
@@ -3304,10 +3304,15 @@
       ctx.font = '24px "PressStart2P"';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#FF3B3B";
+
+      const isGameClear = gameState.isGameClear === true;
+
+      ctx.fillStyle = isGameClear
+        ? "#FFE45C"
+        : "#FF3B3B";
 
       ctx.fillText(
-        "GAME OVER",
+        isGameClear ? "GAME CLEAR" : "GAME OVER",
         centerX,
         centerY + 24
       );
@@ -3368,6 +3373,9 @@
         gameState.phase = "round-transition-wait";
 
       } else {
+
+        // 最終ROUNDクリアを記録
+        gameState.isGameClear = true;
 
         // 最終クリア処理へ
         gameState.clearWaitTime = 0;
@@ -4367,6 +4375,7 @@
     gameState.congratulationsTime = 0;
     gameState.clearBonusAwarded = false;
     gameState.roundClearBlinkTime = 0;
+    gameState.isGameClear = false;
 
     // ハイスコア更新・お祝い演出の状態を初期化
     gameState.newHighScore = false;
