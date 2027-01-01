@@ -3907,28 +3907,112 @@
       Math.min(1, (clientX - rect.left) / rect.width)
     );
 
-    // バーの左右方向の半分の幅を取得
-    let paddleHalfWidth = paddle.width / 2;
+    // バーの左右方向の外形を取得
+    let paddleLeftExtent = paddle.width / 2;
+    let paddleRightExtent = paddle.width / 2;
 
-    // ノーマルバーの場合は回転後の外形サイズを使用
+    // ============================
+    // ノーマルバーの場合
+    // ============================
     if (selectedBarType === "normal") {
 
       const rotatedSize =
         GameNormalBar.getRotatedSize(paddleRotation);
 
       if (rotatedSize) {
-        paddleHalfWidth = rotatedSize.width / 2;
+        paddleLeftExtent = rotatedSize.width / 2;
+        paddleRightExtent = rotatedSize.width / 2;
       }
     }
 
-    // バーが左右の壁に接触しない範囲に制限
+    // ============================
+    // 星座バーの場合
+    // ============================
+    else if (selectedConstellation) {
+
+      const sourceWidth = constellationSourceWidth;
+      const sourceHeight = constellationSourceHeight;
+
+      if (sourceWidth > 0 && sourceHeight > 0) {
+
+        const drawHeight =
+          paddle.width * sourceHeight / sourceWidth;
+
+        const drawX =
+          paddle.x - paddle.width / 2;
+
+        const drawY =
+          paddle.y + paddle.height / 2 - drawHeight / 2;
+
+        // 現在の回転角度で全頂点を取得
+        const points =
+          GameConstellationBar.getTransformedPoints(
+            selectedConstellation,
+            drawX,
+            drawY,
+            paddle.width,
+            drawHeight,
+            paddleRotation
+          );
+
+        if (points && points.length > 0) {
+
+          const pointStars =
+            GameConstellationBar.getPointStarData(
+              selectedConstellation
+            );
+
+          let minX = Infinity;
+          let maxX = -Infinity;
+
+          const lineMargin = 4 / 2;
+
+          for (let i = 0; i < points.length; i++) {
+
+            const point = points[i];
+
+            const pointStar = pointStars[i];
+
+            let starRadius = 0;
+
+            if (pointStar) {
+
+              const appearance =
+                GameConstellationBar.getStarAppearance(
+                  pointStar.star
+                );
+
+              if (appearance) {
+                starRadius = appearance.radius;
+              }
+            }
+
+            const margin = Math.max(
+              starRadius,
+              lineMargin
+            );
+
+            minX = Math.min(minX, point.x - margin);
+            maxX = Math.max(maxX, point.x + margin);
+          }
+
+          // パドル中心から左右端までの距離
+          const centerX = paddle.x;
+
+          paddleLeftExtent = centerX - minX;
+          paddleRightExtent = maxX - centerX;
+        }
+      }
+    }
+
+    // 左右の壁に接触しない移動範囲
     const leftLimit =
-      GameMap.SIDE_WALL_WIDTH + paddleHalfWidth;
+      GameMap.SIDE_WALL_WIDTH + paddleLeftExtent;
 
     const rightLimit =
       GameMap.MAP_WIDTH -
       GameMap.SIDE_WALL_WIDTH -
-      paddleHalfWidth;
+      paddleRightExtent;
 
     // 移動前のバーの位置を記録
     const previousX = paddle.x;
