@@ -289,23 +289,24 @@
 
       layout = [
         ".............",
-        "..........Y..",
-        "..........Y..",
-        "..........YY.",
-        "..........YY.",
-        "..........YY.",
-        "..WWWWW...YY.",
-        "...HHHWW.YYY.",
-        "......HHWYYY.",
-        "........YYYY.",
-        "........YYYY.",
-        ".......YYYYY.",
-        ".....YYYYYYY.",
-        ".YYYYYYYYYYY.",
-        "..YYYYYYYYY..",
-        "..YYYYYYYYW..",
-        "...YYYYYYWWWW",
-        ".....YYY..HH."
+        "..Y..........",
+        "..YY.........",
+        "..YY.........",
+        "..YYY....WWW.",
+        "..YYY...WWH..",
+        "..YYYY.HHH...",
+        "..YYYYY......",
+        "..YYYYY......",
+        "..YYYYYY.....",
+        "..YYYYYYY....",
+        "...YYYYYY....",
+        "...YYYYYYYY..",
+        "WW.YYYYYYYY..",
+        "WWW.YYYYYY...",
+        ".HWWWWYYY....",
+        "..HHH........",
+        "............."
+
       ];
 
     }
