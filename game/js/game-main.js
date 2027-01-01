@@ -559,6 +559,10 @@
   // 抽選で選ばれた星座
   let selectedConstellation = null;
 
+  // 星座バーの元サイズをキャッシュ
+  let constellationSourceWidth = 0;
+  let constellationSourceHeight = 0;
+
   // ゲームの基本状態
   const gameState = {
     running: false,
@@ -847,13 +851,8 @@
       return null;
     }
 
-    const points = selectedConstellation.points;
-
-    const xs = points.map(point => point.x);
-    const ys = points.map(point => point.y);
-
-    const sourceWidth = Math.max(...xs) - Math.min(...xs);
-    const sourceHeight = Math.max(...ys) - Math.min(...ys);
+    const sourceWidth = constellationSourceWidth;
+    const sourceHeight = constellationSourceHeight;
 
     if (sourceWidth <= 0 || sourceHeight <= 0) {
       return null;
@@ -926,13 +925,8 @@
     // ============================
     // 星座バーの場合（従来の判定）
     // ============================
-    const points = selectedConstellation.points;
-
-    const xs = points.map(point => point.x);
-    const ys = points.map(point => point.y);
-
-    const sourceWidth = Math.max(...xs) - Math.min(...xs);
-    const sourceHeight = Math.max(...ys) - Math.min(...ys);
+    const sourceWidth = constellationSourceWidth;
+    const sourceHeight = constellationSourceHeight;
 
     if (sourceWidth <= 0 || sourceHeight <= 0) {
       return true;
@@ -1060,14 +1054,12 @@
     const dx = ballX - closestPoint.x;
     const dy = ballY - closestPoint.y;
 
+    const distance = Math.hypot(dx, dy);
+
     return {
-      distance: Math.hypot(dx, dy),
-      normalX: dx === 0 && dy === 0
-        ? 0
-        : dx / Math.hypot(dx, dy),
-      normalY: dx === 0 && dy === 0
-        ? 0
-        : dy / Math.hypot(dx, dy),
+      distance,
+      normalX: distance === 0 ? 0 : dx / distance,
+      normalY: distance === 0 ? 0 : dy / distance,
       closestPoint
     };
   }
@@ -1520,6 +1512,7 @@
     }
 
     let earliestCollision = null;
+    let hitIndex = -1;
 
     // すべての星座線分について衝突を調べる
     for (let i = 0; i < paddleSegments0.length; i++) {
@@ -1540,6 +1533,7 @@
         collision.t < earliestCollision.t
       ) {
         earliestCollision = collision;
+        hitIndex = i;
       }
     }
 
@@ -1589,31 +1583,6 @@
           ) / lengthSquared
         )
       );
-    }
-
-    // 実際に衝突した線分を特定
-    let hitIndex = -1;
-
-    for (let i = 0; i < paddleSegments0.length; i++) {
-      const s0 = paddleSegments0[i];
-      const s1 = paddleSegments1[i];
-
-      const interpolated = {
-        ax: s0.ax + (s1.ax - s0.ax) * earliestCollision.t,
-        ay: s0.ay + (s1.ay - s0.ay) * earliestCollision.t,
-        bx: s0.bx + (s1.bx - s0.bx) * earliestCollision.t,
-        by: s0.by + (s1.by - s0.by) * earliestCollision.t
-      };
-
-      if (
-        Math.abs(interpolated.ax - segment.ax) < 0.001 &&
-        Math.abs(interpolated.ay - segment.ay) < 0.001 &&
-        Math.abs(interpolated.bx - segment.bx) < 0.001 &&
-        Math.abs(interpolated.by - segment.by) < 0.001
-      ) {
-        hitIndex = i;
-        break;
-      }
     }
 
     if (hitIndex < 0) return;
@@ -2834,13 +2803,8 @@
       selectedConstellation.points.length > 0
     ) {
 
-      const points = selectedConstellation.points;
-
-      const xs = points.map(point => point.x);
-      const ys = points.map(point => point.y);
-
-      const sourceWidth = Math.max(...xs) - Math.min(...xs);
-      const sourceHeight = Math.max(...ys) - Math.min(...ys);
+      const sourceWidth = constellationSourceWidth;
+      const sourceHeight = constellationSourceHeight;
 
       if (sourceWidth > 0 && sourceHeight > 0) {
 
@@ -3517,6 +3481,10 @@
         selectedConstellation = null;
         selectedBarType = null;
 
+        // 星座バーのサイズキャッシュを初期化
+        constellationSourceWidth = 0;
+        constellationSourceHeight = 0;
+
         paddleRotation = 0;
         previousPaddleRotation = 0;
 
@@ -3609,6 +3577,24 @@
               // 星座バーの場合
               selectedConstellation =
                 selectedEntry.constellation;
+
+              // 星座の元サイズを一度だけ計算して保存
+              const points = selectedConstellation.points;
+
+              let minX = Infinity;
+              let maxX = -Infinity;
+              let minY = Infinity;
+              let maxY = -Infinity;
+
+              for (const point of points) {
+                minX = Math.min(minX, point.x);
+                maxX = Math.max(maxX, point.x);
+                minY = Math.min(minY, point.y);
+                maxY = Math.max(maxY, point.y);
+              }
+
+              constellationSourceWidth = maxX - minX;
+              constellationSourceHeight = maxY - minY;
 
               // 星座バーのサイズを取得
               const barSize =

@@ -16,6 +16,56 @@
   // 読み込み状態
   let loadingPromise = null;
 
+  // 星座ごとの座標範囲をキャッシュ
+  const constellationBoundsCache = new WeakMap();
+
+  // 星座ごとの恒星データをキャッシュ
+  const pointStarDataCache = new WeakMap();
+
+  // 恒星ごとの色・大きさをキャッシュ
+  const starAppearanceCache = new WeakMap();
+
+  // 星座の座標範囲を取得（初回のみ計算してキャッシュ）
+  function getConstellationBounds(constellation) {
+    let bounds = constellationBoundsCache.get(constellation);
+
+    // キャッシュ済みなら再計算しない
+    if (bounds) return bounds;
+
+    const points = constellation.points;
+
+    if (!Array.isArray(points) || points.length === 0) {
+      return null;
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    // 星座の座標範囲を計算
+    for (const point of points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+
+    bounds = {
+      minX,
+      maxX,
+      minY,
+      maxY,
+      sourceWidth: maxX - minX,
+      sourceHeight: maxY - minY
+    };
+
+    // 計算結果を保存
+    constellationBoundsCache.set(constellation, bounds);
+
+    return bounds;
+  }
+
   // JSONデータの検証
   function validateData(data) {
 
@@ -245,8 +295,15 @@
       return [];
     }
 
+    // キャッシュ済みなら再利用
+    const cachedData = pointStarDataCache.get(constellation);
+
+    if (cachedData) {
+      return cachedData;
+    }
+
     // 各頂点に対応する恒星を取得
-    return constellation.points.map((point, index) => {
+    const pointStarData = constellation.points.map((point, index) => {
 
       const starId = constellation.sourceStarIds[index];
 
@@ -268,6 +325,11 @@
         spectralType: star.spect || ""
       };
     });
+
+    // 取得結果をキャッシュ
+    pointStarDataCache.set(constellation, pointStarData);
+
+    return pointStarData;
   }
 
   // 恒星の色と大きさを取得
@@ -275,6 +337,13 @@
 
     if (!star) {
       return null;
+    }
+
+    // キャッシュ済みなら再利用
+    const cachedAppearance = starAppearanceCache.get(star);
+
+    if (cachedAppearance) {
+      return cachedAppearance;
     }
 
     // スペクトル型から星の色を取得
@@ -315,12 +384,16 @@
       }
     }
 
-    return {
+    // 恒星の外観情報を保存
+    const appearance = {
       color,
       radius
     };
-  }
 
+    starAppearanceCache.set(star, appearance);
+
+    return appearance;
+  }
 
   // 4方向に尖った星をCanvasに描画
   function drawFourPointStar(ctx, x, y, radius, color) {
@@ -332,8 +405,6 @@
     ) {
       return;
     }
-
-    ctx.save();
 
     ctx.fillStyle = color || "#FFFFFF";
 
@@ -350,10 +421,7 @@
     ctx.closePath();
 
     ctx.fill();
-
-    ctx.restore();
   }
-
 
   // 星座の各線分をCanvas上の座標に変換
   function getTransformedSegments(
@@ -376,17 +444,17 @@
       return null;
     }
 
-    // 星座の座標範囲を取得
-    const xs = constellation.points.map(point => point.x);
-    const ys = constellation.points.map(point => point.y);
+    // キャッシュ済みの星座座標範囲を取得
+    const bounds = getConstellationBounds(constellation);
 
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    if (!bounds) {
+      return null;
+    }
 
-    const sourceWidth = maxX - minX;
-    const sourceHeight = maxY - minY;
+    const minX = bounds.minX;
+    const minY = bounds.minY;
+    const sourceWidth = bounds.sourceWidth;
+    const sourceHeight = bounds.sourceHeight;
 
     if (sourceWidth === 0 || sourceHeight === 0) {
       return null;
@@ -472,17 +540,17 @@
       return null;
     }
 
-    // 星座の座標範囲を取得
-    const xs = constellation.points.map(point => point.x);
-    const ys = constellation.points.map(point => point.y);
+    // キャッシュ済みの星座座標範囲を取得
+    const bounds = getConstellationBounds(constellation);
 
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    if (!bounds) {
+      return null;
+    }
 
-    const sourceWidth = maxX - minX;
-    const sourceHeight = maxY - minY;
+    const minX = bounds.minX;
+    const minY = bounds.minY;
+    const sourceWidth = bounds.sourceWidth;
+    const sourceHeight = bounds.sourceHeight;
 
     if (sourceWidth === 0 || sourceHeight === 0) {
       return null;
@@ -540,16 +608,6 @@
       return false;
     }
 
-    // 星座線のCanvas座標を取得
-    const segments = getTransformedSegments(
-      constellation,
-      x,
-      y,
-      width,
-      height,
-      options.rotationDegrees ?? 0
-    );
-
     // 星座の各頂点のCanvas座標を取得
     const points = getTransformedPoints(
       constellation,
@@ -561,11 +619,28 @@
     );
 
     if (
-      !segments ||
-      segments.length === 0 ||
       !points ||
-      points.length === 0
+      points.length === 0 ||
+      !Array.isArray(constellation.segments)
     ) {
+      return false;
+    }
+
+    // 変換済みの頂点座標から星座線を組み立てる
+    const segments = constellation.segments.map(segment => {
+
+      const pointA = points[segment[0]];
+      const pointB = points[segment[1]];
+
+      return {
+        ax: pointA.x,
+        ay: pointA.y,
+        bx: pointB.x,
+        by: pointB.y
+      };
+    });
+
+    if (segments.length === 0) {
       return false;
     }
 
@@ -576,10 +651,14 @@
     );
 
     // 星座の頂点のY座標範囲
-    const allY = points.map(point => point.y);
+    let minY = Infinity;
+    let maxY = -Infinity;
 
-    const minY = Math.min(...allY);
-    const maxY = Math.max(...allY);
+    for (const point of points) {
+      if (point.y < minY) minY = point.y;
+      if (point.y > maxY) maxY = point.y;
+    }
+
     const rangeY = Math.max(1, maxY - minY);
 
     // しおれによる変形量を計算
