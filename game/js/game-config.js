@@ -18,7 +18,8 @@
       "round-2",
       "round-3",
       "round-4",
-      "round-5"
+      "round-5",
+      "round-6"
     ],
 
     // 1フレームあたりの最大時間差（秒）

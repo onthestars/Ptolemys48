@@ -263,6 +263,32 @@
 
       layout = [
         ".............",
+        ".............",
+        ".............",
+        ".......G.....",
+        "......G......",
+        ".....OOO.....",
+        "....OOOOO....",
+        "....OOOOO....",
+        "....OOOOO....",
+        "....OOOOO....",
+        ".....OOO.....",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        "............."
+
+      ];
+
+    }
+
+    else if (roundId === "round-2") {
+
+      layout = [
+        ".............",
         "..........Y..",
         "..........Y..",
         "..........YY.",
@@ -284,7 +310,7 @@
 
     }
 
-    else if (roundId === "round-2") {
+    else if (roundId === "round-3") {
 
       layout = [
         ".............",
@@ -310,7 +336,7 @@
 
     }
 
-    else if (roundId === "round-3") {
+    else if (roundId === "round-4") {
 
       layout = [
         ".............",
@@ -331,30 +357,6 @@
         ".H.........H.",
         "....H...H....",
         "....HH.HH...."
-      ];
-
-    }
-
-    else if (roundId === "round-4") {
-
-      layout = [
-        ".............",
-        "..HHHH.......",
-        ".OWWWWO......",
-        "OOWWWWOOHH...",
-        "OOWHHWOOWWHH.",
-        "OWHWWHWOWWWWH",
-        "HWWWWWWHWWWWW",
-        "HWRWWWRWHWWWH",
-        "HWRWWWRWHWWW.",
-        "WWRWHWRWWWWH.",
-        "WWWWWWWWWWWH.",
-        "WHHWWHHWWWWH.",
-        "WWWHHWWWWWWH.",
-        "HWWWWWWWWWWH.",
-        ".HWWWWWWWWWH.",
-        "..HWWH.HHHWH.",
-        "..H..H....H.."
       ];
 
     }
@@ -381,6 +383,30 @@
         "...U.....U...",
         "..U.......U.."
 
+      ];
+
+    }
+
+    else if (roundId === "round-6") {
+
+      layout = [
+        ".............",
+        "..HHHH.......",
+        ".OWWWWO......",
+        "OOWWWWOOHH...",
+        "OOWHHWOOWWHH.",
+        "OWHWWHWOWWWWH",
+        "HWWWWWWHWWWWW",
+        "HWRWWWRWHWWWH",
+        "HWRWWWRWHWWW.",
+        "WWRWHWRWWWWH.",
+        "WWWWWWWWWWWH.",
+        "WHHWWHHWWWWH.",
+        "WWWHHWWWWWWH.",
+        "HWWWWWWWWWWH.",
+        ".HWWWWWWWWWH.",
+        "..HWWH.HHHWH.",
+        "..H..H....H.."
       ];
 
     }
