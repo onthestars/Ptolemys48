@@ -16,7 +16,9 @@
     ROUND_ORDER: [
       "round-1",
       "round-2",
-      "round-3"
+      "round-3",
+      "round-4",
+      "round-5"
     ],
 
     // 1フレームあたりの最大時間差（秒）
