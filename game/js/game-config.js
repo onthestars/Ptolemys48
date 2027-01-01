@@ -14,11 +14,11 @@
     // ROUNDの進行順
     // 配列の順番を変更するだけでROUNDの順序を変更できる
     ROUND_ORDER: [
-      "round-1",
-      "round-2",
       "round-3",
+      "round-2",
       "round-4",
       "round-5",
+      "round-1",
       "round-6"
     ],
 
