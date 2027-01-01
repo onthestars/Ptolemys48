@@ -57,7 +57,7 @@
   const ROTATION_METER_CELLS = 10;
 
   // 10コマ満タンまでの時間（秒）
-  const ROTATION_CHARGE_DURATION = 2.0;
+  const ROTATION_CHARGE_DURATION = 1.5;
 
   // 短押し時の点灯時間（秒）
   const ROTATION_SHORT_FLASH_DURATION = 0.18;
