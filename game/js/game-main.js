@@ -4585,12 +4585,6 @@
 
     beginRotationHold(direction);
 
-    // 指をボタンから外しても押下状態を追跡
-    if (event.currentTarget.setPointerCapture) {
-      event.currentTarget.setPointerCapture(
-        event.pointerId
-      );
-    }
   }
 
   // 回転ボタンを離したとき

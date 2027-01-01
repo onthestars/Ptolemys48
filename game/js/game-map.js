@@ -24,6 +24,10 @@
   const wallImage = new Image();
   wallImage.src = "image/city-night-wall.jpg";
 
+  // 壁画像のパターン（初回生成後に再利用）
+  let wallPattern = null;
+  let wallPatternContext = null;
+
   // マップ全体の寸法
   const MAP_WIDTH =
     SIDE_WALL_WIDTH * 2 +
@@ -95,6 +99,16 @@
 
   // マップ描画
   function drawMap(ctx) {
+
+    // 壁画像のパターンを初回だけ生成
+    if (
+      wallImage.complete &&
+      wallImage.naturalWidth > 0 &&
+      (!wallPattern || wallPatternContext !== ctx)
+    ) {
+      wallPattern = ctx.createPattern(wallImage, "repeat");
+      wallPatternContext = wallPattern ? ctx : null;
+    }
 
     ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
 
@@ -213,18 +227,14 @@
     );
 
     // 夜景画像を壁にタイル状に描画
-    if (wallImage.complete && wallImage.naturalWidth > 0) {
-      const pattern = ctx.createPattern(wallImage, "repeat");
-
-      if (pattern) {
-        ctx.fillStyle = pattern;
-        ctx.fillRect(
-          rect.x,
-          rect.y,
-          rect.width,
-          rect.height
-        );
-      }
+    if (wallPattern) {
+      ctx.fillStyle = wallPattern;
+      ctx.fillRect(
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height
+      );
     } else {
       // 画像読み込み前の仮表示
       ctx.fillStyle = "#26364C";
