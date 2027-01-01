@@ -27,10 +27,10 @@
     INITIAL_SPEED: 300,
 
     // 最低速度（基本速度の何倍か）
-    MIN_SPEED_RATE: 0.5,
+    MIN_SPEED_RATE: 0.75,
 
     // 初期最高速度（基本速度の何倍か）
-    MAX_SPEED_RATE: 2.5,
+    MAX_SPEED_RATE: 2.75,
 
     // ----------------------------
     // 最高速度上限の時間経過による上昇
@@ -40,7 +40,7 @@
     MAX_SPEED_GROWTH_INTERVAL: 30,
 
     // 上限を引き上げる倍率
-    MAX_SPEED_GROWTH_RATE: 1.05,
+    MAX_SPEED_GROWTH_RATE: 1.10,
 
     // ----------------------------
     // 流星アタック
