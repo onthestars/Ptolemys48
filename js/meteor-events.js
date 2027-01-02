@@ -1,3 +1,4 @@
+
 /* ============================
    js/meteor-events.js
 
@@ -66,98 +67,96 @@ function getMeteorMessage(date) {
       continue;
     }
 
-    if (meteor.peak === mmdd) {
-      messages.push(
-        `<div class="meteor-peak-card" style="
-    display:inline-block;
-    text-align:center;
+    // ▼ 活動期間を表示用に変換
+    const [startMonth, startDay] = meteor.start.split("-");
+    const [endMonth, endDay] = meteor.end.split("-");
 
-    padding:5px 12px;
+    const periodText =
+      `${Number(startMonth)}/${Number(startDay)}～${Number(endMonth)}/${Number(endDay)}`;
 
-    border:1px solid #b8860b;
-    border-radius:6px;
-
-    background:linear-gradient(
-      145deg,
-      #fff7c5 0%,
-      #ffd84a 45%,
-      #e5b900 100%
-    );
-
-    color:rgb(6,7,64);
-
-    font-weight:800;
-    line-height:1.2;
-
-    box-shadow:
-      inset 1px 1px 2px rgba(255,255,255,0.9),
-      inset -1px -1px 3px rgba(120,90,0,0.35),
-      0 1px 3px rgba(0,0,0,0.25);
-
-    text-shadow:
-      0 1px 1px rgba(255,255,255,0.8);
-
-    margin:8px 0;
-  ">
-    <div style="font-size:0.8em;margin-bottom:2px;">《本日極大》</div>
-    <div>
-  <a
-    href="#"
-    class="meteor-shower-link"
-    data-meteor-name="${meteor.name}"
-    style="
-      color:rgb(6,7,64);
-      font-weight:bold;
-      text-decoration:underline;
-    "
-  >${meteor.name}</a>
-</div>
-<div style="font-size:0.85em;">
-  流星群
-</div>
-  </div>`,
-      );
-
-      continue;
-    }
+    // ▼ 極大日を表示用に変換
+    let peakText = "";
 
     if (meteor.peak) {
       const [peakMonth, peakDay] = meteor.peak.split("-");
 
-      const [startMonth, startDay] = meteor.start.split("-");
+      peakText =
+        `${Number(peakMonth)}/${Number(peakDay)}頃極大`;
+    }
 
-      const [endMonth, endDay] = meteor.end.split("-");
+    // ▼ 本日極大
+    if (meteor.peak === mmdd) {
+      messages.push(`
+        <button
+          type="button"
+          class="meteor-peak-card"
+          data-meteor-name="${meteor.name}"
+        >
+          <span class="meteor-peak-title">【本日極大】</span>
 
-      activeMessages.push(
-        `<div style="line-height:1.2; margin-bottom:0.3em;padding-top:0.5em;">
-    <div>
-      ${createMeteorShowerLink(meteor)}流星群
-    </div>
-    <div style="font-size:0.85em;">
-      期間: ${Number(startMonth)}/${Number(startDay)}～${Number(endMonth)}/${Number(endDay)}
-    </div>
-    <div style="font-size:0.85em;">
-      ${Number(peakMonth)}/${Number(peakDay)}頃極大
-    </div>
-  </div>`,
-      );
+          <span class="meteor-peak-name">
+            ${meteor.name}流星群
+          </span>
+
+          <span class="meteor-peak-period">
+            期間：${periodText}
+          </span>
+
+          <span class="meteor-peak-date">
+            ${peakText}
+          </span>
+        </button>
+      `);
 
       continue;
     }
 
-    messages.push(`☄ ${createMeteorShowerLink(meteor)}活動中`);
+    // ▼ 極大日が設定されている活動中の流星群
+    if (meteor.peak) {
+      activeMessages.push(`
+        <button
+          type="button"
+          class="meteor-active-item"
+          data-meteor-name="${meteor.name}"
+        >
+          <span class="meteor-active-name">${meteor.name}流星群</span>
+
+          <span class="meteor-active-period">
+            期間: ${periodText}
+          </span>
+
+          <span class="meteor-active-peak">
+            ${peakText}
+          </span>
+        </button>
+      `);
+
+      continue;
+    }
+
+    // ▼ 極大日が設定されていない活動中の流星群
+    messages.push(`
+      <button
+        type="button"
+        class="meteor-active-simple"
+        data-meteor-name="${meteor.name}"
+      >
+        <span class="meteor-active-icon">☄</span>
+        ${meteor.name}流星群・活動中
+      </button>
+    `);
   }
 
   // ▼ 活動中流星群一覧
   if (activeMessages.length > 0) {
-    messages.push(
-      `<div style="font-weight:normal;line-height:1.8em;">
-${activeMessages.join("")}
-    </div>`,
-    );
+    messages.push(`
+      <div class="meteor-active-list">
+        ${activeMessages.join("")}
+      </div>
+    `);
   }
 
-  return messages.join("<br>");
+  return messages.join("");
 }
 
 // 流星群名からデータを検索し、星図カードを開く
@@ -191,10 +190,33 @@ window.openIndependentChartForMeteorName = function (meteorName) {
   window.openIndependentChart(meteor, timestamp);
 };
 
+
 document.addEventListener("click", function (event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
 
+  // ▼ 流星群ボタン全体のクリック
+  const meteorButton = target.closest(
+    ".meteor-peak-card, .meteor-active-item, .meteor-active-simple"
+  );
+
+  if (meteorButton) {
+    event.preventDefault();
+
+    const meteorName = meteorButton.dataset.meteorName;
+
+    if (!meteorName) return;
+
+    if (typeof window.openIndependentChartForMeteorName !== "function") {
+      console.error("星図カードの連携処理が初期化されていません。");
+      return;
+    }
+
+    window.openIndependentChartForMeteorName(meteorName);
+    return;
+  }
+
+  // ▼ 従来の流星群リンクとの互換性を維持
   const link = target.closest(".meteor-shower-link");
   if (!link) return;
 
