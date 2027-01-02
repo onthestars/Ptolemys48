@@ -357,94 +357,23 @@
     }
 
     const riseText = formatMoonEvent(getMoonRiseSet(today, 1));
-
     const setText = formatMoonEvent(getMoonRiseSet(today, -1));
 
-    if (riseText && setText) {
-      return `<img
-      src="image/common/ico-moon.png"
-      alt="月"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 1px 0 0;
-      "
-    >
-    <img
-      src="image/common/ico-moonrise.png"
-      alt="月の出"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 2px 0 0;
-      "
-    >${riseText}<img
-      src="image/common/ico-moonset.png"
-      alt="月の入り"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 2px 0 6px;
-      "
-    >${setText}`;
+    if (!riseText && !setText) {
+      return `
+        <div>出入り時刻データなし</div>
+      `;
     }
 
-    if (riseText) {
-      return `<img
-      src="image/common/ico-moon.png"
-      alt="月"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 1px 0 0;
-      "
-    >
-    <img
-      src="image/common/ico-moonrise.png"
-      alt="月の出"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 2px 0 0;
-      "
-    >${riseText}`;
-    }
-
-    if (setText) {
-      return `<img
-      src="image/common/ico-moon.png"
-      alt="月"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 1px 0 0;
-      "
-    >
-    <img
-      src="image/common/ico-moonset.png"
-      alt="月の入り"
-      style="
-        width:16px;
-        height:16px;
-        vertical-align:-3px;
-        margin:3px 2px 0 0;
-      "
-    >${setText}`;
-    }
-
-    return "月の出入り時刻データなし";
+    return `
+      <div>出 ${riseText || "なし"}</div>
+      <div>入 ${setText || "なし"}</div>
+    `;
   }
 
   // ▼ 日の出・日の入り表示生成
   function buildSunTimeMessage(today) {
     const sunriseText = formatSunEvent(getSunRiseSet(today, 1));
-
     const sunsetText = formatSunEvent(getSunRiseSet(today, -1));
 
     // 日の出・日の入りが両方ない場合
@@ -461,65 +390,29 @@
 
       const altitude = getBodyAltitude(Astronomy.Body.Sun, noon);
 
-      const sunIcon = `
-        <img
-          src="image/common/ico-sun.png"
-          alt="太陽"
-          style="width:16px;height:16px;vertical-align:-3px;margin-right:3px;"
-        >
-      `;
-
       if (altitude > 0) {
-        return sunIcon + "白夜（太陽は一日中、地平線の上）";
+        return `
+          <div>白夜</div>
+          <div>一日中、地平線の上</div>
+        `;
       }
 
       if (altitude < 0) {
-        return sunIcon + "極夜（太陽は一日中、地平線の下）";
+        return `
+          <div>極夜</div>
+          <div>一日中、地平線の下</div>
+        `;
       }
 
-      return sunIcon + "日の出・日の入り時刻を取得できません";
+      return `
+        <div>時刻を取得できません</div>
+      `;
     }
 
-    // 片方だけ取得できた場合
-    if (!sunriseText || !sunsetText) {
-      const sunriseLabel = sunriseText ? `日の出 ${sunriseText}` : "日の出なし";
-
-      const sunsetLabel = sunsetText
-        ? `日の入り ${sunsetText}`
-        : "日の入りなし";
-
-      return `☀ ${sunriseLabel}　${sunsetLabel}`;
-    }
-
-    return `<img
-    src="image/common/ico-sun.png"
-    alt="太陽"
-    style="
-      width:16px;
-      height:16px;
-      vertical-align:-3px;
-      margin:3px 1px 0 0;
-    "
-  >
-  <img
-    src="image/common/ico-sunrise.png"
-    alt="日の出"
-    style="
-      width:16px;
-      height:16px;
-      vertical-align:-3px;
-      margin:3px 2px 0 0;
-    "
-  >${sunriseText}<img
-    src="image/common/ico-sunset.png"
-    alt="日の入り"
-    style="
-      width:16px;
-      height:16px;
-      vertical-align:-3px;
-      margin:3px 2px 0 6px;
-    "
-  >${sunsetText}`;
+    return `
+      <div>出 ${sunriseText || "なし"}</div>
+      <div>入 ${sunsetText || "なし"}</div>
+    `;
   }
 
   // ▼ 日の出・日の入り取得
@@ -920,7 +813,6 @@
     return true;
   };
 
-
   // =================================
   // 星空ガイドHTML生成
   // =================================
@@ -964,40 +856,51 @@
     const isFutureCloudAvailable =
       dayDifference >= 0 && dayDifference <= 10;
 
+    // 月相SVG用の照明率
+    const illumination = Math.max(
+      0,
+      Math.min(1, glowOpacity / 0.8)
+    );
+
+    // 月相SVGの影の位置
+    const moonShadowX =
+      age < SYNODIC_MONTH / 2
+        ? 12 + (1 - illumination) * 10
+        : 12 - (1 - illumination) * 10;
+
+    // 月相の表示名
+    const moonPhaseLabel =
+      phaseName === "新月"
+        ? "新　月"
+        : phaseName === "満月"
+          ? "満　月"
+          : phaseName === "満ちていく月"
+            ? "満ちる月"
+            : phaseName === "欠けていく月"
+              ? "欠ける月"
+              : phaseName;
+
+    // 日付表示
+    const dateText =
+      `${today.getFullYear()}<span class="date-unit">年</span>` +
+      `${today.getMonth() + 1}<span class="date-unit">月</span>` +
+      `${today.getDate()}<span class="date-unit">日</span>` +
+      `<span class="date-weekday">(${["日", "月", "火", "水", "木", "金", "土"][today.getDay()]})</span>`;
+
     return `
-      <div class="star-guide-header">
 
-        <button
-          type="button"
-          id="showSelectedDateBtn"
-          class="datetime-now guide-planetarium-button"
-        >
-          <span class="guide-button-label">
-            <span style="font-size:1.2em;">${today.getFullYear()}</span><span style="font-size:0.8em;">年</span><span style="font-size:1.2em;">${today.getMonth() + 1}</span><span style="font-size:0.8em;">月</span><span style="font-size:1.2em;">${today.getDate()}</span><span style="font-size:0.8em;">日</span><span style="font-size:1.0em;">(${["日", "月", "火", "水", "木", "金", "土"][today.getDay()]})</span><span style="font-size:0.8em;">の</span><span style="font-size:1.2em;">夜空</span><span style="font-size:0.8em;">を</span><span style="font-size:1.2em;">見る</span>
-          </span>
-        </button>
+<div class="star-guide-layout">
 
-      </div>
+<!-- A〜D：スクロール領域と下向き矢印 -->
+<div class="star-guide-scroll-wrapper">
 
-                    <!-- ・・▼ -->
-              <div style="
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 0px;
-                margin-top: -6px;
-                margin-bottom: 8px;
-                color: rgba(190,210,240,0.8);
-                font-size: 10px;
-                line-height: 0.5;
-              ">
-                <span>・</span>
-                <span>・</span>
-                <span style="margin-top:2px;">▼</span>
-              </div>
+  <div class="star-guide-scroll-area">
 
-      <!-- 星空ガイド共有ボタン -->
-      <div class="star-guide-share-row">
+    <!-- ========================= -->
+    <!-- A：共有・文字サイズ -->
+    <!-- ========================= -->
+
+    <div class="star-guide-group-a star-guide-share-row">
 
         <button
           type="button"
@@ -1025,277 +928,6 @@
           </svg>
         </button>
 
-        <div
-          class="star-guide-info guide-zoom-target"
-          style="flex:1 1 auto; min-width:0; margin:0; padding:0;"
-        >
-
-          <!-- この夜の星空期待値 表示領域 -->
-          <div style="
-            display: inline-block;
-            background: transparent;
-            margin: 2px 0 2px 0;
-            padding: 2px 6px 4px 6px;
-            border: none;
-            box-sizing: border-box;
-            width: 100%;
-          ">
-
-            <!-- 観測地点選択ボタン -->
-            <div style="
-              text-align: center;
-              margin: 2px 0 4px 0;
-              position: relative;
-              top: -5px;
-            ">
-              <button
-                type="button"
-                id="star-guide-location-button"
-                class="star-guide-action-button"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                  style="margin-right: 3px;"
-                >
-                  <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
-                  <circle cx="12" cy="10" r="2.5"/>
-                </svg>
-                観測地点を選ぶ
-              </button>
-            </div>
-
-            <div style="text-align: center;">
-
-              <!-- ・・▼ -->
-              <div style="
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 0px;
-                margin-top: -6px;
-                margin-bottom: 8px;
-                color: rgba(190,210,240,0.8);
-                font-size: 10px;
-                line-height: 0.5;
-              ">
-                <span>・</span>
-                <span>・</span>
-                <span style="margin-top:2px;">▼</span>
-              </div>
-
-              <div style="
-                font-size: 1.0em;
-                margin: 6px 0 0 0;
-              ">
-                星空期待値
-              </div>
-
-              <div style="
-                font-size: 1.5em;
-                color: rgb(255,215,0);
-                text-shadow: 0 0 2px rgba(0,0,0,0.8);
-                line-height: 1;
-              ">
-                ${rating.stars}
-              </div>
-
-              <div style="
-                font-size: 0.6em;
-                margin-top: 1px;
-                line-height: 1.2;
-                opacity: 0.7;
-              ">
-                ※晴れていることが条件
-              </div>
-
-            </div>
-
-            <div style="
-              font-size: 0.8em;
-              margin: 0.5em 0 -6px 0;
-              text-align: center;
-            ">
-              星空おすすめ時間帯
-            </div>
-
-            <div style="
-              font-size: 1.2em;
-              font-weight: 600;
-              text-align: center;
-              margin-bottom: -6px;
-            ">
-              ${observationWindowText}
-            </div>
-
-          </div>
-
-          <!-- ・・▼ -->
-          <div style="
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 0px;
-            margin-top: -2px;
-            margin-bottom: 8px;
-            color: rgba(190,210,240,0.8);
-            font-size: 10px;
-            line-height: 0.5;
-          ">
-            <span>・</span>
-            <span>・</span>
-            <span style="margin-top:2px;">▼</span>
-          </div>
-
-          <!-- 雲の動き予想ボタン -->
-          <div style="
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-            margin: 0 0 12px 0;
-          ">
-
-            ${isToday
-        ? `
-                <button
-                  type="button"
-                  id="star-guide-cloud-recent-button"
-                  class="star-guide-action-button"
-                >           
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="14"
-  height="14"
-  viewBox="0 0 24 24"
-  fill="currentColor"
-  style="margin-right: 5px;"
->
-  <path d="
-    M5.2 19
-    C2.9 19 1.5 17.3 1.5 15.2
-    C1.5 13.1 3.1 11.5 5.2 11.3
-    C5.4 7.8 8.1 5.2 11.5 5.2
-    C14.1 5.2 16.3 6.8 17.2 9.2
-    C20.2 9 22.5 11.2 22.5 14.1
-    C22.5 16.8 20.5 19 17.8 19
-    Z
-  "/>
-</svg>
-
-                  状況：直近の雲
-                </button>
-
-                <button
-                  type="button"
-                  id="star-guide-cloud-future-button"
-                  class="star-guide-action-button"
-                >
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="14"
-  height="14"
-  viewBox="0 0 24 24"
-  fill="currentColor"
-  style="margin-right: 5px;"
->
-  <path d="
-    M5.2 19
-    C2.9 19 1.5 17.3 1.5 15.2
-    C1.5 13.1 3.1 11.5 5.2 11.3
-    C5.4 7.8 8.1 5.2 11.5 5.2
-    C14.1 5.2 16.3 6.8 17.2 9.2
-    C20.2 9 22.5 11.2 22.5 14.1
-    C22.5 16.8 20.5 19 17.8 19
-    Z
-  "/>
-</svg>
-                  予想：今後の雲
-                </button>
-              `
-        : `
-                <button
-                  type="button"
-                  id="star-guide-cloud-future-button"
-                  class="star-guide-action-button"
-                  ${isFutureCloudAvailable ? "" : "disabled"}
-                >
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="14"
-  height="14"
-  viewBox="0 0 24 24"
-  fill="currentColor"
-  style="margin-right: 5px;"
->
-  <path d="
-    M5.2 19
-    C2.9 19 1.5 17.3 1.5 15.2
-    C1.5 13.1 3.1 11.5 5.2 11.3
-    C5.4 7.8 8.1 5.2 11.5 5.2
-    C14.1 5.2 16.3 6.8 17.2 9.2
-    C20.2 9 22.5 11.2 22.5 14.1
-    C22.5 16.8 20.5 19 17.8 19
-    Z
-  "/>
-</svg>
-                  予想：今後の雲
-                </button>
-              `
-      }
-
-          </div>
-
-          ${meteorMessage
-        ? `
-              <!-- 活動中の流星群 表示領域 -->
-              <div
-                id="meteorMessagePanel"
-                style="
-                  display:inline-block;
-                  background: transparent;
-                  margin:2px 0 4px 0;
-                  padding: 2px 6px 1px 6px;
-                  border: none;
-                  box-sizing:border-box;
-                  width:100%;
-                "
-              >
-                <div style="
-                  font-size:0.8em;
-                  font-weight:600;
-                  text-align:center;
-                  color:#ffd700;
-                ">
-                  ${meteorMessage}
-                </div>
-              </div>
-            `
-        : ""
-      }
-
-          <div class="sun-moon-times">
-
-            <div class="sun-time">
-              ${sunTimeMessage}
-            </div>
-
-            <div class="moon-time">
-              ${moonTimeMessage}
-            </div>
-
-          </div>
-
-        </div>
-
         <button
           type="button"
           id="guide-text-size-button"
@@ -1306,134 +938,470 @@
 
       </div>
 
-      <div style="
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        box-sizing: border-box;
-        margin-top: 0;
-        padding: 0;
-        line-height: 1.3;
-        font-size: 14px;
-      ">
+      <!-- ========================= -->
+      <!-- B：星空情報 -->
+      <!-- ========================= -->
 
-        <div class="moon-control-group">
+      <section class="star-guide-group star-guide-group-b guide-zoom-target">
 
-          <button
-            type="button"
-            id="moon-date-back-7"
-            class="moon-date-button"
-            aria-label="7日前"
-            title="7日前"
-          >
-            <img
-              src="image/common/btn-moon-back-7days.png"
-              alt="7日前"
-            >
-          </button>
+        <!-- 星空期待値 -->
+        <div class="star-guide-info-card">
 
-          <button
-            type="button"
-            id="moon-date-back-1"
-            class="moon-date-button"
-            aria-label="1日前"
-            title="1日前"
-          >
-            <img
-              src="image/common/btn-moon-back-1day.png"
-              alt="1日前"
-            >
-          </button>
-
-          <!-- 月相画像（月の画像） -->
-          <img
-            id="starGuideMoonImage"
-            src="${imagePath}"
-            alt="${phaseName}"
-            style="
-              display:block;
-              width:40px;
-              height:40px;
-              object-fit:contain;
-              margin:10px auto;
-              cursor:pointer;
-              filter:drop-shadow(
-                0 0 ${glowBlur}px
-                rgba(255, 255, 240, ${glowOpacity})
-              );
-            "
-          >
-
-          <div
-            class="guide-zoom-target"
-            style="
-              font-size:0.75em;
-              text-align:center;
-              line-height:1.2;
-              margin:2px 0;
-              text-shadow:
-                -1px -1px 0 rgb(6, 7, 64),
-                 1px -1px 0 rgb(6, 7, 64),
-                -1px  1px 0 rgb(6, 7, 64),
-                 1px  1px 0 rgb(6, 7, 64);
-            "
-          >
-            月齢${age.toFixed(1)}
-            <br>
-            ${phaseName === "新月"
-        ? "新　月"
-        : phaseName === "満月"
-          ? "満　月"
-          : phaseName === "満ちていく月"
-            ? "満ちる月"
-            : phaseName === "欠けていく月"
-              ? "欠ける月"
-              : phaseName
-      }
+          <div class="star-guide-rating-title">
+            星空期待値
           </div>
 
-          <button
-            type="button"
-            id="moon-date-today"
-            aria-label="今日にもどる"
-            title="今日にもどる"
+          <div class="star-guide-rating-value">
+            ${rating.stars}
+          </div>
+
+          <div class="star-guide-rating-note">
+            ※晴れていることが条件
+          </div>
+
+        </div>
+
+
+        <!-- 星空おすすめ時間帯 -->
+        <div class="star-guide-info-card">
+
+          <div class="star-guide-observation-title">
+            おすすめ時間帯
+          </div>
+
+          <div class="star-guide-observation-value">
+            ${observationWindowText}
+          </div>
+
+        </div>
+
+
+
+        <!-- 太陽・月の出入り -->
+        <div class="star-guide-info-card star-guide-sun-moon-card">
+
+          <div class="sun-moon-times">
+
+            <!-- 太陽 -->
+            <div class="sun-time">
+
+              <svg
+                class="sun-moon-icon"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <g
+                  stroke="#FFD700"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                >
+                  <path d="
+                    M24 3V9
+                    M24 39V45
+                    M3 24H9
+                    M39 24H45
+                    M9.15 9.15L13.4 13.4
+                    M34.6 34.6L38.85 38.85
+                    M38.85 9.15L34.6 13.4
+                    M13.4 34.6L9.15 38.85
+                  "/>
+                </g>
+                <circle cx="24" cy="24" r="9" fill="#FFD700"/>
+              </svg>
+
+              <div class="sun-moon-time-text">
+                ${sunTimeMessage}
+              </div>
+
+            </div>
+
+            <!-- 月 -->
+            <div class="moon-time">
+
+              <svg
+                class="sun-moon-icon"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <path
+                  d="M33.5 5.5 A19 19 0 1 0 42.5 38 A17 17 0 0 1 33.5 5.5Z"
+                  fill="#DCE5EF"
+                />
+              </svg>
+
+              <div class="sun-moon-time-text">
+                ${moonTimeMessage}
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+      </section>
+
+
+      <!-- ========================= -->
+      <!-- C：雲情報 -->
+      <!-- ========================= -->
+
+      <section class="star-guide-group star-guide-group-c guide-zoom-target">
+
+        <button
+          type="button"
+          id="star-guide-cloud-recent-button"
+          class="star-guide-action-button"
+          ${isToday ? "" : "disabled"}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
           >
-            <span>今日を</span>
-            <span>表示</span>
-          </button>
+            <path d="
+              M5.2 19
+              C2.9 19 1.5 17.3 1.5 15.2
+              C1.5 13.1 3.1 11.5 5.2 11.3
+              C5.4 7.8 8.1 5.2 11.5 5.2
+              C14.1 5.2 16.3 6.8 17.2 9.2
+              C20.2 9 22.5 11.2 22.5 14.1
+              C22.5 16.8 20.5 19 17.8 19
+              Z
+            "/>
+          </svg>
+          状況：直近の雲
+        </button>
+
+
+        <button
+          type="button"
+          id="star-guide-cloud-future-button"
+          class="star-guide-action-button"
+          ${isFutureCloudAvailable ? "" : "disabled"}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="
+              M5.2 19
+              C2.9 19 1.5 17.3 1.5 15.2
+              C1.5 13.1 3.1 11.5 5.2 11.3
+              C5.4 7.8 8.1 5.2 11.5 5.2
+              C14.1 5.2 16.3 6.8 17.2 9.2
+              C20.2 9 22.5 11.2 22.5 14.1
+              C22.5 16.8 20.5 19 17.8 19
+              Z
+            "/>
+          </svg>
+          予想：今後の雲
+        </button>
+
+      </section>
+
+
+      <!-- ========================= -->
+      <!-- D：流星群情報 -->
+      <!-- ========================= -->
+
+      ${meteorMessage
+        ? `
+          <section class="star-guide-group star-guide-group-d guide-zoom-target">
+
+            <div
+              id="meteorMessagePanel"
+              class="star-guide-meteor-card"
+            >
+              ${meteorMessage}
+            </div>
+
+          </section>
+        `
+        : ""
+      }
+
+  </div><!-- star-guide-scroll-area -->
+
+  <!-- 下に続きがあることを示す矢印 -->
+  <div class="star-guide-scroll-arrow" aria-hidden="true">▼</div>
+
+</div><!-- star-guide-scroll-wrapper -->
+
+
+      <!-- ========================= -->
+      <!-- E：月・日付・観測地点 -->
+      <!-- ========================= -->
+
+      <section class="star-guide-group star-guide-group-e">
+
+
+                <!-- 月相・月齢・月の名称 -->
+        <button
+          type="button"
+          id="star-guide-moon-button"
+          class="star-guide-moon-button"
+          aria-label="月相の詳細を見る"
+          title="月相の詳細を見る"
+        >
+
+          <div class="star-guide-moon-content">
+
+            <div class="star-guide-moon-image-area">
+
+              <img
+                id="starGuideMoonImage"
+                src="${imagePath}"
+                alt="${moonPhaseLabel}"
+                width="42"
+                height="42"
+                aria-hidden="true"
+                style="
+                  filter: drop-shadow(
+                    0 0 ${glowBlur}px
+                    rgba(255,255,240,${glowOpacity})
+                  );
+                "
+              >
+
+            </div>
+
+            <div class="star-guide-moon-text-area">
+
+            <span class="star-guide-moon-age guide-zoom-target">
+              月齢 ${age.toFixed(1)}
+            </span>
+
+            <span class="star-guide-moon-phase guide-zoom-target">
+              ${moonPhaseLabel}
+            </span>
+
+            </div>
+
+          </div>
+
+        </button>
+
+
+        <!-- 日付変更 -->
+        <div class="star-guide-date-control">
 
           <button
             type="button"
-            id="moon-date-next-1"
-            class="moon-date-button"
-            aria-label="1日後"
-            title="1日後"
+            id="moon-date-back"
+            class="star-guide-date-arrow"
+            data-direction="-1"
+            aria-label="前の日"
+            title="前の日"
           >
-            <img
-              src="image/common/btn-moon-next-1day.png"
-              alt="1日後"
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
+              <path d="M15 18 9 12l6-6"/>
+            </svg>
           </button>
+
+
+          <div
+  id="star-guide-selected-date"
+  class="star-guide-selected-date guide-zoom-target"
+>
+            ${dateText}
+          </div>
+
 
           <button
             type="button"
-            id="moon-date-next-7"
-            class="moon-date-button"
-            aria-label="7日後"
-            title="7日後"
+            id="moon-date-next"
+            class="star-guide-date-arrow"
+            data-direction="1"
+            aria-label="次の日"
+            title="次の日"
           >
-            <img
-              src="image/common/btn-moon-next-7days.png"
-              alt="7日後"
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
           </button>
 
         </div>
 
-      </div>
+
+<!-- 観測地点・今日に設定 -->
+<div class="star-guide-location-control">
+
+  <button
+    type="button"
+    id="star-guide-location-button"
+    class="star-guide-action-button"
+  >
+    <span class="guide-zoom-target">観測地選択</span>
+  </button>
+
+  <button
+    type="button"
+    id="moon-date-today"
+    class="star-guide-action-button"
+  >
+    <span class="guide-zoom-target">今日に設定</span>
+  </button>
+
+</div><!-- star-guide-layout -->
+
     `;
+  }
+
+  // =================================
+  // 星空ガイド：選択日付の文字幅自動調整
+  // =================================
+
+  function adjustSelectedDateFontSize() {
+    const dateElement = document.getElementById(
+      "star-guide-selected-date"
+    );
+
+    const dateControl = document.querySelector(
+      "#star-guide-content .star-guide-date-control"
+    );
+
+    const backButton = document.getElementById("moon-date-back");
+    const nextButton = document.getElementById("moon-date-next");
+
+    if (!dateElement || !dateControl || !backButton || !nextButton) {
+      return;
+    }
+
+    // 表示されていない場合は計測しない
+    if (dateControl.clientWidth <= 0) {
+      return;
+    }
+
+    // ボタンと日付の間に確保する余白
+    const margin = 8;
+
+    // 左右のボタンを除いた日付の表示可能幅
+    const availableWidth =
+      dateControl.clientWidth -
+      backButton.getBoundingClientRect().width -
+      nextButton.getBoundingClientRect().width -
+      margin * 2;
+
+    if (availableWidth <= 0) {
+      return;
+    }
+
+    // 文字サイズを元に戻してから実際の幅を測定
+    dateElement.style.fontSize = "";
+
+    const actualWidth = dateElement.scrollWidth;
+
+    // 表示可能幅を超えた場合だけ縮小
+    if (actualWidth > availableWidth) {
+      const scale = availableWidth / actualWidth;
+
+      const baseFontSize = parseFloat(
+        getComputedStyle(dateElement).fontSize
+      );
+
+      dateElement.style.fontSize =
+        `${baseFontSize * scale}px`;
+    }
+  }
+
+  // =================================
+  // 星空ガイド：選択日付の文字幅自動調整
+  // =================================
+
+  function adjustSelectedDateFontSize() {
+    const dateElement = document.getElementById(
+      "star-guide-selected-date"
+    );
+
+    const dateControl = document.querySelector(
+      "#star-guide-content .star-guide-date-control"
+    );
+
+    const backButton = document.getElementById("moon-date-back");
+    const nextButton = document.getElementById("moon-date-next");
+
+    if (!dateElement || !dateControl || !backButton || !nextButton) {
+      return;
+    }
+
+    const controlRect = dateControl.getBoundingClientRect();
+
+    if (controlRect.width <= 0) {
+      return;
+    }
+
+    // 左右のボタンとの間に確保する余白
+    const margin = 8;
+
+    // 日付文字に使用できる幅
+    const availableWidth =
+      controlRect.width -
+      backButton.getBoundingClientRect().width -
+      nextButton.getBoundingClientRect().width -
+      margin * 2;
+
+    if (availableWidth <= 0) {
+      return;
+    }
+
+    // 基本の文字サイズに戻す
+    dateElement.style.fontSize = "";
+
+    // 一時的に日付文字本来の幅にして測定
+    const originalWidth = dateElement.style.width;
+    const originalMaxWidth = dateElement.style.maxWidth;
+
+    dateElement.style.width = "max-content";
+    dateElement.style.maxWidth = "none";
+
+    // zoom適用後の実際の表示幅を取得
+    const actualWidth =
+      dateElement.getBoundingClientRect().width;
+
+    // 元の幅設定に戻す
+    dateElement.style.width = originalWidth;
+    dateElement.style.maxWidth = originalMaxWidth;
+
+    // 表示可能幅を超えた場合だけ文字を縮小
+    if (actualWidth > availableWidth) {
+      const baseFontSize = parseFloat(
+        getComputedStyle(dateElement).fontSize
+      );
+
+      const scale = availableWidth / actualWidth;
+
+      dateElement.style.fontSize =
+        `${baseFontSize * scale}px`;
+    }
   }
 
   // =================================
@@ -1531,14 +1499,73 @@
     return true;
   }
 
+  // 月・年単位で日付を変更
+  function changeMoonDateByUnit(direction, unit) {
+    const targetDate = new Date(selectedDate);
+    const originalDay = targetDate.getDate();
+
+    if (unit === "month") {
+      // 月末への移動に対応
+      targetDate.setDate(1);
+      targetDate.setMonth(targetDate.getMonth() + direction);
+
+      const lastDay = new Date(
+        targetDate.getFullYear(),
+        targetDate.getMonth() + 1,
+        0
+      ).getDate();
+
+      targetDate.setDate(Math.min(originalDay, lastDay));
+
+    } else if (unit === "year") {
+      // 閏年への移動に対応
+      targetDate.setDate(1);
+      targetDate.setFullYear(
+        targetDate.getFullYear() + direction
+      );
+
+      const lastDay = new Date(
+        targetDate.getFullYear(),
+        targetDate.getMonth() + 1,
+        0
+      ).getDate();
+
+      targetDate.setDate(Math.min(originalDay, lastDay));
+    }
+
+    const targetKey = getDateKey(targetDate);
+
+    // データ期間外なら変更しない
+    if (
+      targetKey < MOON_DATA_START ||
+      targetKey > MOON_DATA_END
+    ) {
+      return false;
+    }
+
+    selectedDate = targetDate;
+
+    renderMoonObservation();
+
+    flashSelectedDateButton();
+
+    return true;
+  }
+
   // 長押し開始
-  function startMoonDateRepeat(days) {
-    if (moonDateRepeatTimer !== null || moonDateRepeatInterval !== null) {
+  function startMoonDateRepeat(direction) {
+    if (
+      moonDateRepeatTimer !== null ||
+      moonDateRepeatInterval !== null
+    ) {
       return;
     }
 
-    // 最初の1回はすぐに変更
-    if (!changeMoonDate(days)) {
+    const startTime = Date.now();
+    let lastRepeatTime = startTime;
+
+    // 最初の1回はすぐに1日変更
+    if (!changeMoonDate(direction)) {
       return;
     }
 
@@ -1547,11 +1574,46 @@
       moonDateRepeatTimer = null;
 
       moonDateRepeatInterval = setInterval(() => {
-        // データ期間の端に達したら停止
-        if (!changeMoonDate(days)) {
-          stopMoonDateRepeat();
+        const elapsed = Date.now() - startTime;
+
+        // 長押し時間によって移動単位を切り替える
+        let unit;
+        let repeatInterval;
+
+        if (elapsed >= 10000) {
+          unit = "year";
+          repeatInterval = 1000;
+        } else if (elapsed >= 5000) {
+          unit = "month";
+          repeatInterval = 500;
+        } else {
+          unit = "day";
+          repeatInterval = 150;
         }
+
+        const now = Date.now();
+
+        if (now - lastRepeatTime < repeatInterval) {
+          return;
+        }
+
+        let changed;
+
+        if (unit === "day") {
+          changed = changeMoonDate(direction);
+        } else {
+          changed = changeMoonDateByUnit(direction, unit);
+        }
+
+        if (!changed) {
+          stopMoonDateRepeat();
+          return;
+        }
+
+        lastRepeatTime = now;
+
       }, 150);
+
     }, 300);
   }
 
@@ -1604,12 +1666,54 @@
   // ▼ 星空ガイドイベント初期化
   function initializeStarGuideEvents(content, today) {
 
+        // ▼ スクロール可能領域の下向き矢印
+    const scrollArea = content.querySelector(
+      ".star-guide-scroll-area"
+    );
+
+    const scrollWrapper = content.querySelector(
+      ".star-guide-scroll-wrapper"
+    );
+
+    const scrollArrow = content.querySelector(
+      ".star-guide-scroll-arrow"
+    );
+
+    function updateStarGuideScrollArrow() {
+      if (!scrollArea || !scrollWrapper || !scrollArrow) {
+        return;
+      }
+
+      // 下にスクロールできるか判定
+      const hasMoreContent =
+        scrollArea.scrollHeight > scrollArea.clientHeight + 1 &&
+        scrollArea.scrollTop + scrollArea.clientHeight <
+          scrollArea.scrollHeight - 2;
+
+      scrollWrapper.classList.toggle(
+        "has-more-content",
+        hasMoreContent
+      );
+    }
+
+    if (scrollArea && scrollWrapper && scrollArrow) {
+      // スクロール時に表示状態を更新
+      scrollArea.addEventListener(
+        "scroll",
+        updateStarGuideScrollArrow,
+        { passive: true }
+      );
+
+      // 初期表示時に判定
+      requestAnimationFrame(updateStarGuideScrollArrow);
+    }
+
     // ▼ 星空ガイド文字サイズ切り替え
     const GUIDE_TEXT_SIZE_KEY = "guideTextSize";
 
     const GUIDE_TEXT_SIZES = {
       small: 0.9,
-      medium: 1.1,
+      medium: 1.0,
       large: 1.2,
     };
 
@@ -1636,14 +1740,26 @@
 
       // 文字サイズを反映
       function applyGuideTextSize() {
-        content.style.setProperty(
-          "--guide-zoom",
-          GUIDE_TEXT_SIZES[guideTextSize],
+        const zoom = GUIDE_TEXT_SIZES[guideTextSize];
+
+        content.style.setProperty("--guide-zoom", zoom);
+
+        // Fグループの文字サイズも変更
+        const planetariumLabel = document.querySelector(
+          "#showPlanetariumFromGuideBtn .guide-button-label"
         );
+
+        if (planetariumLabel) {
+          planetariumLabel.style.zoom = zoom;
+        }
 
         guideTextSizeButton.dataset.textSize = guideTextSize;
         guideTextSizeButton.textContent =
           guideTextSizeLabels[guideTextSize];
+        requestAnimationFrame(() => {
+  adjustSelectedDateFontSize();
+  updateStarGuideScrollArrow();
+});
       }
 
       applyGuideTextSize();
@@ -1851,31 +1967,15 @@
       });
     }
 
-    // ▼ 日付移動ボタン
+    // ▼ 新しい日付移動ボタン
     [
-      ["#moon-date-back-1", -1],
-      ["#moon-date-back-7", -7],
-      ["#moon-date-next-1", 1],
-      ["#moon-date-next-7", 7],
-    ].forEach(function ([selector, days]) {
+      ["#moon-date-back", -1],
+      ["#moon-date-next", 1],
+    ].forEach(function ([selector, direction]) {
       const button = content.querySelector(selector);
 
       if (!button) {
         return;
-      }
-
-      // ▼ ボタン押下後の日付を計算
-      const targetDate = new Date(today);
-
-      targetDate.setDate(targetDate.getDate() + days);
-
-      const targetKey = getDateKey(targetDate);
-
-      // ▼ データ期間外なら無効化
-      if (targetKey < MOON_DATA_START || targetKey > MOON_DATA_END) {
-        button.disabled = true;
-        button.style.opacity = "0.3";
-        button.style.cursor = "default";
       }
 
       // 画像の長押しメニューを抑止
@@ -1883,7 +1983,7 @@
         event.preventDefault();
       });
 
-      // ▼ 長押し・連続変更
+      // 長押し・連続変更
       button.addEventListener("pointerdown", function (event) {
         if (event.button !== 0 || button.disabled) {
           return;
@@ -1891,7 +1991,7 @@
 
         event.preventDefault();
 
-        startMoonDateRepeat(days);
+        startMoonDateRepeat(direction);
       });
     });
 
@@ -2152,20 +2252,46 @@
       });
     }
 
-    // ▼ 月相画像クリックで月Special Viewer起動
-    if (moonImage && typeof openMoonSpecialViewer === "function") {
-      moonImage.addEventListener("click", openMoonSpecialViewer);
+    // ▼ 月相ボタンで月Special Viewer起動
+    const moonButton = content.querySelector(
+      "#star-guide-moon-button"
+    );
+
+    if (moonButton && typeof openMoonSpecialViewer === "function") {
+      moonButton.addEventListener(
+        "click",
+        openMoonSpecialViewer
+      );
     }
-    // ▼ 今の空を見るボタン
+    // ▼ 選択した日付の今の空を見るボタン
     const showPlanetariumBtn = document.getElementById(
       "showPlanetariumFromGuideBtn",
     );
 
     if (showPlanetariumBtn && !showPlanetariumBtn.dataset.initialized) {
       showPlanetariumBtn.addEventListener("click", function () {
-        if (typeof window.openPlanetarium === "function") {
-          window.openPlanetarium();
+        if (typeof window.openPlanetariumAtDate !== "function") {
+          return;
         }
+
+        // Eで選択されている年月日を取得
+        restoreSelectedDate();
+
+        // 現実の現在時刻を取得
+        const now = new Date();
+
+        // 選択日と現在時刻を合成
+        const observationDate = new Date(selectedDate);
+
+        observationDate.setHours(
+          now.getHours(),
+          now.getMinutes(),
+          now.getSeconds(),
+          now.getMilliseconds(),
+        );
+
+        // 指定日時のプラネタリウムを開く
+        window.openPlanetariumAtDate(observationDate.getTime());
       });
 
       showPlanetariumBtn.dataset.initialized = "true";
@@ -2245,7 +2371,10 @@
         meteorMessage,
       });
 
-      // 日付ボタンの文字幅を自動調整
+      // 日付文字の幅を自動調整
+      requestAnimationFrame(adjustSelectedDateFontSize);
+
+      // 既存の日付ボタンの文字幅調整
       adjustDateButtonFontSize();
 
       initializeStarGuideEvents(content, today);
